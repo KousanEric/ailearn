@@ -114,7 +114,9 @@ async function main(): Promise<void> {
     STRATEGY_IDS.forEach((id, r) => curves[r]?.update(status.ais.filter((a) => a.strategy === id)));
     for (const seat of seats) {
       const ai = status.ais.find((a) => a.name === seat.name);
-      if (ai) seat.practice.textContent = practice(ai);
+      if (!ai) continue;
+      seat.practice.textContent = practice(ai);
+      if (!seat.view && ai.tests.length) seat.line.textContent = 'loading its latest test';
     }
   }
   const practice = (a: LiveAi): string =>
@@ -122,7 +124,7 @@ async function main(): Promise<void> {
       ? `Learned it after ${a.simHours.toFixed(1)} h`
       : a.finished
         ? `Not learned in ${a.simHours.toFixed(0)} h`
-        : `Gen ${a.generation} now, next test at ${(Math.floor(a.generation / 10) + 1) * 10}`;
+        : `Now gen ${a.generation}, test at ${(Math.floor(a.generation / 10) + 1) * 10}`;
 
   async function poll(): Promise<void> {
     try {
@@ -169,7 +171,7 @@ async function main(): Promise<void> {
       const i = Math.floor(f);
       const at = (k: number): Float32Array => a.frames.subarray(k * info.nq, (k + 1) * info.nq);
       seat.member.pose(at(i), at(Math.min(i + 1, a.count - 1)), f - i);
-      const text = t < a.duration ? `${t.toFixed(1)} s` : a.result;
+      const text = t < a.duration ? `${t.toFixed(1)} s into this try` : a.result;
       if (seat.line.textContent !== text) seat.line.textContent = text;
     }
     stage.render();
