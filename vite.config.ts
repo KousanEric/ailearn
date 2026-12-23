@@ -6,7 +6,8 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@mujoco/mujoco'] },
   worker: { format: 'es' },
   build: { rolldownOptions: { input: ['index.html', 'phase0.html'] } },
-  server: { watch: { ignored: ['**/runs/**'] } },
+  // Only the trainer's own folder: public/runs must still be noticed.
+  server: { watch: { ignored: [`${import.meta.dirname}/runs/**`] } },
   plugins: [liveServer()],
   test: { testTimeout: 60000 }, // several tests run real physics; a hot or busy laptop needs longer than 5 s
 });
