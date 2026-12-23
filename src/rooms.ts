@@ -101,6 +101,7 @@ async function main(): Promise<void> {
     ALGORITHM_IDS.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
       curves[r]?.update(ais);
+      if (!ais.length) return void ((summaries[r] as HTMLElement).textContent = 'Nobody practises here yet.');
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
       const learned = ais.filter((a) => a.learnedAt !== null).length;
       (summaries[r] as HTMLElement).textContent = `${learned} of ${ais.length} have learned it. ${least < Infinity ? `Practised ${least.toFixed(1)} of ${+(ais[0]?.budgetHours ?? 0).toFixed(1)} hours.` : 'Practice is over.'}`;
