@@ -2,7 +2,7 @@
 import { JOINTS, SENSOR_NAMES, SENSOR_STRIDE, STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
 import type { ChairSim } from './chairSim.ts';
 import { type FailReason, Judge, type Level, type Measurement, RULES } from './judge.ts';
-import { ACT_SIZE, OBS_SIZE, type Policy, actionToTargets } from './policy.ts';
+import { ACT_SIZE, OBS_SIZE, actionToTargets } from './policy.ts';
 
 /** Weight of every part of the score, per second of simulated time. */
 export interface RewardWeights {
@@ -37,6 +37,19 @@ export interface AttemptResult {
   frames: Float32Array[];
 }
 
+/** Anything that looks at the situation and answers with 11 numbers between -1 and 1. */
+export interface Actor {
+  act(obs: Float64Array): Float64Array;
+}
+
+/** Hears about every moment of an attempt. Used by the algorithms that learn from single movements. */
+export interface Witness {
+  /** Score earned by the latest movement. */
+  reward(value: number): void;
+  /** The situation at the end. `failed` is false if only the time was up. */
+  end(obs: Float64Array, failed: boolean): void;
+}
+
 export interface AttemptOptions {
   level: Level;
   weights: RewardWeights;
@@ -45,6 +58,7 @@ export interface AttemptOptions {
   record?: boolean;
   /** Adds up observations for normalisation: [sum..., sum of squares..., count]. */
   obsStats?: Float64Array;
+  witness?: Witness;
   /** End as soon as the goal is reached (tests), or play to the time limit (training). */
   stopOnSuccess?: boolean;
 }
@@ -193,7 +207,7 @@ export class ChairAttempts {
     return o;
   }
 
-  run(policy: Policy, seed: number, opt: AttemptOptions): AttemptResult {
+  run(policy: Actor, seed: number, opt: AttemptOptions): AttemptResult {
     const { sim, v, targets, lastAction } = this;
     const { level, weights: w } = opt;
     const before = sim.totalSteps;
@@ -224,6 +238,8 @@ export class ChairAttempts {
     let feetForce = 0;
     let steps = 0;
     let alive = true;
+    const total = (): number => parts.alive + parts.lift + parts.balance + parts.feetOff + parts.jerk + parts.effort;
+    let scored = 0;
     if (opt.record) frames.push(sim.qposCopy());
     for (let i = 0; i < limit && alive; i++) {
       const obs = this.observe();
@@ -255,7 +271,10 @@ export class ChairAttempts {
         // 30 fps out of 250 Hz: a frame whenever a multiple of 1/30 s is passed.
         if (opt.record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
       }
-      if (!alive) break;
+      if (!alive) {
+        opt.witness?.reward(0);
+        break;
+      }
       // Score. "lift" grows until the chair is a little past the goal, so that it does not settle right on the line.
       // "balance" is best with the weight over the back legs.
       const lifted = Math.max(0, Math.min(1, level.minTiltSin > 0 ? m.tiltSin / (level.minTiltSin * 1.1) : m.frontLegHeight / (RULES.frontLegClearance * 1.3)));
@@ -280,8 +299,14 @@ export class ChairAttempts {
       }
       parts.jerk -= (w.jerk * jerk * CONTROL_DT) / used;
       parts.effort -= (w.effort * effort * CONTROL_DT) / 11;
+      if (opt.witness) {
+        const now = total();
+        opt.witness.reward(now - scored);
+        scored = now;
+      }
       if (judge.success && opt.stopOnSuccess) break;
     }
+    opt.witness?.end(alive ? this.observe() : this.obs, !alive);
     let score = 0;
     for (const name of REWARD_PARTS) score += parts[name];
     return {

@@ -6,11 +6,11 @@ import { type ExportedCheckpoint, encodeFloats } from '../train/exported.ts';
 import { Learner, type Row } from '../train/learner.ts';
 import type { Job, JobResult } from '../train/rollouts.ts';
 import { type Store, openStore } from '../train/store.ts';
-import { STRATEGIES, type StrategyId } from '../train/strategies.ts';
+import { ALGORITHMS, type AlgorithmId } from '../train/algorithms/index.ts';
 import type { FromRollout } from './rollout.worker.ts';
 
 export type ToTrainer =
-  | { type: 'open'; strategy: StrategyId; seed: number }
+  | { type: 'open'; strategy: AlgorithmId; seed: number }
   | { type: 'start'; workers: number }
   | { type: 'pause' }
   | { type: 'restart' }
@@ -48,12 +48,12 @@ class Pool {
 }
 
 const pool = new Pool();
-let run: { id: string; strategy: StrategyId; seed: number; store: Store; learner: Learner } | null = null;
+let run: { id: string; strategy: AlgorithmId; seed: number; store: Store; learner: Learner } | null = null;
 let wanted = false; // should training be going on?
 let workers = 2;
 let loop: Promise<void> | null = null;
 
-async function open(strategy: StrategyId, seed: number): Promise<void> {
+async function open(strategy: AlgorithmId, seed: number): Promise<void> {
   const id = `chair1-${strategy}-s${seed}-${worldHash()}`;
   // Two tabs must not train the same AI: they would overwrite each other. The lock ends with this worker.
   try {
@@ -65,7 +65,7 @@ async function open(strategy: StrategyId, seed: number): Promise<void> {
   }
   const store = await openStore();
   const { snapshot, rows } = await store.load(id);
-  const learner = new Learner(STRATEGIES[strategy], seed, Infinity, snapshot ?? undefined);
+  const learner = new Learner(ALGORITHMS[strategy], seed, Infinity, snapshot ?? undefined);
   learner.finished = rows.some((r) => r.type === 'end');
   run = { id, strategy, seed, store, learner };
   post({ type: 'opened', rows, permanent: store.permanent });
@@ -76,7 +76,7 @@ async function open(strategy: StrategyId, seed: number): Promise<void> {
 function pack(learner: Learner, rows: readonly Row[]): ExportedCheckpoint | null {
   const t = rows.find((r) => r.type === 'test');
   if (!t) return null;
-  const { params, norm } = learner.snapshot.state;
+  const { params, norm } = learner.snapshot.mind;
   const { generation, passed, of, median, best, seconds, attempts, simHours } = t;
   return { generation, passed, of, median, best, seconds, attempts, simHours, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale) };
 }
@@ -85,12 +85,22 @@ async function train(): Promise<void> {
   if (!run) return;
   const { id, store, learner } = run;
   post({ type: 'state', state: 'training' });
+  let unsaved: Row[] = [];
+  let saved = performance.now();
+  const save = async (): Promise<void> => {
+    if (!unsaved.length) return;
+    await store.save(id, learner.snapshot, unsaved, pack(learner, unsaved));
+    post({ type: 'rows', rows: unsaved }); // the page only hears about work that is safely stored
+    unsaved = [];
+    saved = performance.now();
+  };
   while (wanted && !learner.finished) {
     try {
       const hands = pool.resize(workers);
       const { rows } = await learner.advance((jobs) => dispatch(jobs, hands, () => !wanted));
-      await store.save(id, learner.snapshot, rows, pack(learner, rows));
-      post({ type: 'rows', rows }); // the page only hears about work that is safely stored
+      unsaved = [...unsaved.filter((r) => r.type !== 'generation' || rows[0]?.type !== 'generation'), ...rows]; // the newest round says it all
+      // A notebook is 55 MB: writing it down after every round would take longer than learning.
+      if (rows[0]?.type === 'test' || !wanted || performance.now() - saved > (run.strategy === 'sac' ? 20000 : 1000)) await save();
     } catch (e) {
       if (e instanceof Paused) continue; // that generation will be done again
       wanted = false;
@@ -98,6 +108,7 @@ async function train(): Promise<void> {
       return post({ type: 'state', state: 'failed', message: String(e) });
     }
   }
+  await save();
   post({ type: 'state', state: learner.finished ? 'finished' : 'ready' });
 }
 function start(): void {
@@ -125,7 +136,7 @@ self.onmessage = async (e: MessageEvent<ToTrainer>): Promise<void> => {
     else if (run && m.type === 'restart') {
       await stop();
       await run.store.clear(run.id);
-      run.learner = new Learner(STRATEGIES[run.strategy], run.seed);
+      run.learner = new Learner(ALGORITHMS[run.strategy], run.seed);
       post({ type: 'opened', rows: [], permanent: run.store.permanent });
       post({ type: 'state', state: 'ready' });
     } else if (run && m.type === 'checkpoint') {

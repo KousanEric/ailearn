@@ -123,7 +123,7 @@ export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, wei
   return { generation: t, params, adamM, adamV, obsStats: sums, norm: normFrom(sums) };
 }
 
-function normFrom(sums: Float64Array): ObsNorm {
+export function normFrom(sums: Float64Array): ObsNorm {
   const n = sums[2 * OBS_SIZE] as number;
   const norm = neutralNorm();
   if (n < 1) return norm;

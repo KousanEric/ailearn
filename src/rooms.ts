@@ -1,10 +1,10 @@
-// Six rooms, each with a few AIs that learn in the same way. All movements and numbers come from the trainer.
+// Six rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
+import { LEVELS } from './sim/judge.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
-import { LEVELS } from './sim/judge.ts';
 import { RoomsStage } from './stage/roomsStage.ts';
+import { ALGORITHM_IDS } from './train/algorithms/index.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
-import { STRATEGIES, STRATEGY_IDS } from './train/strategies.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
 import { EN } from './ui/words.ts';
 
@@ -14,19 +14,19 @@ const getJson = async <T>(path: string): Promise<T> => {
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return (await r.json()) as T;
 };
+const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] =>
+  Object.assign(document.createElement(tag), { textContent: text, className });
 
 interface Playing {
   generation: number;
   passed: number;
   of: number;
-  attempts: { frames: Float32Array; count: number; duration: number; result: string }[];
+  attempts: { frames: Float32Array; count: number; duration: number }[];
 }
 interface Seat {
   name: string;
   member: CrowdMember;
-  title: HTMLElement;
-  line: HTMLElement;
-  practice: HTMLElement;
+  hold: HTMLElement;
   view: Playing | null;
   /** Newer movements, shown from the next attempt on, together with their own numbers. */
   next: Playing | null;
@@ -36,61 +36,51 @@ interface Seat {
 }
 
 function decode(v: RecordedView, nq: number): Playing {
-  return {
-    generation: v.generation,
-    passed: v.passed,
-    of: v.of,
-    attempts: v.attempts.map((a) => {
-      const frames = decodeFloats(a.frames);
-      const why = a.success ? 'Goal reached' : a.failed ? (EN.why[a.failed] ?? a.failed) : `time is up, held ${a.seconds.toFixed(1)} s`;
-      return { frames, count: frames.length / nq, duration: a.duration, result: why[0]?.toUpperCase() + why.slice(1) };
-    }),
-  };
+  const attempts = v.attempts.map((a) => {
+    const frames = decodeFloats(a.frames);
+    return { frames, count: frames.length / nq, duration: a.duration };
+  });
+  return { generation: v.generation, passed: v.passed, of: v.of, attempts };
 }
 
 async function main(): Promise<void> {
   el('goal').textContent = String(LEVELS[1].minTiltDeg);
   let status = await getJson<LiveStatus>('status');
   const info = await getJson<ModelInfo>('model');
-  const perRoom = Math.max(...status.ais.map((a) => a.number));
+  const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
-  const seatText: { name: string; title: HTMLElement; line: HTMLElement; practice: HTMLElement }[] = [];
-  STRATEGY_IDS.forEach((id, r) => {
-    const s = STRATEGIES[id];
-    const room = document.createElement('article');
-    const h = document.createElement('h2');
-    h.textContent = `Room ${r + 1}: ${s.name}`;
-    const p = document.createElement('p');
-    p.textContent = s.sentence;
-    const view = document.createElement('div');
-    view.className = 'view';
-    const ais = document.createElement('div');
-    ais.className = 'ais';
-    for (let n = 1; n <= perRoom; n++) {
-      const button = document.createElement('button');
-      button.className = 'ai';
+  const summaries: HTMLElement[] = [];
+  const holds: { name: string; hold: HTMLElement }[] = [];
+  ALGORITHM_IDS.forEach((id, r) => {
+    const way = EN.ways[id];
+    const room = make('article');
+    const h = make('h2', `${r + 1}. ${way.name} `);
+    h.append(make('small', `${way.short}, ${way.full}`));
+    const view = make('div', '', 'view');
+    const ais = make('div', '', 'ais');
+    numbers.forEach((n, i) => {
+      const button = make('button', '', 'ai');
       const name = `${id}-s${n}`;
       button.title = 'Watch this AI up close';
       button.onclick = () => (location.href = `./live.html?ai=${name}`);
-      const title = document.createElement('b');
-      const line = document.createElement('span');
-      const practice = document.createElement('span');
-      title.textContent = `AI ${n}`;
-      button.append(title, line, practice);
+      const hold = make('b', '…');
+      button.append(hold, make('span', `AI ${i + 1}`));
       ais.append(button);
-      seatText.push({ name, title, line, practice });
-    }
-    const mini = document.createElement('div');
-    mini.className = 'mini';
-    room.append(h, p, view, ais, mini);
+      holds.push({ name, hold });
+    });
+    const mini = make('div', '', 'mini');
+    const summary = make('p');
+    room.append(h, make('p', way.sentence, 'way'), view, ais, summary, mini);
     el('rooms').append(room);
     viewBoxes.push(view);
+    summaries.push(summary);
     curves.push(new MiniCurves(mini));
   });
 
+  const perRoom = numbers.length;
   const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, info, viewBoxes, perRoom);
-  const seats: Seat[] = seatText.map((t, i) => ({
+  const seats: Seat[] = holds.map((t, i) => ({
     ...t,
     member: (stage.crowds[Math.floor(i / perRoom)] as RoomsStage['crowds'][number]).members[i % perRoom] as CrowdMember,
     view: null,
@@ -99,39 +89,30 @@ async function main(): Promise<void> {
     attempt: 0,
     since: 0,
   }));
-  // Nobody is shown before there is a real test to show.
-  for (const seat of seats) {
-    seat.member.root.scale.setScalar(0);
-    seat.line.textContent = 'waiting for its first test';
-  }
+  for (const seat of seats) seat.member.root.scale.setScalar(0); // nobody is shown before there is a real test to show
+  const aiOf = (name: string): LiveAi | undefined => status.ais.find((a) => a.name === name);
 
-  function numbers(): void {
+  function write(): void {
     const live = status.secondsSinceUpdate < 90 && status.ais.some((a) => !a.finished);
-    const learned = status.ais.filter((a) => a.learnedAt !== null).length;
     el('state').textContent = live ? 'Training live.' : status.ais.every((a) => a.finished) ? 'Training finished.' : 'Training stopped.';
-    el('progress').textContent = `${learned} of ${status.ais.length} AIs have learned it. ${status.ais.reduce((n, a) => n + a.attempts, 0).toLocaleString('en')} attempts so far.`;
-    document.body.dataset['attempts'] = String(status.ais.reduce((n, a) => n + a.attempts, 0));
-    STRATEGY_IDS.forEach((id, r) => curves[r]?.update(status.ais.filter((a) => a.strategy === id)));
-    for (const seat of seats) {
-      const ai = status.ais.find((a) => a.name === seat.name);
-      if (!ai) continue;
-      seat.practice.textContent = practice(ai);
-      if (!seat.view && ai.tests.length) seat.line.textContent = 'loading its latest test';
-    }
+    const attempts = status.ais.reduce((n, a) => n + a.attempts, 0);
+    el('progress').textContent = `${attempts.toLocaleString('en')} attempts so far.`;
+    document.body.dataset['attempts'] = String(attempts);
+    ALGORITHM_IDS.forEach((id, r) => {
+      const ais = status.ais.filter((a) => a.strategy === id);
+      curves[r]?.update(ais);
+      const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
+      const learned = ais.filter((a) => a.learnedAt !== null).length;
+      (summaries[r] as HTMLElement).textContent = `${learned} of ${ais.length} have learned it. ${least < Infinity ? `Practised ${least.toFixed(1)} of ${+(ais[0]?.budgetHours ?? 0).toFixed(1)} hours.` : 'Practice is over.'}`;
+    });
   }
-  const practice = (a: LiveAi): string =>
-    a.learnedAt !== null
-      ? `Learned it after ${a.simHours.toFixed(1)} h`
-      : a.finished
-        ? `Not learned in ${a.simHours.toFixed(0)} h`
-        : `Now gen ${a.generation}, test at ${(Math.floor(a.generation / 10) + 1) * 10}`;
 
   async function poll(): Promise<void> {
     try {
       status = await getJson<LiveStatus>('status');
-      numbers();
+      write();
       for (const seat of seats) {
-        const newest = status.ais.find((a) => a.name === seat.name)?.tests.at(-1)?.generation ?? -1;
+        const newest = aiOf(seat.name)?.tests.at(-1)?.generation ?? -1;
         if (newest <= seat.loading) continue;
         seat.loading = newest;
         const v = await getJson<RecordedView>(`view/${seat.name}`).catch(() => null);
@@ -141,7 +122,7 @@ async function main(): Promise<void> {
     } catch {
       el('state').textContent = 'No connection to the trainer.';
     }
-    setTimeout(poll, 3000);
+    setTimeout(poll, 4000);
   }
 
   let last = 0;
@@ -158,26 +139,25 @@ async function main(): Promise<void> {
           seat.member.root.scale.setScalar(1);
           seat.next = null;
           seat.attempt = -1;
-          // Title and movements change together: both belong to the same brain.
-          seat.title.textContent = `AI ${seat.name.split('-s')[1]}: gen ${seat.view.generation}, ${Math.round((100 * seat.view.passed) / seat.view.of)}%`;
+          // The number and the movements change together: both belong to the same brain.
+          const test = aiOf(seat.name)?.tests.find((t) => t.generation === seat.view?.generation);
+          seat.hold.textContent = test ? `${test.median.toFixed(1)} s` : '…';
         }
         seat.attempt = (seat.attempt + 1) % (seat.view as Playing).attempts.length;
         seat.since = now;
       }
       const a = seat.view?.attempts[seat.attempt];
       if (!a) continue;
-      const t = (now - seat.since) / 1000;
-      const f = Math.max(0, Math.min(a.count - 1, t * 30));
+      const f = Math.max(0, Math.min(a.count - 1, ((now - seat.since) / 1000) * 30));
       const i = Math.floor(f);
       const at = (k: number): Float32Array => a.frames.subarray(k * info.nq, (k + 1) * info.nq);
       seat.member.pose(at(i), at(Math.min(i + 1, a.count - 1)), f - i);
-      const text = t < a.duration ? `${t.toFixed(1)} s into this try` : a.result;
-      if (seat.line.textContent !== text) seat.line.textContent = text;
     }
     stage.render();
     document.body.dataset['frames'] = String(Number(document.body.dataset['frames'] ?? 0) + 1);
+    document.body.dataset['shown'] = String(seats.filter((s) => s.view).length);
   }
-  numbers();
+  write();
   void poll();
   requestAnimationFrame(draw);
 }

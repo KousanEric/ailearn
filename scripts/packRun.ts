@@ -2,10 +2,12 @@
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { addRow, emptyHistory } from '../src/train/history.ts';
+import type { AlgorithmId } from '../src/train/algorithms/index.ts';
 import { simHours } from '../src/train/learner.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from '../src/train/exported.ts';
 
-const ROOT = 'runs/rooms';
+/** RUNS=runs/pilot-rl npx vite: look at another set of runs. */
+const ROOT = process.env['RUNS'] ?? 'runs/rooms';
 
 /** A running trainer may be halfway through its last line: that line is simply not there yet. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,7 +64,14 @@ export function liveStatus(): LiveStatus {
     newest = Math.max(newest, statSync(`${ROOT}/${name}/log.jsonl`).mtimeMs);
     const history = emptyHistory();
     for (const row of readLog(name)) addRow(history, row);
-    ais.push({ ...history, name, strategy, number: Number(number), budgetHours: simHours(readConfig(name).budget ?? 0) });
+    // How far it is right now, between two tests.
+    const now = `${ROOT}/${name}/now.json`;
+    if (!history.finished && existsSync(now)) {
+      newest = Math.max(newest, statSync(now).mtimeMs);
+      const row = JSON.parse(readFileSync(now, 'utf8'));
+      if (row.generation > history.generation) addRow(history, row);
+    }
+    ais.push({ ...history, name, strategy: strategy as AlgorithmId, number: Number(number), budgetHours: simHours(readConfig(name).budget ?? 0) });
   }
   return { secondsSinceUpdate: (Date.now() - newest) / 1000, ais };
 }

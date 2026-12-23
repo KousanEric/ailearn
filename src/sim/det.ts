@@ -70,6 +70,40 @@ export function tanh(x: number): number {
   return (x * (135135 + s * (17325 + s * (378 + s)))) / (135135 + s * (62370 + s * (3150 + 28 * s)));
 }
 
+const LN2 = 0.6931471805599453;
+
+/** e to the power x, by halving x until a short series is exact enough. */
+export function exp(x: number): number {
+  if (!(x > -700)) return x !== x ? x : 0;
+  if (x > 700) return Infinity;
+  const k = Math.round(x / LN2);
+  const r = x - k * LN2;
+  let s = 1;
+  for (let i = 13; i >= 1; i--) s = 1 + (r / i) * s;
+  for (let i = 0; i < Math.abs(k); i++) s = k > 0 ? s * 2 : s / 2;
+  return s;
+}
+
+/** Natural logarithm: count the doublings, then a short series for the rest. */
+export function ln(x: number): number {
+  if (!(x > 0)) return x === 0 ? -Infinity : NaN;
+  if (x === Infinity) return x;
+  let k = 0;
+  while (x > 1.4142135623730951) {
+    x /= 2;
+    k++;
+  }
+  while (x < 0.7071067811865476) {
+    x *= 2;
+    k--;
+  }
+  const z = (x - 1) / (x + 1);
+  const z2 = z * z;
+  let s = 0;
+  for (let i = 21; i >= 1; i -= 2) s = 1 / i + z2 * s;
+  return 2 * z * s + k * LN2;
+}
+
 /** Bell-curve noise: the sum of 12 uniform numbers has mean 6 and variance 1. No log or cos needed. */
 export function fillNoise(out: Float64Array, rng: Rng): void {
   for (let i = 0; i < out.length; i++) {

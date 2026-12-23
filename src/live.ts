@@ -5,7 +5,7 @@ import { SimpleStage } from './stage/simpleStage.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
 import { worldHash } from './train/config.ts';
-import { STRATEGIES, STRATEGY_IDS, type StrategyId } from './train/strategies.ts';
+import { ALGORITHM_IDS } from './train/algorithms/index.ts';
 import { Curve } from './ui/curve.ts';
 import { type Brain, Player } from './ui/player.ts';
 import { EN } from './ui/words.ts';
@@ -23,12 +23,12 @@ const pick = el<HTMLSelectElement>('run');
 
 let runs: LiveAi[] = [];
 let secondsSinceUpdate = 0;
-let chosenRun = new URLSearchParams(location.search).get('ai') ?? 'steady-s1';
+let chosenRun = new URLSearchParams(location.search).get('ai') ?? 'ppo-s1';
 let wanted: number | null = null; // null follows the newest test
 
 const isTraining = (r: LiveAi): boolean => !r.finished && secondsSinceUpdate < 90;
 const currentRun = (): LiveAi | undefined => runs.find((r) => r.name === chosenRun);
-const roomName = (r: LiveAi): string => `Room ${STRATEGY_IDS.indexOf(r.strategy as StrategyId) + 1}, ${STRATEGIES[r.strategy as StrategyId].name}`;
+const roomName = (r: LiveAi): string => `Room ${ALGORITHM_IDS.indexOf(r.strategy) + 1}, ${EN.ways[r.strategy].name} (${EN.ways[r.strategy].short})`;
 const runLabel = (r: LiveAi): string =>
   `${roomName(r)}, AI ${r.number}${r.learnedAt !== null ? ' (learned it)' : r.finished ? ' (not learned)' : ''}`;
 
@@ -76,7 +76,7 @@ function drawNumbers(): void {
   if (pick.options.length !== runs.length) pick.replaceChildren(...runs.map((r) => new Option(runLabel(r), r.name)));
   else runs.forEach((r, i) => ((pick.options[i] as HTMLOptionElement).text = runLabel(r)));
   pick.value = chosenRun;
-  el('room').textContent = `${roomName(run)}, AI ${run.number}: ${STRATEGIES[run.strategy as StrategyId].sentence}`;
+  el('room').textContent = `${roomName(run)}, AI ${run.number}: ${EN.ways[run.strategy].sentence}`;
   el('milestone').textContent = milestone(run);
   const mine = player.showing?.run === run.name ? player.showing : null;
   curve.update({ tests: run.tests, exams: run.exams, trainedTo: run.generation, showing: mine?.checkpoint.generation ?? null });

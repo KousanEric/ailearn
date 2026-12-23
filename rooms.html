@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI Sports Day · Six rooms</title>
+    <title>AI Sports Day · What is the best way to practise?</title>
     <link rel="icon" href="data:," />
     <style>
       html, body { margin: 0; background: #ecede6; color: #1e2422; font: 14px/1.4 system-ui, sans-serif; }
@@ -15,14 +15,18 @@
       p { margin: 0; color: #5c6662; }
       #state { font-weight: 600; color: #1e2422; }
       #rooms { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }
-      article { display: flex; flex-direction: column; min-height: 330px; }
+      article { display: flex; flex-direction: column; min-height: 380px; }
       .view { flex: 1; min-height: 150px; margin: 6px 0 4px; }
       .ais { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
       .ai { all: unset; cursor: pointer; min-width: 0; }
       .ai:focus-visible { outline: 2px solid #1e2422; }
-      .ai b { display: block; font-size: 15px; font-weight: 600; }
-      .ai span { display: block; font-size: 12px; color: #5c6662; min-height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .mini { height: 62px; position: relative; }
+      .ai b { display: block; font-size: 17px; font-weight: 600; }
+      .ai span { display: block; font-size: 12px; color: #5c6662; }
+      .ai, .ai span, .ai b { text-align: center; }
+      h2 small { font-size: 13px; font-weight: 400; color: #5c6662; }
+      .way { color: #1e2422; min-height: 2.8em; }
+      article > p { font-size: 13px; }
+      .mini { height: 74px; position: relative; }
       footer { font-size: 12px; color: #5c6662; }
       @media (max-width: 1000px) { #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       @media (max-width: 640px) { body { padding: 12px; } #rooms { grid-template-columns: minmax(0, 1fr); } }
@@ -32,15 +36,15 @@
     <canvas id="canvas"></canvas>
     <header>
       <div>
-        <h1>Six rooms, one task: tip the chair back <span id="goal"></span>° or more and hold it for 10 seconds</h1>
-        <p>Each room learns in a different way. AI 1 starts with exactly the same brain in every room, and so do AI 2 and AI 3.</p>
+        <h1>What is the best way to practise?</h1>
+        <p>Six rooms, one task: tip the chair back <span id="goal"></span>° or more and hold it for 10 seconds. Same body, same first brains, same hours of practice. Only the way of practising is different.</p>
       </div>
       <p><span id="state">Loading</span> <span id="progress"></span></p>
     </header>
     <div id="rooms"></div>
     <footer>
-      Every AI is tested once every 10 generations; the one with the least practice always goes next. You see each AI's latest test, exactly as the trainer simulated it. Curves: success rate in 20 tests, by hours of practice.
-      A few AIs per room show what happened here, not which way of learning is better. Simulation only. Do not try this yourself.
+      The number below each AI: how long it holds the chair, the middle one of 20 tests that are the same for everybody. You see its latest test, exactly as it was simulated. Thin lines: single AIs. Thick line: the room's average.
+      Simulation only. Do not try this yourself.
     </footer>
     <script type="module" src="/src/rooms.ts"></script>
   </body>

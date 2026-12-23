@@ -1,7 +1,13 @@
+// Trains one AI at a time, from one test to the next. Everything is on disk in between.
 import { parentPort } from 'node:worker_threads';
 import loadMujoco from '@mujoco/mujoco';
-import { type Job, RolloutWorker } from '../src/train/rollouts.ts';
+import { RolloutWorker } from '../src/train/rollouts.ts';
+import { type AiSpec, Trainee } from './trainee.ts';
 
 const worker = new RolloutWorker(await loadMujoco());
-parentPort?.on('message', (job: Job) => parentPort?.postMessage(worker.run(job)));
+parentPort?.on('message', async (spec: AiSpec) => {
+  const ai = new Trainee(spec);
+  const note = ai.learner.finished ? null : await ai.untilTested(async (jobs) => jobs.map((job, id) => worker.run({ ...job, id })));
+  parentPort?.postMessage({ note, simSteps: ai.learner.snapshot.counters.simSteps, finished: ai.learner.finished });
+});
 parentPort?.postMessage('ready');

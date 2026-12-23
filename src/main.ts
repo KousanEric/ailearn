@@ -4,7 +4,7 @@ import { SimpleStage } from './stage/simpleStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
 import { BrowserSource, RecordedSource, type Source } from './train/source.ts';
-import { STRATEGY_IDS, type StrategyId } from './train/strategies.ts';
+import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
 import { AdvancedPanel, type Settings } from './ui/advanced.ts';
 import { Curve } from './ui/curve.ts';
 import { type Brain, Player } from './ui/player.ts';
@@ -20,7 +20,7 @@ const MOST_WORKERS = Math.min(16, Math.max(2, navigator.hardwareConcurrency || 2
 
 interface Choice extends Settings {
   kind: Source['kind'];
-  strategy: StrategyId;
+  strategy: AlgorithmId;
   seed: number;
   lang: 'en' | 'zh';
 }
@@ -57,7 +57,7 @@ const memory = {
   },
 };
 
-const choice: Choice = { kind: 'browser', strategy: 'steady', seed: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
+const choice: Choice = { kind: 'browser', strategy: 'ppo', seed: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
 choice.workers = Math.min(MOST_WORKERS, choice.workers);
 let words: Words = choice.lang === 'zh' ? ZH : EN;
 let recorded: ExportedRunInfo[] = [];
@@ -162,10 +162,10 @@ function buildControls(): void {
   sourcePick.replaceChildren(new Option(words.here, 'browser'), ...(recorded.length ? [new Option(words.recorded, 'recorded')] : []));
   sourcePick.value = choice.kind;
   sourcePick.hidden = recorded.length === 0;
-  const offered = choice.kind === 'recorded' ? STRATEGY_IDS.filter((s) => recorded.some((r) => r.strategy === s)) : STRATEGY_IDS;
-  strategyPick.replaceChildren(...offered.map((s) => new Option(words.strategies[s].name, s)));
+  const offered = choice.kind === 'recorded' ? ALGORITHM_IDS.filter((s) => recorded.some((r) => r.strategy === s)) : ALGORITHM_IDS;
+  strategyPick.replaceChildren(...offered.map((s) => new Option(`${words.ways[s].name} (${words.ways[s].short})`, s)));
   strategyPick.value = choice.strategy;
-  strategyPick.title = words.strategies[choice.strategy].sentence;
+  strategyPick.title = words.ways[choice.strategy].sentence;
   panel.build(words, choice, choice.seed, MOST_WORKERS, choice.kind === 'browser', {
     change(s) {
       Object.assign(choice, s);
@@ -208,7 +208,7 @@ function update(): void {
   el('where').textContent =
     problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');
   el('intro').hidden = !untouched;
-  el('intro').textContent = choice.strategy === 'luck' ? words.introLuck : words.intro;
+  el('intro').textContent = `${words.ways[choice.strategy].name} (${words.ways[choice.strategy].short}): ${words.ways[choice.strategy].sentence}`;
 
   const label = source?.kind === 'recorded' ? words.pretrained : untouched ? words.notStarted : problem && !source ? words.states.failed : state === 'ready' && !player.ready ? words.states.loading : words.states[state];
   el('state').textContent = [label, isReplay ? words.replay : '', choice.slow && c ? words.slow : ''].filter(Boolean).join(' · ');
@@ -244,7 +244,7 @@ async function exportRun(kind: 'json' | 'csv'): Promise<void> {
 goButton.onclick = toggle;
 el('newest').onclick = () => pick(null);
 sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
-strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as StrategyId });
+strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as AlgorithmId });
 el('language').onclick = () => {
   choice.lang = choice.lang === 'en' ? 'zh' : 'en';
   words = choice.lang === 'zh' ? ZH : EN;

@@ -6,7 +6,8 @@ import { worldHash } from './config.ts';
 import type { ExportedCheckpoint, ExportedRun, ExportedRunInfo } from './exported.ts';
 import { type History, addRow, emptyHistory } from './history.ts';
 import { PASS_EXAM } from './learner.ts';
-import { STRATEGIES, type StrategyId } from './strategies.ts';
+import { WEIGHTS } from './algorithms/common.ts';
+import type { AlgorithmId } from './algorithms/index.ts';
 
 export interface Source {
   readonly kind: 'browser' | 'recorded';
@@ -26,9 +27,8 @@ export interface Source {
   close(): void;
 }
 
-function configOf(strategy: StrategyId, runSeed: number): ExportedRun['config'] {
-  const { es, weights } = STRATEGIES[strategy];
-  return { es, weights, testEvery: TEST_EVERY, runSeed, world: worldHash(), strategy, budget: null };
+function configOf(strategy: AlgorithmId, runSeed: number): ExportedRun['config'] {
+  return { weights: WEIGHTS, testEvery: TEST_EVERY, runSeed, world: worldHash(), strategy, budget: null };
 }
 
 /** Real training, in workers of this very page. */
@@ -44,7 +44,7 @@ export class BrowserSource implements Source {
   private readonly waiting = new Map<number, (c: ExportedCheckpoint[]) => void>();
   private asked = 0;
 
-  constructor(strategy: StrategyId, seed: number) {
+  constructor(strategy: AlgorithmId, seed: number) {
     this.config = configOf(strategy, seed);
     this.worker.onerror = (e) => this.failed(e.message || 'training could not start');
     this.worker.onmessage = (e: MessageEvent<FromTrainer>) => {

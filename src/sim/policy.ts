@@ -41,7 +41,9 @@ export class Policy {
   private readonly norm: ObsNorm;
   private readonly x = new Float64Array(OBS_SIZE);
   private readonly h1 = new Float64Array(HIDDEN);
-  private readonly h2 = new Float64Array(HIDDEN);
+  protected readonly h2 = new Float64Array(HIDDEN);
+  /** The outputs before the last squash. */
+  protected readonly raw = new Float64Array(ACT_SIZE);
   readonly out = new Float64Array(ACT_SIZE);
 
   constructor(params: ArrayLike<number>, norm: ObsNorm) {
@@ -55,19 +57,21 @@ export class Policy {
       const z = ((obs[i] ?? 0) - (this.norm.mean[i] ?? 0)) * (this.norm.scale[i] ?? 1);
       this.x[i] = z > 5 ? 5 : z < -5 ? -5 : z;
     }
-    let at = this.layer(this.x, this.h1, 0);
-    at = this.layer(this.h1, this.h2, at);
-    this.layer(this.h2, this.out, at);
+    let at = this.layer(this.x, this.h1, 0, true);
+    at = this.layer(this.h1, this.h2, at, true);
+    this.layer(this.h2, this.raw, at, false);
+    for (let i = 0; i < ACT_SIZE; i++) this.out[i] = tanh(this.raw[i] as number);
     return this.out;
   }
 
-  private layer(x: Float64Array, y: Float64Array, start: number): number {
+  private layer(x: Float64Array, y: Float64Array, start: number, squash: boolean): number {
     const p = this.params;
     let at = start;
     for (let o = 0; o < y.length; o++) {
       let s = 0;
       for (let i = 0; i < x.length; i++) s += (p[at++] as number) * (x[i] as number);
-      y[o] = tanh(s + (p[at++] as number));
+      s += p[at++] as number;
+      y[o] = squash ? tanh(s) : s;
     }
     return at;
   }

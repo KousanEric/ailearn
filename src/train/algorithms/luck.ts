@@ -1,0 +1,36 @@
+// The control group. It does not learn: every round it draws 64 new random brains and keeps the luckiest
+// one so far. A way of practising that does no better than this has not taught anything.
+import { Rng, mixSeed } from '../../sim/det.ts';
+import { initialParams } from '../../sim/policy.ts';
+import { type Algorithm, type Mind, WEIGHTS, newMind, practiceSeed } from './common.ts';
+
+interface LuckMind extends Mind {
+  record: number;
+}
+const BRAINS = 64;
+const randomBrain = (runSeed: number, round: number, i: number): Float32Array => initialParams(new Rng(mixSeed(runSeed, round, 4, i)));
+
+export const LUCK: Algorithm = {
+  id: 'luck',
+  start: (runSeed) => ({ ...newMind(runSeed), record: -1e300 }) satisfies LuckMind,
+  plan: (mind, runSeed) =>
+    Array.from({ length: BRAINS }, (_, i) => ({
+      level: 1,
+      weights: WEIGHTS,
+      free: false,
+      params: randomBrain(runSeed, mind.round, i),
+      norm: mind.norm, // never changes here: another scale would quietly change the brain it kept
+      kind: { train: { sigma: 0, runSeed, generation: mind.round, seed: practiceSeed(runSeed, mind.round, 0), samples: [0] } },
+    })),
+  learn(m, runSeed, results) {
+    const mind = m as LuckMind;
+    results.forEach((r, i) => {
+      const score = r.results[0]?.score ?? NaN;
+      if (score > mind.record) {
+        mind.record = score;
+        mind.params = randomBrain(runSeed, mind.round, i);
+      }
+    });
+    mind.round++;
+  },
+};

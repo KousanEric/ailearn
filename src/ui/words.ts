@@ -1,6 +1,14 @@
 // How the pages say things, in English and Chinese. One place, so every page uses the same plain words.
 import type { Milestone } from '../train/history.ts';
-import { STRATEGIES, type StrategyId } from '../train/strategies.ts';
+import type { AlgorithmId } from '../train/algorithms/index.ts';
+
+/** A way of practising: first in plain words, then the name the experts use. */
+export interface Way {
+  name: string;
+  short: string;
+  full: string;
+  sentence: string;
+}
 
 const whole = (n: number): string => n.toLocaleString('en');
 
@@ -15,7 +23,7 @@ export const EN = {
   testingFirst: 'First test',
   generation: (g: number) => `Generation ${g}`,
   success: (p: number) => `Success ${p}%`,
-  result: (median: number, deg: number) => `This generation ${median.toFixed(1)} s, goal 10 s at ${deg}° or more`,
+  result: (median: number, deg: number) => `Holds the chair for ${median.toFixed(1)} s, goal 10 s at ${deg}° or more`,
   replaying: (trained: number, shown: number) => `Training has reached generation ${trained}. Showing generation ${shown}.`,
   recordedReplay: (last: number, shown: number) => `This run ends at generation ${last}. Showing generation ${shown}.`,
   attemptNow: (s: number) => `This attempt: ${s.toFixed(1)} s`,
@@ -50,8 +58,7 @@ export const EN = {
   newest: 'Show the newest',
   here: 'Train in this browser',
   recorded: 'Watch a pre-trained AI',
-  intro: 'Every generation, 64 AIs each try once. The ones that do better have more influence on the next generation.',
-  introLuck: 'Every generation, 64 new random AIs each try once. The luckiest one is kept. Nothing is learned: this is the control.',
+  intro: 'Everybody here practises the same task. Only the way of practising is different.',
   advanced: 'Advanced',
   close: 'Close',
   workers: 'Processor threads for training',
@@ -73,7 +80,44 @@ export const EN = {
   restartYes: 'Delete and start over',
   restartNo: 'Keep it',
   unsaved: 'This browser does not allow saving. Progress is lost when the page closes.',
-  strategies: Object.fromEntries(Object.values(STRATEGIES).map((s) => [s.id, { name: s.name, sentence: s.sentence }])) as Record<StrategyId, { name: string; sentence: string }>,
+  ways: {
+    luck: {
+      name: 'Pure luck',
+      short: 'control group',
+      full: 'random search, no learning',
+      sentence: 'Learns nothing. Draws 64 new random brains every round and keeps the luckiest one.',
+    },
+    es: {
+      name: 'Keep what worked',
+      short: 'ES',
+      full: 'Evolution Strategies',
+      sentence: '64 slightly different copies each try once. The next brain leans towards the better half.',
+    },
+    reinforce: {
+      name: 'Repeat what helped',
+      short: 'REINFORCE',
+      full: 'the classic from 1992',
+      sentence: 'Looks back at every movement. The ones that were followed by a good score become more likely.',
+    },
+    grpo: {
+      name: 'Compare with others',
+      short: 'GRPO',
+      full: 'Group Relative Policy Optimization',
+      sentence: 'Eight tries from the same start are compared. It takes small steps towards the better ones.',
+    },
+    ppo: {
+      name: 'With a coach',
+      short: 'PPO',
+      full: 'Proximal Policy Optimization',
+      sentence: 'A coach predicts how well every moment will go. It takes small steps towards whatever beats the prediction.',
+    },
+    sac: {
+      name: 'With a notebook',
+      short: 'SAC',
+      full: 'Soft Actor-Critic',
+      sentence: 'Writes every moment down and studies the old ones again and again, with two coaches. Extra credit for trying different things.',
+    },
+  } as Record<AlgorithmId, Way>,
   milestone: (m: Milestone): string => {
     const at = `Generation ${m.generation}: `;
     if (m.kind === 'held') return `${at}first time holding the chair tipped for ${m.seconds} second${m.seconds > 1 ? 's' : ''}`;
@@ -130,8 +174,7 @@ export const ZH: Words = {
   newest: '看最新一代',
   here: '在这个浏览器里训练',
   recorded: '看训练好的 AI',
-  intro: '每一代有 64 个 AI 各试一次，做得好的，对下一代影响更大。',
-  introLuck: '每一代有 64 个全新的随机 AI 各试一次，只留下运气最好的。它不学习，是对照组。',
+  intro: '大家练的是同一个动作，不同的只有练习方法。',
   advanced: '高级',
   close: '关闭',
   workers: '用于训练的处理器线程数',
@@ -152,13 +195,13 @@ export const ZH: Words = {
   restartYes: '删除并重新开始',
   restartNo: '保留',
   unsaved: '这个浏览器不允许保存，关闭页面后进度会丢失。',
-  strategies: {
-    steady: { name: '死磕型', sentence: '每次只改一点，跟着成绩较好的一半走。' },
-    explorer: { name: '尝试型', sentence: '改动大，做出新花样也加分。' },
-    mistakes: { name: '从错误中学', sentence: '每次只改一点，靠近好的，远离差的。' },
-    elite: { name: '学最好的', sentence: '每次只改一点，只跟 64 次里最好的 5 次。' },
-    cooling: { name: '先大胆后谨慎', sentence: '一开始改动大，之后越改越小。' },
-    luck: { name: '纯靠运气（对照组）', sentence: '不学习。每次试 64 个随机大脑，留下运气最好的。' },
+  ways: {
+    luck: { name: '纯靠运气', short: '对照组', full: '随机搜索，不学习', sentence: '什么都不学。每轮随机试 64 个新大脑，留下运气最好的。' },
+    es: { name: '留下好的', short: 'ES', full: '进化策略', sentence: '64 个略有不同的分身各试一次，下一个大脑向较好的一半靠拢。' },
+    reinforce: { name: '有用就多做', short: 'REINFORCE', full: '1992 年的经典方法', sentence: '回头看每个动作：后来得分高的动作，以后更常做。' },
+    grpo: { name: '和别人比', short: 'GRPO', full: '组内相对策略优化', sentence: '同一个起点试 8 次，互相比较，小步靠近较好的几次。' },
+    ppo: { name: '有教练', short: 'PPO', full: '近端策略优化', sentence: '教练预测每一刻会有多好，它小步靠近那些超出预测的动作。' },
+    sac: { name: '记笔记', short: 'SAC', full: '柔性演员-评论家', sentence: '把每一刻都记下来，反复复习，还有两位教练。多尝试不同做法有额外加分。' },
   },
   milestone: (m) => {
     const at = `第 ${m.generation} 代：`;

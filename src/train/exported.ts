@@ -1,6 +1,6 @@
-import type { TrainConfig } from './config.ts';
 import type { History } from './history.ts';
-import type { StrategyId } from './strategies.ts';
+import type { RewardWeights } from '../sim/chairAttempt.ts';
+import type { AlgorithmId } from './algorithms/index.ts';
 
 /** One tested brain, together with the test results of exactly that brain. */
 export interface ExportedCheckpoint {
@@ -20,7 +20,7 @@ export interface ExportedRun {
   name: string;
   level: 1;
   /** budget: physics steps this AI may practise, or null for no limit. */
-  config: TrainConfig & { runSeed: number; world: string; strategy: StrategyId; budget: number | null };
+  config: { weights: RewardWeights; testEvery: number; runSeed: number; world: string; strategy: AlgorithmId; budget: number | null };
   checkpoints: ExportedCheckpoint[];
   exams: { generation: number; passed: number; of: number }[];
 }
@@ -28,7 +28,7 @@ export interface ExportedRun {
 /** One line of public/runs/index.json. */
 export interface ExportedRunInfo {
   name: string;
-  strategy: StrategyId;
+  strategy: AlgorithmId;
   seed: number;
 }
 
@@ -46,7 +46,7 @@ export function encodeFloats(a: Float32Array): string {
 /** Progress of one AI that may still be training. */
 export interface LiveAi extends History {
   name: string; // "<strategy>-s<number>"
-  strategy: string;
+  strategy: AlgorithmId;
   number: number;
   budgetHours: number;
 }
