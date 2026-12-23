@@ -26,6 +26,8 @@ export interface AttemptResult {
   duration: number; // simulated seconds until the end
   physicsSteps: number;
   maxTiltSin: number;
+  /** Deepest overlap between the person and anything else, metres. */
+  maxOverlap: number;
   /** Seconds with front legs up, and with both feet off the floor. */
   legsUpTime: number;
   feetOffTime: number;
@@ -64,6 +66,7 @@ const S = {
   hookL: at('foot_l_chair'),
   hookR: at('foot_r_chair'),
 };
+const OVERLAP_AT = SENSOR_NAMES.length * SENSOR_STRIDE;
 const TORQUE_LIMIT: number[] = [JOINTS.waist.torqueNeg];
 for (const n of ['hip', 'knee', 'ankle', 'shoulder', 'elbow'] as const) {
   const top = Math.max(JOINTS[n].torqueNeg, JOINTS[n].torquePos);
@@ -145,6 +148,7 @@ export class ChairAttempts {
     out.otherFloorContacts = (s[S.person] as number) - (s[S.footL] as number) - (s[S.footR] as number);
     out.forearmChairContacts = (s[S.armL] as number) + (s[S.armR] as number);
     out.legChairContacts = (s[S.shinL] as number) + (s[S.shinR] as number) + (s[S.hookL] as number) + (s[S.hookR] as number);
+    out.overlap = -Math.min(0, s[OVERLAP_AT] as number, s[OVERLAP_AT + 1] as number);
     let top = 0;
     for (let i = 0; i < qvel.length; i++) {
       const a = Math.abs(qvel[i] as number);
@@ -204,6 +208,7 @@ export class ChairAttempts {
       otherFloorContacts: 0,
       forearmChairContacts: 0,
       legChairContacts: 0,
+      overlap: 0,
       topSpeed: 0,
     };
     const parts: RewardParts = { alive: 0, lift: 0, balance: 0, feetOff: 0, jerk: 0, effort: 0 };
@@ -213,6 +218,7 @@ export class ChairAttempts {
     this.lastCom = [(v.com[0] as number) - (v.xpos[3 * c] as number), v.com[2] as number];
     const limit = Math.round(level.timeLimit / CONTROL_DT);
     let maxTiltSin = 0;
+    let maxOverlap = 0;
     let legsUp = 0;
     let feetOff = 0;
     let feetForce = 0;
@@ -240,6 +246,7 @@ export class ChairAttempts {
         alive = judge.step(m);
         steps++;
         if (m.tiltSin > maxTiltSin) maxTiltSin = m.tiltSin;
+        if (m.overlap > maxOverlap) maxOverlap = m.overlap;
         if (m.lowestFoot >= RULES.footClearance) feetOff++;
         if (m.frontLegHeight >= RULES.frontLegClearance) {
           legsUp++;
@@ -286,6 +293,7 @@ export class ChairAttempts {
       duration: steps * TIMESTEP,
       physicsSteps: sim.totalSteps - before,
       maxTiltSin,
+      maxOverlap,
       legsUpTime: legsUp * TIMESTEP,
       feetOffTime: feetOff * TIMESTEP,
       feetLoad: legsUp > 0 ? feetForce / legsUp / TOTAL_WEIGHT : 0,

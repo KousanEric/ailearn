@@ -10,6 +10,7 @@ const good: Measurement = {
   otherFloorContacts: 0,
   forearmChairContacts: 0,
   legChairContacts: 0,
+  overlap: 0.001,
   topSpeed: 2,
 };
 const play = (level: Level, seconds: number, at: (t: number) => Partial<Measurement> = () => ({})): Judge => {
@@ -50,6 +51,7 @@ describe('ways to fail', () => {
     ['a hand or knee on the floor', { otherFloorContacts: 1 }, 'body-on-floor'],
     ['holding the chair', { forearmChairContacts: 1 }, 'hand-on-chair'],
     ['hooking a foot around the chair', { legChairContacts: 1 }, 'foot-hooked-chair'],
+    ['a foot sinking into the floor', { overlap: 0.011 }, 'passed-through'],
     ['broken numbers', { topSpeed: NaN }, 'numbers-broke'],
     ['a broken tilt', { tiltSin: NaN }, 'tipped-over'],
   ];

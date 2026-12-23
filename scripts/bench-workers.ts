@@ -8,7 +8,7 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
   for (const n of [1, 2, 3, 4]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(`http://localhost:4180/?workers=${n}`);
+    await page.goto(`http://localhost:4180/phase0.html?workers=${n}`);
     await page.waitForFunction(() => Number(document.body.dataset['t'] ?? -1) >= 1, null, { timeout: 30000 });
     await page.click('#bench');
     await page.waitForFunction(() => document.body.dataset['bench'], null, { timeout: 30000 });

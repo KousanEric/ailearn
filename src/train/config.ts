@@ -1,5 +1,8 @@
 // All numbers that shape training, in one place. Every change is explained in docs/DECISIONS.md.
 import type { RewardWeights } from '../sim/chairAttempt.ts';
+import { chairModelXml } from '../sim/chairModel.ts';
+import { mixSeed } from '../sim/det.ts';
+import { LEVELS, RULES } from '../sim/judge.ts';
 import type { EsConfig } from './es.ts';
 
 export interface TrainConfig {
@@ -13,3 +16,9 @@ export const LEVEL1: TrainConfig = {
   weights: { alive: 1, lift: 2, balance: 1, feetOff: 0, jerk: 1, effort: 0.2 },
   testEvery: 10,
 };
+
+/** Fingerprint of the physics and the rules. A brain may only be shown in the world it was trained in. */
+export function worldHash(): string {
+  const text = chairModelXml() + JSON.stringify([RULES, LEVELS]);
+  return mixSeed(...Array.from(text, (c) => c.charCodeAt(0))).toString(16).padStart(8, '0');
+}

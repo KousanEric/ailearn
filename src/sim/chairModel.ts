@@ -212,6 +212,11 @@ const SENSORS: readonly (readonly [name: string, spec: string])[] = [
   ['foot_r_chair', 'body1="foot_r" subtree2="chair"'],
 ];
 export const SENSOR_NAMES: readonly string[] = SENSORS.map(([name]) => name);
+/** Deepest overlap of the person with the floor and with the chair. One number each, after the others. */
+const OVERLAP_SENSORS: readonly (readonly [name: string, spec: string])[] = [
+  ['overlap_floor', 'subtree1="pelvis" geom2="floor"'],
+  ['overlap_chair', 'subtree1="pelvis" subtree2="chair"'],
+];
 export const SENSOR_STRIDE = 4; // found, force xyz (a net-force sensor does not report overlap)
 
 export function chairModelXml(contact = 'cone="elliptic" impratio="100"'): string {
@@ -226,7 +231,7 @@ export function chairModelXml(contact = 'cone="elliptic" impratio="100"'): strin
   </default>
   <worldbody>
     <!-- priority 1: the floor alone decides floor friction, so it can be randomised -->
-    <geom name="floor" type="plane" size="10 10 0.1" contype="1" conaffinity="6" friction="0.85 0.005 0.0001" priority="1"/>
+    <geom name="floor" type="plane" size="10 10 0.1" contype="1" conaffinity="6" friction="0.85 0.005 0.0001" solref="0.01 1" priority="1"/>
     ${chair()}
     <body name="pelvis" pos="0.155 0 0.545">
       <freejoint name="pelvis_free"/>
@@ -254,6 +259,7 @@ export function chairModelXml(contact = 'cone="elliptic" impratio="100"'): strin
   </actuator>
   <sensor>
     ${SENSORS.map(([name, spec]) => `<contact name="${name}" ${spec} num="1" reduce="netforce" data="found force"/>`).join('\n    ')}
+    ${OVERLAP_SENSORS.map(([name, spec]) => `<contact name="${name}" ${spec} num="1" reduce="mindist" data="dist"/>`).join('\n    ')}
   </sensor>
 </mujoco>`;
 }

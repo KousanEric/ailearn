@@ -20,6 +20,7 @@ export const RULES = {
   footClearance: 0.02, // m
   maxTiltSin: 0.6427876096865393, // sin 40 degrees
   seatContactGrace: 0.1, // s without pelvis-seat contact before it counts as leaving the seat
+  maxOverlap: 0.01, // m: deeper than this, bodies are passing through each other
   maxSpeed: 60, // rad/s or m/s: beyond this the numbers are not trustworthy
 } as const;
 
@@ -29,6 +30,7 @@ export type FailReason =
   | 'body-on-floor'
   | 'hand-on-chair'
   | 'foot-hooked-chair'
+  | 'passed-through'
   | 'numbers-broke';
 
 export interface Measurement {
@@ -40,6 +42,7 @@ export interface Measurement {
   otherFloorContacts: number;
   forearmChairContacts: number;
   legChairContacts: number;
+  overlap: number;
   topSpeed: number;
 }
 
@@ -68,6 +71,7 @@ export class Judge {
     this.offSeat = m.pelvisOnSeat ? 0 : this.offSeat + 1;
     // Comparisons are written so that NaN also fails.
     if (!(m.topSpeed <= RULES.maxSpeed)) this.failed = 'numbers-broke';
+    else if (!(m.overlap <= RULES.maxOverlap)) this.failed = 'passed-through';
     else if (!(m.tiltSin <= RULES.maxTiltSin)) this.failed = 'tipped-over';
     else if (m.otherFloorContacts > 0) this.failed = 'body-on-floor';
     else if (m.forearmChairContacts > 0) this.failed = 'hand-on-chair';

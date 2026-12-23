@@ -14,7 +14,7 @@ try {
     console.log(label, ((await page.locator('#facts').innerText()) as string).replace(/\n+/g, ' | '));
   const until = (t: number): Promise<unknown> =>
     page.waitForFunction((x) => Number(document.body.dataset['t'] ?? -1) >= x, t, { timeout: 40000 });
-  await page.goto('http://localhost:4179/');
+  await page.goto('http://localhost:4179/phase0.html');
   await until(1);
   await until(9.9);
   await page.waitForTimeout(300);

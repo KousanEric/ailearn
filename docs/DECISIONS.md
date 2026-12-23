@@ -34,3 +34,15 @@ Sitting, the centre of mass is 0.197 m in front of the back legs and 0.681 m hig
 
 **D-010 Staying in the attempt must always pay.**
 First try (alive 0.2 per second, jerk 0.05 per step): attempts lasted about 0.3 s and by generation 16 nothing had improved. The jerk penalty (-0.070) was larger than the reward for staying alive (+0.057), so failing quickly was the best plan. Now all parts are per second of simulated time and alive (1.0) outweighs the penalties.
+
+**D-011 First pilot: it learns. Success is not a straight line.**
+Seed 1: 0/20 up to generation 60, then 7, 3, 20 and 19 of 20 at generations 70 to 100, and 89/100 on new seeds. It was used to look for loopholes, and is not one of the official runs.
+
+**D-012 How the pilot does it.**
+It leans back, holds the front edge of the seat between thighs and calves, and taps the floor with its toes about a third of the time, keeping the chair near 13 degrees. All floor forces add up to about 637 N, exactly the weight of person and chair, so nothing hidden holds the chair up. Level 1 allows feet on the floor, so this counts. It is not two-point balance: that is level 2.
+
+**D-013 Bodies may not pass through each other.**
+The pilot started by stamping its feet 22.6 mm into the floor. The floor is now stiffer (solref 0.01) and an overlap deeper than 10 mm makes the attempt invalid. Stiffening solimp as well was tried and rejected: only 14 of 20 seeds then sat still, against 10 of 10 with solref alone.
+
+**D-014 Every run stores a fingerprint of the physics and rules.**
+The page refuses to show a brain in a world it was not trained in.

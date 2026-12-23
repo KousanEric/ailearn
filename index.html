@@ -3,28 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI Sports Day · Phase 0</title>
+    <title>AI Sports Day · Phase 1</title>
     <link rel="icon" href="data:," />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #ecede6; color: #1e2422; font: 15px/1.6 system-ui, sans-serif; }
       canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-      main { position: fixed; top: 24px; left: 28px; }
-      h1 { font-size: 17px; margin: 0 0 8px; }
-      dl { display: grid; grid-template-columns: auto auto; gap: 2px 16px; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
-      dt { color: #5c6662; } dd { margin: 0; }
-      button { font: inherit; color: inherit; background: none; border: 1px solid #5c6662; padding: 4px 10px; cursor: pointer; }
-      footer { position: fixed; left: 28px; bottom: 16px; font-size: 13px; color: #1e2422; }
+      main { position: fixed; top: 24px; left: 28px; max-width: min(560px, calc(100vw - 56px)); }
+      h1 { font-size: 15px; font-weight: 500; margin: 0 0 8px; }
+      .big { font-size: clamp(30px, 4.4vw, 64px); line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .small { color: #1e2422; font-variant-numeric: tabular-nums; margin: 8px 0; min-height: 1.6em; }
+      #tag { position: fixed; top: 24px; right: 28px; }
+      nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 28px 12px; background: #f6f6f1; display: grid; gap: 6px; }
+      input { width: 100%; accent-color: #1f4e79; }
+      button, select { font: inherit; color: inherit; background: none; border: 1px solid #5c6662; padding: 3px 10px; cursor: pointer; }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      footer { font-size: 13px; color: #5c6662; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Phase 0: physics check (no AI yet, just sitting)</h1>
-      <dl id="facts"></dl>
-      <button id="sit">Sit again, new seed</button>
-      <button id="drop">Let go at 15° / 18°</button>
-      <button id="bench">Measure speed</button>
+      <h1>AI Sports Day: chair tipping, level 1 (feet may touch the floor)</h1>
+      <div class="big" id="generation">Loading</div>
+      <div class="big" id="rate"></div>
+      <div class="small" id="detail"></div>
+      <div class="small" id="now"></div>
     </main>
-    <footer>Simulation only. Do not try this yourself.</footer>
-    <script type="module" src="/src/phase0.ts"></script>
+    <div id="tag"></div>
+    <nav>
+      <input id="time" type="range" min="0" max="0" value="0" aria-label="Generation" />
+      <div class="row">
+        <select id="run" aria-label="Training run"></select>
+        <button id="again">Try again from a new start</button>
+        <button id="retest">Repeat the 20 tests here</button>
+        <span id="check"></span>
+      </div>
+      <footer>Simulation only. Do not try this yourself.</footer>
+    </nav>
+    <script type="module" src="/src/phase1.ts"></script>
   </body>
 </html>

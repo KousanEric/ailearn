@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import { REWARD_PARTS } from '../src/sim/chairAttempt.ts';
-import { LEVEL1 } from '../src/train/config.ts';
+import { LEVEL1, worldHash } from '../src/train/config.ts';
 import { TEST_SEEDS, examSeeds, newState, trainingSeed, update } from '../src/train/es.ts';
 import type { Job, JobResult } from '../src/train/rollouts.ts';
 
@@ -28,7 +28,7 @@ if (arg.ranking === 'centered' || arg.ranking === 'top-half') cfg.es.ranking = a
 
 const dir = `runs/${arg.name}-s${runSeed}`;
 mkdirSync(dir, { recursive: true });
-const configText = JSON.stringify({ runSeed, ...cfg }, null, 2);
+const configText = JSON.stringify({ runSeed, world: worldHash(), ...cfg }, null, 2);
 const resuming = existsSync(`${dir}/latest.json`);
 if (resuming && readFileSync(`${dir}/config.json`, 'utf8') !== configText) {
   throw new Error(`${dir} was trained with other settings: use a new --name`);
@@ -155,7 +155,7 @@ for (;;) {
     const t = await test(TEST_SEEDS);
     best = Math.max(best, ...t.seconds);
     const minutes = minutesNow();
-    log({ type: 'test', generation: g, passed: t.passed, of: 20, median: median(t.seconds), best, failed: t.failed, feetLoad: t.load, attempts, simHours: (simSteps * 0.004) / 3600, minutes });
+    log({ type: 'test', generation: g, passed: t.passed, of: 20, median: median(t.seconds), best, seconds: t.seconds.map((x) => +x.toFixed(3)), failed: t.failed, feetLoad: t.load, attempts, simHours: (simSteps * 0.004) / 3600, minutes });
     console.log(`gen ${g}: ${t.passed}/20, median ${median(t.seconds).toFixed(1)} s, best ${best.toFixed(1)} s, ${JSON.stringify(t.failed)}, feet carry ${(t.load * 100).toFixed(0)}%, ${minutes.toFixed(1)} min`);
     save(`gen-${g}`);
     goodTests = t.passed >= 16 ? goodTests + 1 : 0;
