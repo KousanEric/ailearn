@@ -49,3 +49,44 @@ export class Rng {
     return lo + (hi - lo) * this.uniform();
   }
 }
+
+/** sin and cos by Taylor series. Accurate to double precision for |x| < 1. */
+export function sinCos(x: number): [sin: number, cos: number] {
+  const x2 = x * x;
+  let sin = 0;
+  let cos = 0;
+  for (let k = 11; k >= 0; k--) {
+    sin = 1 - (x2 / ((2 * k + 2) * (2 * k + 3))) * sin;
+    cos = 1 - (x2 / ((2 * k + 1) * (2 * k + 2))) * cos;
+  }
+  return [x * sin, cos];
+}
+
+/** tanh from its continued fraction, clipped where it reaches 1. Error below 1e-4. */
+export function tanh(x: number): number {
+  if (x > 4.97) return 1;
+  if (x < -4.97) return -1;
+  const s = x * x;
+  return (x * (135135 + s * (17325 + s * (378 + s)))) / (135135 + s * (62370 + s * (3150 + 28 * s)));
+}
+
+/** Bell-curve noise: the sum of 12 uniform numbers has mean 6 and variance 1. No log or cos needed. */
+export function fillNoise(out: Float64Array, rng: Rng): void {
+  for (let i = 0; i < out.length; i++) {
+    let s = -6;
+    for (let k = 0; k < 12; k++) s += rng.uniform();
+    out[i] = s;
+  }
+}
+
+/** Mix several numbers into one 32-bit seed. */
+export function mixSeed(...parts: number[]): number {
+  let h = 0x811c9dc5;
+  for (const p of parts) {
+    h = Math.imul(h ^ (p >>> 0), 0x9e3779b1);
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x85ebca77);
+    h ^= h >>> 13;
+  }
+  return h >>> 0;
+}

@@ -13,7 +13,7 @@ try {
     await page.click('#bench');
     await page.waitForFunction(() => document.body.dataset['bench'], null, { timeout: 30000 });
     const text = (await page.locator('#facts').innerText()).replace(/\n+/g, ' ');
-    console.log(n, 'workers:', text.match(/每秒步数 (.*?）)/)?.[1], '|', text.match(/画面 (\d+ fps)/)?.[1], '|', text.match(/本机 \d+ 线程/)?.[0]);
+    console.log(n, 'workers:', text.match(/Steps per second (.*?\))/)?.[1], '|', text.match(/Display (\d+ fps)/)?.[1], '|', text.match(/reports \d+ threads/)?.[0]);
     await page.close();
   }
 } finally {

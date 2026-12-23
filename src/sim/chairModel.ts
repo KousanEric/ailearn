@@ -206,8 +206,10 @@ const SENSORS: readonly (readonly [name: string, spec: string])[] = [
   ['pelvis_seat', 'geom1="pelvis" geom2="seat"'],
   ['forearm_l_chair', 'body1="forearm_l" subtree2="chair"'],
   ['forearm_r_chair', 'body1="forearm_r" subtree2="chair"'],
-  ['shin_l_legs', 'subtree1="shank_l" body2="chair_frame"'],
-  ['shin_r_legs', 'subtree1="shank_r" body2="chair_frame"'],
+  ['shin_l_legs', 'body1="shank_l" body2="chair_frame"'],
+  ['shin_r_legs', 'body1="shank_r" body2="chair_frame"'],
+  ['foot_l_chair', 'body1="foot_l" subtree2="chair"'],
+  ['foot_r_chair', 'body1="foot_r" subtree2="chair"'],
 ];
 export const SENSOR_NAMES: readonly string[] = SENSORS.map(([name]) => name);
 export const SENSOR_STRIDE = 4; // found, force xyz (a net-force sensor does not report overlap)

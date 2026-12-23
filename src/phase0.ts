@@ -77,7 +77,7 @@ function draw(now: number): void {
   renderer.render(scene, camera);
   drawn++;
   if (now - fpsFrom > 1000) {
-    show('画面', `${Math.round((drawn * 1000) / (now - fpsFrom))} fps`);
+    show('Display', `${Math.round((drawn * 1000) / (now - fpsFrom))} fps`);
     drawn = 0;
     fpsFrom = now;
   }
@@ -87,7 +87,7 @@ requestAnimationFrame(draw);
 function startWorker(onMessage: (m: FromWorker) => void): (m: ToWorker) => void {
   const w = new Worker(new URL('./workers/phase0.worker.ts', import.meta.url), { type: 'module' });
   w.onmessage = (e: MessageEvent<FromWorker>) => onMessage(e.data);
-  w.onerror = (e) => show('物理引擎', `加载失败：${e.message || '请刷新重试'}`);
+  w.onerror = (e) => show('Physics engine', `failed to load: ${e.message || 'please refresh'}`);
   return (m) => w.postMessage(m);
 }
 
@@ -97,23 +97,23 @@ const workers = asked > 0 ? asked : Math.max(1, navigator.hardwareConcurrency - 
 const speeds: number[] = [];
 let seed = 1;
 let currentRun = -1;
-show('物理引擎', '加载中（约 6 MB）');
+show('Physics engine', 'loading (about 6 MB)');
 
 const senders = Array.from({ length: workers }, (_, i) =>
   startWorker((m) => {
-    if (m.type === 'error') show('物理引擎', `出错：${m.message}`);
+    if (m.type === 'error') show('Physics engine', `error: ${m.message}`);
     else if (m.type === 'bench') {
       speeds.push(m.stepsPerSecond);
       if (speeds.length === workers) {
         const sum = speeds.reduce((a, b) => a + b, 0);
-        show('每秒步数', `${speeds.map((s) => Math.round(s)).join(' + ')} = ${Math.round(sum)}（${Math.round(sum * 0.004)} 倍实时）`);
+        show('Steps per second', `${speeds.map((s) => Math.round(s)).join(' + ')} = ${Math.round(sum)} (${Math.round(sum * 0.004)}x real time)`);
         document.body.dataset['bench'] = String(Math.round(sum));
         senders[0]?.({ type: 'sit', seed });
       }
     } else if (i !== 0) return;
     else if (m.type === 'ready') {
-      show('物理引擎', `已加载，${Math.round(m.loadMs)} 毫秒，每份内存 ${Math.round(m.heapMB)} MB`);
-      show('Worker', `${workers} 个（本机 ${navigator.hardwareConcurrency} 线程）`);
+      show('Physics engine', `loaded in ${Math.round(m.loadMs)} ms, ${Math.round(m.heapMB)} MB each`);
+      show('Workers', `${workers} (browser reports ${navigator.hardwareConcurrency} threads)`);
       figure = new Figure(m.info);
       scene.add(figure.root);
       senders[0]?.({ type: 'sit', seed });
@@ -124,10 +124,10 @@ const senders = Array.from({ length: workers }, (_, i) =>
         startedAt = performance.now();
       }
       frames.push(m);
-      show('时间', `${m.t.toFixed(1)} 秒`);
-      show('椅子倾角', `${m.tilt.toFixed(2)}°`);
-      show('前椅腿离地', `${Math.max(0, m.lift * 100).toFixed(1)} cm`);
-      show('接触', `${m.onSeat ? '坐在椅面上' : '离开椅面'}，${m.feet} 只脚着地`);
+      show('Time', `${m.t.toFixed(1)} s`);
+      show('Chair tilt', `${m.tilt.toFixed(2)}°`);
+      show('Front legs up', `${Math.max(0, m.lift * 100).toFixed(1)} cm`);
+      show('Contact', `${m.onSeat ? 'on the seat' : 'off the seat'}, ${m.feet} feet on the floor`);
       document.body.dataset['t'] = m.t.toFixed(2);
     }
   }),
@@ -142,6 +142,6 @@ document.querySelector('#drop')?.addEventListener('click', () => {
 });
 document.querySelector('#bench')?.addEventListener('click', () => {
   speeds.length = 0;
-  show('每秒步数', '测速中…');
+  show('Steps per second', 'measuring…');
   for (const send of senders) send({ type: 'bench', seconds: 5 });
 });

@@ -1,32 +1,36 @@
-# 决定记录
+# Decisions
 
-每条写明：决定了什么、为什么、依据的数据。数据来自 2017 年双核 i5-7360U，除非另有说明。
+What was decided, why, and the numbers behind it. Measured on a 2017 dual-core i5-7360U unless noted.
 
-## 阶段 0（2026-12-23）
+## Phase 0: is it possible? (2026-12-23)
 
-**D-001 人偶用 11 个关节，左右各自独立。**
-腰 1，髋、膝、踝、肩、肘各 2。加上人和椅子各 6 个自由度，一共 23 个。
-网络先输出 6 个左右对称的动作，学会后再放开左右差异。
+**D-001 The person has 11 joints, left and right independent.**
+Waist 1; hips, knees, ankles, shoulders and elbows 2 each. With 6 free directions each for the person and the chair that makes 23 degrees of freedom. The brain first moves left and right together (6 outputs) and may use them separately later.
 
-**D-002 头颈、躯干按 Winter 人体测量表拆分。**
-需求给了躯干占 49.7%，在腰部拆成骨盆 14.2% 和胸腹 35.5%。手长、踝高、髋到肩的距离需求没有给，也取自同一张表。
+**D-002 Trunk and head follow Winter's body-measurement tables.**
+The spec gives the trunk as 49.7 % of body mass. It is split at the waist into pelvis 14.2 % and chest plus belly 35.5 %. Hand length, ankle height and hip-to-shoulder distance come from the same tables.
 
-**D-003 前臂和手是一个刚体。** 需求没有腕关节。
+**D-003 Forearm and hand are one rigid part.** The spec has no wrist.
 
-**D-004 摩擦用椭圆锥，impratio = 100。**
-默认设置下，静坐 10 秒骨盆会慢慢向前滑（最初坐姿约 22 mm）。这个设置把滑动压到约 1 mm，速度没有明显变化。
+**D-004 Friction uses the elliptic cone with impratio = 100.**
+With the default settings the pelvis crept forward while sitting still (about 22 mm in 10 s in the first pose). This setting keeps it near 1 mm with no clear loss of speed.
 
-**D-005 坐姿是脚尖着地。**
-1.70 m 的人赤脚坐 0.46 m 的椅子，腿略短，脚跟会微微抬起。最初让整只脚放平，结果双脚悬空。
+**D-005 The person sits with the toes down and the heels slightly up.**
+Without shoes, a 1.70 m person is a little short for a 0.46 m seat. Forcing the feet flat left them hanging in the air.
 
-**D-006 每次尝试先用 0.5 秒坐稳，再开始计时。**
-直接把关节角改动 ±3° 会把脚塞进地板再弹出来。改成从标准坐姿出发，用关节力矩移动到有偏差的姿势。这 0.5 秒计入模拟步数，不计入成绩。
+**D-006 Every attempt starts with 0.5 s of settling that does not count.**
+Changing joint angles by up to 3 degrees directly would push the feet into the floor. Instead the person moves from the normal pose into the changed one. These steps count as simulated time, not as part of the result.
 
-**D-007 自己写随机数（src/sim/det.ts）。**
-同一个存档加同一个种子，结果必须逐位一致。浏览器自带的随机数不能设种子。
+**D-007 Our own random numbers and maths (src/sim/det.ts).**
+The same checkpoint with the same seed must give the same result. The browser's random numbers cannot be seeded, and its tanh, log and cos may differ in the last digits.
 
-**D-008 接触传感器不报告重叠深度。**
-合力模式下距离恒为 0，最初因此误报「穿模 0.00 mm」。检查穿模改用真实接触点，只在测试里用。
+**D-008 Contact sensors do not report overlap.**
+In net-force mode the distance is always 0, which first gave a false "0.00 mm overlap". Overlap is now measured from real contact points, in checks only.
 
-**D-009 平衡角约 16°。**
-坐姿下重心在后椅腿前方 0.197 m、高 0.681 m。几何计算 16.1°，物理模拟二分得到 16.4°。需求粗估 18°。
+**D-009 The balance angle is about 16 degrees.**
+Sitting, the centre of mass is 0.197 m in front of the back legs and 0.681 m high. Geometry gives 16.1 degrees; dropping the simulated chair from different angles gives 16.4. The spec guessed 18.
+
+## Phase 1: can it learn? (2026-12-23)
+
+**D-010 Staying in the attempt must always pay.**
+First try (alive 0.2 per second, jerk 0.05 per step): attempts lasted about 0.3 s and by generation 16 nothing had improved. The jerk penalty (-0.070) was larger than the reward for staying alive (+0.057), so failing quickly was the best plan. Now all parts are per second of simulated time and alive (1.0) outweighs the penalties.

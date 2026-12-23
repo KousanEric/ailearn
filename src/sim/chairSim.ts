@@ -1,6 +1,6 @@
 // One chair, one person, one physics world. No rendering, no DOM.
 import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
-import { Rng } from './det.ts';
+import { Rng, sinCos } from './det.ts';
 import {
   ACTIONS,
   CHAIR,
@@ -26,11 +26,11 @@ export class ChairSim {
   readonly model: MjModel;
   readonly data: MjData;
   private readonly mj: MainModule;
-  private readonly bodyChair: number;
-  private readonly bodyPelvis: number;
+  readonly bodyChair: number;
+  readonly bodyPelvis: number;
   private readonly geomFloor: number;
-  private readonly siteFrontL: number;
-  private readonly siteFrontR: number;
+  readonly siteFrontL: number;
+  readonly siteFrontR: number;
   private readonly nominalMass: Float64Array;
   private readonly nominalInertia: Float64Array;
   private readonly seated: Float64Array;
@@ -70,9 +70,9 @@ export class ChairSim {
     mj.mj_resetData(model, data);
     const qpos = data.qpos as Float64Array;
     // Pelvis: free joint 1, qpos 7..13. Lean back = negative turn about +y.
-    const half = (-SIT_LEAN * RAD) / 2;
-    qpos[10] = Math.cos(half);
-    qpos[12] = Math.sin(half);
+    const [sin, cos] = sinCos((-SIT_LEAN * RAD) / 2);
+    qpos[10] = cos;
+    qpos[12] = sin;
     this.setPoseTargets(SIT_POSE);
     for (let i = 0; i < model.nu; i++) qpos[14 + this.jointOfActuator(i)] = this.targets[i] ?? 0;
     this.advance(NOMINAL_SETTLE_STEPS);
@@ -136,9 +136,7 @@ export class ChairSim {
    * line where the back legs touch the floor. Everything starts at rest.
    */
   tiltRigidly(deg: number): void {
-    const half = (-deg * RAD) / 2; // leaning back = negative turn about +y
-    const c = Math.cos(half);
-    const s = Math.sin(half);
+    const [s, c] = sinCos((-deg * RAD) / 2); // leaning back = negative turn about +y
     const cos = c * c - s * s;
     const sin = 2 * c * s;
     const pivotZ = CHAIR.legRadius;
@@ -156,9 +154,21 @@ export class ChairSim {
     this.mj.mj_forward(this.model, this.data);
   }
 
+  /** One 250 Hz physics step with the current joint targets. */
+  stepOnce(): void {
+    (this.data.ctrl as Float64Array).set(this.targets);
+    this.mj.mj_step(this.model, this.data);
+    this.totalSteps++;
+  }
+
   /** One 50 Hz control step that keeps the current joint targets. */
   hold(): void {
     this.advance(STEPS_PER_ACTION);
+  }
+
+  /** Set all 11 joint targets (radians, actuator order). The caller keeps them inside the joint ranges. */
+  setTargets(angles: ArrayLike<number>): void {
+    this.targets.set(angles);
   }
 
   /** Set the 6 symmetric targets (radians), clipped to the joint ranges. */
