@@ -1,6 +1,7 @@
 // Trains level 1 outside the browser, with exactly the same simulation and algorithm code.
+// Run the same command again to continue after an interruption.
 //   node scripts/train.ts --name pilot --seed 1 --generations 300 --threads 2
-import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import { REWARD_PARTS } from '../src/sim/chairAttempt.ts';
@@ -27,8 +28,13 @@ if (arg.ranking === 'centered' || arg.ranking === 'top-half') cfg.es.ranking = a
 
 const dir = `runs/${arg.name}-s${runSeed}`;
 mkdirSync(dir, { recursive: true });
-writeFileSync(`${dir}/config.json`, JSON.stringify({ runSeed, ...cfg }, null, 2));
-writeFileSync(`${dir}/log.jsonl`, '');
+const configText = JSON.stringify({ runSeed, ...cfg }, null, 2);
+const resuming = existsSync(`${dir}/latest.json`);
+if (resuming && readFileSync(`${dir}/config.json`, 'utf8') !== configText) {
+  throw new Error(`${dir} was trained with other settings: use a new --name`);
+}
+writeFileSync(`${dir}/config.json`, configText);
+if (!resuming) writeFileSync(`${dir}/log.jsonl`, '');
 const log = (row: object): void => appendFileSync(`${dir}/log.jsonl`, `${JSON.stringify(row)}\n`);
 
 const threads = Array.from({ length: Number(arg.threads) }, () => new Worker(new URL('./train-thread.ts', import.meta.url)));
@@ -72,6 +78,8 @@ let goodTests = 0;
 let learnedAt: number | null = null;
 let best = 0;
 const started = performance.now();
+let minutesBefore = 0;
+const minutesNow = (): number => minutesBefore + (performance.now() - started) / 60000;
 const common = { level: 1 as const, weights: cfg.weights, free: false };
 
 async function test(seeds: readonly number[]): Promise<{ passed: number; seconds: number[]; failed: Record<string, number>; load: number }> {
@@ -82,6 +90,49 @@ async function test(seeds: readonly number[]): Promise<{ passed: number; seconds
   return { passed: all.filter((r) => r.success).length, seconds: all.map((r) => r.seconds), failed, load: mean(all.map((r) => r.feetLoad)) };
 }
 
+const b64 = (a: Float32Array | Float64Array): string => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
+const f32 = (t: string): Float32Array => new Float32Array(Uint8Array.from(Buffer.from(t, 'base64')).buffer);
+const f64 = (t: string): Float64Array => new Float64Array(Uint8Array.from(Buffer.from(t, 'base64')).buffer);
+
+/** The complete training state, written before each test so the test is simply repeated after a restart. */
+function saveLatest(): void {
+  const text = JSON.stringify({
+    generation: state.generation,
+    params: b64(state.params),
+    adamM: b64(state.adamM),
+    adamV: b64(state.adamV),
+    obsStats: b64(state.obsStats),
+    mean: b64(state.norm.mean),
+    scale: b64(state.norm.scale),
+    counters: { attempts, simSteps, exams, goodTests, learnedAt, best, minutesBefore: minutesNow() },
+  });
+  writeFileSync(`${dir}/latest.tmp`, text);
+  renameSync(`${dir}/latest.tmp`, `${dir}/latest.json`); // never leaves a half-written file
+}
+
+if (resuming) {
+  const s = JSON.parse(readFileSync(`${dir}/latest.json`, 'utf8'));
+  state = {
+    generation: s.generation,
+    params: f32(s.params),
+    adamM: f32(s.adamM),
+    adamV: f32(s.adamV),
+    obsStats: f64(s.obsStats),
+    norm: { mean: f32(s.mean), scale: f32(s.scale) },
+  };
+  ({ attempts, simSteps, exams, goodTests, learnedAt, best, minutesBefore } = s.counters);
+  // Drop log lines from after the saved moment: that work is done again.
+  const keep = readFileSync(`${dir}/log.jsonl`, 'utf8')
+    .split('\n')
+    .filter((line) => {
+      if (!line) return false;
+      const row = JSON.parse(line);
+      return row.type === 'generation' ? row.generation <= s.generation : row.type !== 'end' && row.generation < s.generation;
+    });
+  writeFileSync(`${dir}/log.jsonl`, keep.map((l) => `${l}\n`).join(''));
+  console.log(`continuing from generation ${s.generation}`);
+}
+
 const save = (name: string): void => {
   writeFileSync(
     `${dir}/${name}.json`,
@@ -90,9 +141,9 @@ const save = (name: string): void => {
       generation: state.generation,
       attempts,
       simSteps,
-      params: Buffer.from(state.params.buffer).toString('base64'),
-      mean: Buffer.from(state.norm.mean.buffer).toString('base64'),
-      scale: Buffer.from(state.norm.scale.buffer).toString('base64'),
+      params: b64(state.params),
+      mean: b64(state.norm.mean),
+      scale: b64(state.norm.scale),
     }),
   );
 };
@@ -100,9 +151,10 @@ const save = (name: string): void => {
 for (;;) {
   const g = state.generation;
   if (g % cfg.testEvery === 0) {
+    saveLatest();
     const t = await test(TEST_SEEDS);
     best = Math.max(best, ...t.seconds);
-    const minutes = (performance.now() - started) / 60000;
+    const minutes = minutesNow();
     log({ type: 'test', generation: g, passed: t.passed, of: 20, median: median(t.seconds), best, failed: t.failed, feetLoad: t.load, attempts, simHours: (simSteps * 0.004) / 3600, minutes });
     console.log(`gen ${g}: ${t.passed}/20, median ${median(t.seconds).toFixed(1)} s, best ${best.toFixed(1)} s, ${JSON.stringify(t.failed)}, feet carry ${(t.load * 100).toFixed(0)}%, ${minutes.toFixed(1)} min`);
     save(`gen-${g}`);
@@ -137,6 +189,6 @@ for (;;) {
   state = update(state, cfg.es, runSeed, scores, done.flatMap((r) => r.obsStats));
 }
 save('final');
-log({ type: 'end', learnedAt, generation: state.generation, minutes: (performance.now() - started) / 60000 });
+log({ type: 'end', learnedAt, generation: state.generation, minutes: minutesNow() });
 console.log(learnedAt === null ? 'NOT LEARNED' : `LEARNED at generation ${learnedAt}`);
 for (const w of threads) await w.terminate();
