@@ -25,6 +25,7 @@ export class Player {
   time = 0;
   /** Called when a new attempt starts: the moment to change the numbers. */
   onShow = (): void => {};
+  onReady = (): void => {};
   onError = (_message: string): void => {};
   private readonly stage: SimpleStage;
   private readonly choose: () => Promise<Brain | null>;
@@ -45,6 +46,11 @@ export class Player {
     this.worker.onmessage = (e: MessageEvent<FromReplay>) => this.receive(e.data);
   }
 
+  /** Has the physics engine started, so there is a figure to look at? */
+  get ready(): boolean {
+    return this.figure !== null;
+  }
+
   /** Is an attempt being simulated right now? */
   get waiting(): boolean {
     return this.pending !== null;
@@ -56,6 +62,7 @@ export class Player {
       this.sitting = m.sitting;
       this.figure.pose(m.sitting, m.sitting, 0);
       this.stage.scene.add(this.figure.root);
+      this.onReady();
     } else if (m.type === 'attempt') {
       if (m.ask !== this.pending?.ask || !this.pending.brain) return; // something else was chosen meanwhile
       this.showing = { ...this.pending.brain, result: m.result };

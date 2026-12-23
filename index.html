@@ -30,7 +30,7 @@
       button:disabled { opacity: 0.45; cursor: default; }
       #go { background: var(--ink); color: var(--paper); border-color: var(--ink); min-width: 9.5em; }
       :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-      #panel { position: fixed; right: 0; bottom: var(--strip); width: min(360px, 100vw); max-height: calc(100vh - var(--strip)); overflow: auto; box-sizing: border-box; padding: 16px 28px 18px 20px; background: var(--paper); }
+      #panel { position: fixed; right: 0; bottom: var(--strip); width: min(360px, 100vw); max-height: calc(100vh - var(--strip) - 100px); overflow: auto; box-sizing: border-box; padding: 16px 28px 18px 20px; background: var(--paper); }
       #panel[hidden], [hidden] { display: none; }
       #panel > * { margin: 0 0 12px; }
       #panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -41,14 +41,15 @@
       dd { text-align: right; }
       .full { flex-wrap: wrap; }
       @media (max-width: 760px) {
-        :root { --strip: 232px; }
+        :root { --strip: 280px; }
         main { top: 12px; left: 16px; right: 16px; max-width: none; }
         h1 { margin-bottom: 4px; }
         .big { font-size: 42px; }
         #result { margin-top: 6px; font-size: 15px; }
         #intro { margin-top: 6px; }
-        #status { top: auto; bottom: calc(var(--strip) + 8px); left: 16px; right: 16px; text-align: left; font-size: 13px; }
-        footer { padding: 8px 16px 6px; }
+        #status { z-index: 1; top: auto; bottom: 0; height: calc(var(--strip) - 6px); left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 0 12px; align-content: start; text-align: left; font-size: 13px; pointer-events: none; }
+        #totals { order: 1; flex-basis: 100%; }
+        footer { padding: 48px 16px 6px; }
         footer .row { flex-wrap: wrap; gap: 8px; }
         #milestone { flex-basis: 100%; }
         #panel { padding: 14px 16px; }

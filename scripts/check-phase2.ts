@@ -32,8 +32,9 @@ try {
   let page = await open();
   if (await page.locator('#source').isVisible()) await page.selectOption('#source', 'browser');
   await until(page, 'state', '^ready$');
+  await until(page, 'figure', '^true$', 60000);
   check('before the first start nothing is claimed', (await data(page)).generation === '' && (await text(page, 'rate')) === '', await text(page, 'generation'));
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(500);
   await shot(page, 'start');
 
   const t0 = Date.now();
@@ -98,12 +99,21 @@ try {
     check(`generation ${g} trained in Chrome equals the Node trainer's, bit for bit`, mine.params === node.params && mine.mean === node.mean && mine.scale === node.scale);
   }
 
+  const file = await Promise.all([page.waitForEvent('download'), page.click('#exportCsv')]);
+  const table = readFileSync(await file[0].path(), 'utf8').trim().split('\n');
+  check('the exported table has one line per test', table.length === 1 + run.checkpoints.length, table.at(-1));
+
   await page.click('#restart');
   await page.click('#restartNo');
   check('starting over asks first, and "keep" keeps', Number((await data(page)).trainedTo) >= target);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('#advanced');
   await page.waitForTimeout(1200);
+  const overlaps = await page.evaluate(() => {
+    const box = (q: string) => (document.querySelector(q) as HTMLElement).getBoundingClientRect();
+    return box('#status').top < box('footer').top;
+  });
+  check('on a phone the status stays inside the strip, off the figure', !overlaps);
   await shot(page, 'phone');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   check('no sideways scrolling at 390 px', wide <= 390, `${wide} px`);
@@ -118,7 +128,8 @@ try {
   await until(page, 'trainedTo', '^0$', 20000);
   await page.reload();
   await until(page, 'state', '^ready$');
-  check('starting over really deletes the run', (await data(page)).trainedTo === '0' && (await text(page, 'generation')) === 'Not started');
+  await until(page, 'figure', '^true$', 60000);
+  check('starting over really deletes the run', (await data(page)).trainedTo === '0' && (await text(page, 'generation')) === 'Not started', `generation ${(await data(page)).trainedTo}, "${await text(page, 'generation')}"`);
   check('no errors in the browser', problems.length === 0, problems.join('; '));
 } finally {
   await browser.close();

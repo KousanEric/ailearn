@@ -78,3 +78,11 @@ Brain, log rows and tested checkpoint are written to IndexedDB in one transactio
 
 **D-026 The figure and its numbers travel as one object.**
 `src/ui/player.ts` keeps the checkpoint together with the movement it produced, so the page cannot show one brain with the numbers of another.
+
+**D-027 After an error, all training workers are replaced.**
+If one worker fails, the others may still be computing. Their late answers would have been taken for the answers to new jobs and quietly spoiled the learning, so the whole group is dismissed first.
+
+**D-028 "Not started" is only shown once the figure is there.**
+On a slow computer the page looked finished while the physics engine was still loading. Until the figure can be shown, the page says "Loading" and the start button is off.
+
+**D-029 On phones, all small print is in the strip at the bottom.** It used to cover the chair's legs. The figure now stands above the strip, and moves aside when the Advanced panel opens.

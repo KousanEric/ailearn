@@ -66,8 +66,8 @@ export const EN = {
   retesting: 'Testing',
   retested: (g: number, passed: number, same: boolean | null) =>
     `Generation ${g} again: ${passed} of 20. ` + (same === null ? 'No stored results to compare with.' : same ? 'All 20 results are exactly the same as before.' : 'The results differ from before.'),
-  exportJson: 'Export brains (JSON)',
-  exportCsv: 'Export results (CSV)',
+  exportJson: 'Export brains',
+  exportCsv: 'Export results',
   restart: 'Start over',
   restartAsk: (g: number) => `Delete all ${g} generations of this AI for good?`,
   restartYes: 'Delete and start over',
@@ -145,8 +145,8 @@ export const ZH: Words = {
   retest: '重新测试这个 AI',
   retesting: '测试中',
   retested: (g, passed, same) => `第 ${g} 代重新测试：20 次成功 ${passed} 次。` + (same === null ? '没有旧记录可以比较。' : same ? '20 次结果和原记录完全一致。' : '结果和原记录不一致。'),
-  exportJson: '导出 AI 的大脑（JSON）',
-  exportCsv: '导出成绩（CSV）',
+  exportJson: '导出大脑',
+  exportCsv: '导出成绩',
   restart: '重新开始',
   restartAsk: (g) => `要永久删除这个 AI 的全部 ${g} 代记录吗？`,
   restartYes: '删除并重新开始',
@@ -178,5 +178,6 @@ export const ZH: Words = {
 };
 
 function practiced(hours: number, h: string, m: string): string {
-  return hours < 1 ? `${Math.round(hours * 60)} ${m}` : `${hours < 10 ? hours.toFixed(1) : Math.round(hours)} ${h}`;
+  const minutes = Math.round(hours * 60);
+  return hours < 1 ? `${minutes} ${minutes === 1 ? m.replace(/s$/, '') : m}` : `${hours < 10 ? hours.toFixed(1) : Math.round(hours)} ${h}`;
 }

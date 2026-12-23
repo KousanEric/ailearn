@@ -17,11 +17,12 @@ export class SimpleStage {
   private readonly renderer = new WebGLRenderer({ antialias: true });
   private readonly camera = new PerspectiveCamera(30, 1, 0.1, 50);
 
-  /** Height of an opaque panel at the bottom that the picture should not hide behind. */
-  private readonly panel: number;
+  /** Height of the opaque strip at the bottom. The picture ends where it begins. */
+  private readonly strip: () => number;
+  private side = 0;
 
-  constructor(panel = 0) {
-    this.panel = panel;
+  constructor(strip: number | (() => number) = 0) {
+    this.strip = typeof strip === 'number' ? () => strip : strip;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     document.body.prepend(this.renderer.domElement);
@@ -39,14 +40,23 @@ export class SimpleStage {
     this.resize();
   }
 
-  /** The figure stands in the right half on wide screens, leaving the left wall for text. */
+  /** Width of a panel that covers the right side: the figure moves out of its way. */
+  set sidePanel(width: number) {
+    this.side = width;
+    this.resize();
+  }
+
+  /**
+   * Wide screens: the figure is in the right half and the left wall is free for text.
+   * Phones: the text is above, so the figure is placed low, with its feet just above the strip.
+   */
   private resize(): void {
-    const height = innerHeight - this.panel;
+    const height = innerHeight - this.strip();
     const wide = innerWidth > innerHeight;
     this.camera.aspect = innerWidth / height;
-    this.camera.position.copy(simToWorld(1.3, wide ? -4.2 : -6.5, 1.05));
-    this.camera.lookAt(simToWorld(0.1, 0, 0.68));
-    if (wide) this.camera.setViewOffset(innerWidth, height, -innerWidth * 0.18, 0, innerWidth, height);
+    this.camera.position.copy(wide ? simToWorld(1.3, -4.2, 1.05) : simToWorld(1.6, -5.3, 1.3));
+    this.camera.lookAt(simToWorld(0.1, 0, wide ? 0.9 : 1.15));
+    if (wide) this.camera.setViewOffset(innerWidth, height, this.side * 0.4 - innerWidth * 0.18, 0, innerWidth, height);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth, height);

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { liveServer } from './scripts/liveServer.ts';
 
 export default defineConfig({
@@ -8,4 +8,5 @@ export default defineConfig({
   build: { rolldownOptions: { input: ['index.html', 'phase0.html'] } },
   server: { watch: { ignored: ['**/runs/**'] } },
   plugins: [liveServer()],
+  test: { testTimeout: 60000 }, // several tests run real physics; a hot or busy laptop needs longer than 5 s
 });

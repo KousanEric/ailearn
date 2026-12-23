@@ -94,6 +94,7 @@ async function train(): Promise<void> {
     } catch (e) {
       if (e instanceof Paused) continue; // that generation will be done again
       wanted = false;
+      pool.resize(0); // the other workers may still be busy: a late answer must never count for a new job
       return post({ type: 'state', state: 'failed', message: String(e) });
     }
   }

@@ -67,11 +67,12 @@ let problem = '';
 /** Generation the visitor picked, or null to follow the newest test. */
 let picked: number | null = null;
 
-const stage = new SimpleStage();
+const stage = new SimpleStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
 const curve = new Curve(el('curve'), (g) => pick(g));
 const panel = new AdvancedPanel(el('panel'));
 const player = new Player(stage, chooseBrain);
 player.onShow = update;
+player.onReady = update;
 player.onError = (message) => {
   problem = message;
   update();
@@ -153,7 +154,7 @@ function buildControls(): void {
   document.documentElement.lang = words.code;
   document.title = words.title;
   curve.words = words.curve;
-  el('event').textContent = `${words.title}. ${words.event}`;
+  el('event').textContent = `${words.title} · ${words.event}`;
   el('safety').textContent = words.safety;
   el('advanced').textContent = words.advanced;
   el('language').textContent = words.other;
@@ -196,7 +197,7 @@ function update(): void {
   const state = source?.state ?? 'loading';
   const mine = source && player.showing?.run === runName(source) ? player.showing : null;
   const last = newest();
-  const untouched = source?.kind === 'browser' && state === 'ready' && h?.generation === 0 && last === undefined;
+  const untouched = source?.kind === 'browser' && state === 'ready' && player.ready && h?.generation === 0 && last === undefined;
 
   // The big numbers belong to the brain on screen, never to the trainer.
   const c: ExportedCheckpoint | undefined = mine?.checkpoint;
@@ -209,7 +210,7 @@ function update(): void {
   el('intro').hidden = !untouched;
   el('intro').textContent = choice.strategy === 'luck' ? words.introLuck : words.intro;
 
-  const label = source?.kind === 'recorded' ? words.pretrained : untouched ? words.notStarted : problem && !source ? words.states.failed : words.states[state];
+  const label = source?.kind === 'recorded' ? words.pretrained : untouched ? words.notStarted : problem && !source ? words.states.failed : state === 'ready' && !player.ready ? words.states.loading : words.states[state];
   el('state').textContent = [label, isReplay ? words.replay : '', choice.slow && c ? words.slow : ''].filter(Boolean).join(' · ');
   el('totals').textContent = h && h.attempts > 0 ? words.practice(h.attempts, h.simHours) : '';
   const best = h?.tests.at(-1)?.best;
@@ -224,10 +225,10 @@ function update(): void {
 
   goButton.hidden = source?.kind === 'recorded';
   goButton.textContent = training() ? words.pause : untouched || !source ? words.start : words.resume;
-  goButton.disabled = state !== 'training' && state !== 'ready' && state !== 'failed';
+  goButton.disabled = !player.ready || (state !== 'training' && state !== 'ready' && state !== 'failed');
   el('newest').hidden = picked === null;
   if (h) panel.update(words, h);
-  Object.assign(document.body.dataset, { state, trainedTo: h?.generation ?? '', generation: c?.generation ?? '', attempts: h?.attempts ?? '' });
+  Object.assign(document.body.dataset, { state, figure: player.ready, trainedTo: h?.generation ?? '', generation: c?.generation ?? '', attempts: h?.attempts ?? '' });
 }
 
 async function exportRun(kind: 'json' | 'csv'): Promise<void> {
@@ -256,6 +257,7 @@ el('advanced').onclick = () => {
   box.hidden = !box.hidden;
   el('advanced').textContent = box.hidden ? words.advanced : words.close;
   el('advanced').setAttribute('aria-expanded', String(!box.hidden));
+  stage.sidePanel = box.offsetWidth;
 };
 document.addEventListener('keydown', (e) => {
   if ((e.target as Element).closest('button, select, input') || e.ctrlKey || e.metaKey || e.altKey) return;
