@@ -17,12 +17,16 @@ export class SimpleStage {
   private readonly renderer = new WebGLRenderer({ antialias: true });
   private readonly camera = new PerspectiveCamera(30, 1, 0.1, 50);
 
-  constructor() {
+  /** Height of an opaque panel at the bottom that the picture should not hide behind. */
+  private readonly panel: number;
+
+  constructor(panel = 0) {
+    this.panel = panel;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     document.body.prepend(this.renderer.domElement);
     this.scene.background = new Color('#ECEDE6');
-    const floor = new Mesh(new PlaneGeometry(20, 20), new MeshStandardMaterial({ color: '#C8A06A', roughness: 0.7 }));
+    const floor = new Mesh(new PlaneGeometry(200, 200), new MeshStandardMaterial({ color: '#C8A06A', roughness: 0.7 }));
     floor.rotateX(-Math.PI / 2);
     floor.receiveShadow = true;
     const sun = new DirectionalLight('#FFF1D6', 2.6);
@@ -37,14 +41,15 @@ export class SimpleStage {
 
   /** The figure stands in the right half on wide screens, leaving the left wall for text. */
   private resize(): void {
+    const height = innerHeight - this.panel;
     const wide = innerWidth > innerHeight;
-    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.aspect = innerWidth / height;
     this.camera.position.copy(simToWorld(1.3, wide ? -4.2 : -6.5, 1.05));
     this.camera.lookAt(simToWorld(0.1, 0, 0.68));
-    if (wide) this.camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.15, 0, innerWidth, innerHeight);
+    if (wide) this.camera.setViewOffset(innerWidth, height, -innerWidth * 0.18, 0, innerWidth, height);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.setSize(innerWidth, height);
   }
 
   render(): void {
