@@ -1,0 +1,288 @@
+// The main page: watch an AI learn, in this browser or in a run trained before.
+import { LEVELS } from './sim/judge.ts';
+import { SimpleStage } from './stage/simpleStage.ts';
+import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
+import { milestones, stuckFor } from './train/history.ts';
+import { BrowserSource, RecordedSource, type Source } from './train/source.ts';
+import { STRATEGY_IDS, type StrategyId } from './train/strategies.ts';
+import { AdvancedPanel, type Settings } from './ui/advanced.ts';
+import { Curve } from './ui/curve.ts';
+import { type Brain, Player } from './ui/player.ts';
+import { EN, ZH, type Words } from './ui/words.ts';
+
+const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const goButton = el<HTMLButtonElement>('go');
+const sourcePick = el<HTMLSelectElement>('source');
+const strategyPick = el<HTMLSelectElement>('strategy');
+
+// One generation is split into 16 jobs, so more threads than that would have nothing to do.
+const MOST_WORKERS = Math.min(16, Math.max(2, navigator.hardwareConcurrency || 2));
+
+interface Choice extends Settings {
+  kind: Source['kind'];
+  strategy: StrategyId;
+  seed: number;
+  lang: 'en' | 'zh';
+}
+/** What this visitor chose last time. The training itself is kept in src/train/store.ts. */
+const memory = {
+  read(): Partial<Choice> {
+    try {
+      return JSON.parse(localStorage.getItem('choice') ?? '{}') as Partial<Choice>;
+    } catch {
+      return {};
+    }
+  },
+  write(c: Choice): void {
+    try {
+      localStorage.setItem('choice', JSON.stringify(c));
+    } catch {
+      /* the page works without it */
+    }
+  },
+  /** Was training going on in this tab? Then a refresh carries on by itself. */
+  get training(): boolean {
+    try {
+      return sessionStorage.getItem('training') === '1';
+    } catch {
+      return false;
+    }
+  },
+  set training(on: boolean) {
+    try {
+      sessionStorage.setItem('training', on ? '1' : '0');
+    } catch {
+      /* the page works without it */
+    }
+  },
+};
+
+const choice: Choice = { kind: 'browser', strategy: 'steady', seed: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
+choice.workers = Math.min(MOST_WORKERS, choice.workers);
+let words: Words = choice.lang === 'zh' ? ZH : EN;
+let recorded: ExportedRunInfo[] = [];
+let source: Source | null = null;
+let opening = 0;
+let problem = '';
+/** Generation the visitor picked, or null to follow the newest test. */
+let picked: number | null = null;
+
+const stage = new SimpleStage();
+const curve = new Curve(el('curve'), (g) => pick(g));
+const panel = new AdvancedPanel(el('panel'));
+const player = new Player(stage, chooseBrain);
+player.onShow = update;
+player.onError = (message) => {
+  problem = message;
+  update();
+};
+
+const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.config.runSeed}`;
+const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
+const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
+
+async function chooseBrain(): Promise<Brain | null> {
+  const from = source;
+  const generation = picked ?? newest();
+  if (!from || generation === undefined) return null;
+  const checkpoint = await from.checkpoint(generation);
+  return checkpoint && from === source ? { run: runName(from), config: from.config, checkpoint } : null;
+}
+
+function pick(generation: number | null): void {
+  picked = generation === newest() ? null : generation;
+  const wanted = picked ?? newest();
+  if (player.showing?.checkpoint.generation !== wanted) void player.next();
+  update();
+}
+
+async function openSource(change: Partial<Choice> = {}, carryOn = false): Promise<void> {
+  const mine = ++opening;
+  Object.assign(choice, change);
+  source?.close();
+  source = null;
+  picked = null;
+  problem = '';
+  player.clear();
+  update();
+  try {
+    let next: Source;
+    if (choice.kind === 'recorded') {
+      const run = recorded.find((r) => r.strategy === choice.strategy && r.seed === choice.seed) ?? recorded.find((r) => r.strategy === choice.strategy) ?? recorded[0];
+      if (!run) throw new Error('No pre-trained runs were published with this page.');
+      Object.assign(choice, { strategy: run.strategy, seed: run.seed });
+      next = await RecordedSource.load(run.name);
+    } else next = new BrowserSource(choice.strategy, choice.seed);
+    if (mine !== opening) return next.close();
+    source = next;
+  } catch (e) {
+    if (mine === opening) problem = String(e);
+    return update();
+  }
+  memory.write(choice);
+  let started = !carryOn;
+  source.onChange = () => {
+    if (!started && source?.state === 'ready') {
+      started = true;
+      source.start(threads());
+    }
+    if (source?.history.tests.length === 0) player.clear(); // nothing trained yet, or everything deleted
+    else if (!player.showing && !player.waiting) void player.next();
+    update();
+  };
+  if (source.history.tests.length > 0) void player.next();
+  buildControls();
+  update();
+}
+
+const training = (): boolean => source?.state === 'training';
+function toggle(): void {
+  if (!source || source.kind !== 'browser') return;
+  if (training()) {
+    source.pause();
+    memory.training = false;
+    // Everything on screen comes to rest: no late jump to a newer brain after pausing.
+    if (picked === null && player.showing?.checkpoint.generation !== newest()) void player.next();
+  } else {
+    source.start(threads());
+    memory.training = true;
+  }
+}
+
+function buildControls(): void {
+  document.documentElement.lang = words.code;
+  document.title = words.title;
+  curve.words = words.curve;
+  el('event').textContent = `${words.title}. ${words.event}`;
+  el('safety').textContent = words.safety;
+  el('advanced').textContent = words.advanced;
+  el('language').textContent = words.other;
+  el('newest').textContent = words.newest;
+  sourcePick.replaceChildren(new Option(words.here, 'browser'), ...(recorded.length ? [new Option(words.recorded, 'recorded')] : []));
+  sourcePick.value = choice.kind;
+  sourcePick.hidden = recorded.length === 0;
+  const offered = choice.kind === 'recorded' ? STRATEGY_IDS.filter((s) => recorded.some((r) => r.strategy === s)) : STRATEGY_IDS;
+  strategyPick.replaceChildren(...offered.map((s) => new Option(words.strategies[s].name, s)));
+  strategyPick.value = choice.strategy;
+  strategyPick.title = words.strategies[choice.strategy].sentence;
+  panel.build(words, choice, choice.seed, MOST_WORKERS, choice.kind === 'browser', {
+    change(s) {
+      Object.assign(choice, s);
+      memory.write(choice);
+      player.speed = choice.slow ? 0.5 : 1;
+      if (training()) source?.start(threads()); // the new number of threads counts from the next generation
+      update();
+    },
+    openSeed: (seed) => void openSource({ seed }),
+    async retest() {
+      if (!player.showing) return '';
+      const r = await player.retest(player.showing);
+      return words.retested(r.generation, r.passed, r.same);
+    },
+    exportRun: (kind) => void exportRun(kind),
+    restart() {
+      picked = null;
+      memory.training = false;
+      source?.restart();
+    },
+  });
+}
+
+const percent = (c: { passed: number; of: number }): number => Math.round((100 * c.passed) / c.of);
+
+/** Writes every number on the page. Nothing here counts or guesses: all of it was reported by the trainer. */
+function update(): void {
+  const h = source?.history;
+  const state = source?.state ?? 'loading';
+  const mine = source && player.showing?.run === runName(source) ? player.showing : null;
+  const last = newest();
+  const untouched = source?.kind === 'browser' && state === 'ready' && h?.generation === 0 && last === undefined;
+
+  // The big numbers belong to the brain on screen, never to the trainer.
+  const c: ExportedCheckpoint | undefined = mine?.checkpoint;
+  el('generation').textContent = c ? words.generation(c.generation) : untouched ? words.notStarted : state === 'training' ? words.testingFirst : problem || state === 'busy' || state === 'failed' ? '' : words.loading;
+  el('rate').textContent = c ? words.success(percent(c)) : '';
+  el('result').textContent = c ? words.result(c.median, LEVELS[1].minTiltDeg) : '';
+  const isReplay = c !== undefined && last !== undefined && c.generation !== last;
+  el('where').textContent =
+    problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');
+  el('intro').hidden = !untouched;
+  el('intro').textContent = choice.strategy === 'luck' ? words.introLuck : words.intro;
+
+  const label = source?.kind === 'recorded' ? words.pretrained : untouched ? words.notStarted : problem && !source ? words.states.failed : words.states[state];
+  el('state').textContent = [label, isReplay ? words.replay : '', choice.slow && c ? words.slow : ''].filter(Boolean).join(' · ');
+  el('totals').textContent = h && h.attempts > 0 ? words.practice(h.attempts, h.simHours) : '';
+  const best = h?.tests.at(-1)?.best;
+  el('best').textContent = best === undefined ? '' : words.best(best);
+
+  const marks = h ? milestones(h) : [];
+  const stuck = h ? stuckFor(h) : 0;
+  const story = marks.at(-1);
+  el('milestone').textContent =
+    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${story ? words.milestone(story) : words.noMilestone}` : story ? words.milestone(story) : words.noMilestone;
+  curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation) });
+
+  goButton.hidden = source?.kind === 'recorded';
+  goButton.textContent = training() ? words.pause : untouched || !source ? words.start : words.resume;
+  goButton.disabled = state !== 'training' && state !== 'ready' && state !== 'failed';
+  el('newest').hidden = picked === null;
+  if (h) panel.update(words, h);
+  Object.assign(document.body.dataset, { state, trainedTo: h?.generation ?? '', generation: c?.generation ?? '', attempts: h?.attempts ?? '' });
+}
+
+async function exportRun(kind: 'json' | 'csv'): Promise<void> {
+  const run = await source?.exportRun();
+  if (!run) return;
+  const table = ['generation,passed,of,median_seconds,best_seconds,attempts,practice_hours', ...run.checkpoints.map((c) => [c.generation, c.passed, c.of, c.median, c.best, c.attempts, c.simHours].join(','))];
+  const text = kind === 'json' ? JSON.stringify(run) : `${table.join('\n')}\n`;
+  const url = URL.createObjectURL(new Blob([text], { type: kind === 'json' ? 'application/json' : 'text/csv' }));
+  Object.assign(document.createElement('a'), { href: url, download: `ai-sports-day-${run.name}.${kind}` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+goButton.onclick = toggle;
+el('newest').onclick = () => pick(null);
+sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
+strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as StrategyId });
+el('language').onclick = () => {
+  choice.lang = choice.lang === 'en' ? 'zh' : 'en';
+  words = choice.lang === 'zh' ? ZH : EN;
+  memory.write(choice);
+  buildControls();
+  update();
+};
+el('advanced').onclick = () => {
+  const box = el('panel');
+  box.hidden = !box.hidden;
+  el('advanced').textContent = box.hidden ? words.advanced : words.close;
+  el('advanced').setAttribute('aria-expanded', String(!box.hidden));
+};
+document.addEventListener('keydown', (e) => {
+  if ((e.target as Element).closest('button, select, input') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === ' ') {
+    e.preventDefault();
+    toggle();
+  }
+  const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+  const tests = source?.history.tests ?? [];
+  const at = tests.findIndex((t) => t.generation === (picked ?? player.showing?.checkpoint.generation));
+  const to = tests[at + step];
+  if (step && at >= 0 && to) pick(to.generation);
+});
+
+function draw(now: number): void {
+  requestAnimationFrame(draw);
+  player.draw(now);
+  const text = player.sentence(words);
+  if (el('now').textContent !== text) el('now').textContent = text;
+}
+
+player.speed = choice.slow ? 0.5 : 1;
+buildControls();
+update();
+requestAnimationFrame(draw);
+recorded = await RecordedSource.list();
+// First visit: show something that has already learned, if there is any. Its label says pre-trained.
+if (!memory.read().kind && recorded[0]) Object.assign(choice, { kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed });
+if (choice.kind === 'recorded' && !recorded.length) choice.kind = 'browser';
+await openSource({}, choice.kind === 'browser' && memory.training);

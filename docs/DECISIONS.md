@@ -64,3 +64,17 @@ Simulating 18 AIs again in the browser took processor time away from training. T
 The spec's rule, front legs 3 cm up, is only about 4 degrees. The best AI so far (Room 3, AI 2: 17 of 20 at generation 30) typically held the chair near 9 degrees, and Room 4, AI 1 hovered right on the 3 cm line. The balance point is near 16 degrees and the first pilot held 13, so 12 is demanding but known to be possible. The score for tipping now grows until 13 degrees, a little past the goal.
 
 **D-021 All 18 AIs start again from generation 0.** They had about 2 hours of practice each towards the old goal. Mixing two goals in one curve would make the numbers meaningless. The old runs are kept in runs/rooms-3cm-goal and are not shown.
+
+**D-022 One learner for Node and the browser.**
+`src/train/learner.ts` knows nothing about files, threads or pages. The Node trainer and the browser trainer only supply workers and storage. Checked: after the change, the brains of Steady, Explorer and Pure luck at generations 0 and 10 were identical, byte for byte, to those of the old trainer.
+
+**D-023 The same seed is offered to every visitor (seed 1).**
+Training is deterministic, so a visitor who trains long enough should get exactly the AI we trained. Another seed can be chosen under Advanced.
+
+**D-024 The page only hears about work that is already stored.**
+Brain, log rows and tested checkpoint are written to IndexedDB in one transaction, then the numbers change. A refresh can therefore never show a number that has no brain behind it. Pausing throws away the unfinished generation and does it again later, with the same result.
+
+**D-025 One tab per AI.** A browser lock stops two tabs from training the same AI and overwriting each other.
+
+**D-026 The figure and its numbers travel as one object.**
+`src/ui/player.ts` keeps the checkpoint together with the movement it produced, so the page cannot show one brain with the numbers of another.

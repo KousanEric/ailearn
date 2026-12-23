@@ -7,11 +7,12 @@ import { TEST_SEEDS } from '../train/es.ts';
 import { type ExportedCheckpoint, type ExportedRun, decodeFloats } from '../train/exported.ts';
 import { RolloutWorker } from '../train/rollouts.ts';
 
-export type ToReplay = { type: 'show' | 'retest'; config: ExportedRun['config']; checkpoint: ExportedCheckpoint; seed: number };
+/** `ask` comes back with the answer, so the page can ignore answers it no longer needs. */
+export type ToReplay = { type: 'show' | 'retest'; ask: number; config: ExportedRun['config']; checkpoint: ExportedCheckpoint; seed: number };
 export type FromReplay =
-  | { type: 'ready'; info: ModelInfo }
-  | { type: 'attempt'; generation: number; result: AttemptResult }
-  | { type: 'retested'; generation: number; seconds: number[]; passed: number }
+  | { type: 'ready'; info: ModelInfo; sitting: Float32Array }
+  | { type: 'attempt'; ask: number; result: AttemptResult }
+  | { type: 'retested'; ask: number; seconds: number[]; passed: number }
   | { type: 'error'; message: string };
 
 const post = (m: FromReplay, transfer: Transferable[] = []): void => self.postMessage(m, { transfer });
@@ -20,14 +21,15 @@ let ready: Promise<RolloutWorker>;
 async function start(): Promise<RolloutWorker> {
   const mj = await loadMujoco({ locateFile: () => wasmUrl });
   const worker = new RolloutWorker(mj);
-  post({ type: 'ready', info: describeModel(mj, worker.sim.model) });
+  worker.sim.reset(1);
+  post({ type: 'ready', info: describeModel(mj, worker.sim.model), sitting: worker.sim.qposCopy() });
   return worker;
 }
 ready = start();
 ready.catch((e: unknown) => post({ type: 'error', message: String(e) }));
 
 self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
-  const { type, checkpoint: c, config, seed } = e.data;
+  const { type, ask, checkpoint: c, config, seed } = e.data;
   try {
     const worker = await ready;
     const job = {
@@ -43,9 +45,9 @@ self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
     const { results } = worker.run(job);
     if (type === 'show') {
       const result = results[0] as AttemptResult;
-      post({ type: 'attempt', generation: c.generation, result }, result.frames.map((f) => f.buffer as ArrayBuffer));
+      post({ type: 'attempt', ask, result }, result.frames.map((f) => f.buffer as ArrayBuffer));
     } else {
-      post({ type: 'retested', generation: c.generation, seconds: results.map((r) => +r.seconds.toFixed(3)), passed: results.filter((r) => r.success).length });
+      post({ type: 'retested', ask, seconds: results.map((r) => +r.seconds.toFixed(3)), passed: results.filter((r) => r.success).length });
     }
   } catch (err) {
     post({ type: 'error', message: String(err) });

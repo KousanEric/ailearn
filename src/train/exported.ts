@@ -1,4 +1,6 @@
 import type { TrainConfig } from './config.ts';
+import type { History } from './history.ts';
+import type { StrategyId } from './strategies.ts';
 
 /** One tested brain, together with the test results of exactly that brain. */
 export interface ExportedCheckpoint {
@@ -17,29 +19,36 @@ export interface ExportedCheckpoint {
 export interface ExportedRun {
   name: string;
   level: 1;
-  config: TrainConfig & { runSeed: number; world: string; strategy: string; budget: number };
+  /** budget: physics steps this AI may practise, or null for no limit. */
+  config: TrainConfig & { runSeed: number; world: string; strategy: StrategyId; budget: number | null };
   checkpoints: ExportedCheckpoint[];
   exams: { generation: number; passed: number; of: number }[];
+}
+
+/** One line of public/runs/index.json. */
+export interface ExportedRunInfo {
+  name: string;
+  strategy: StrategyId;
+  seed: number;
 }
 
 export function decodeFloats(text: string): Float32Array {
   const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
   return new Float32Array(bytes.buffer);
 }
+export function encodeFloats(a: Float32Array): string {
+  const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
 
 /** Progress of one AI that may still be training. */
-export interface LiveAi {
+export interface LiveAi extends History {
   name: string; // "<strategy>-s<number>"
   strategy: string;
   number: number;
-  generation: number;
-  attempts: number;
-  simHours: number;
   budgetHours: number;
-  finished: boolean;
-  learnedAt: number | null;
-  tests: { generation: number; passed: number; of: number; median: number; best: number; simHours: number }[];
-  exams: { generation: number; passed: number; of: number }[];
 }
 export interface LiveStatus {
   /** Seconds since any trainer wrote anything. */

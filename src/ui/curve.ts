@@ -1,5 +1,7 @@
 // Success rate over generations. The curve is also the timeline: click or drag to pick a generation.
 // Points are the real tests, joined by straight lines. No smoothing.
+import { EN, type Words } from './words.ts';
+
 const NS = 'http://www.w3.org/2000/svg';
 const BLUE = '#1F4E79';
 const INK = '#1E2422';
@@ -12,6 +14,8 @@ export interface CurveData {
   /** Where training is now; may be ahead of the last test. */
   trainedTo: number;
   showing: number | null;
+  /** Generations where something worth telling happened. */
+  marks?: number[];
 }
 
 export class Curve {
@@ -20,6 +24,7 @@ export class Curve {
   private data: CurveData = { tests: [], exams: [], trainedTo: 0, showing: null };
   private readonly onPick: (generation: number) => void;
   private readonly box: HTMLElement;
+  words: Words['curve'] = EN.curve;
 
   constructor(box: HTMLElement, onPick: (generation: number) => void) {
     this.box = box;
@@ -34,7 +39,7 @@ export class Curve {
       const t = this.nearest(e);
       if (!t) return;
       this.tip.hidden = false;
-      this.tip.textContent = `Generation ${t.generation}: ${t.passed} of ${t.of}, median ${t.median.toFixed(1)} s`;
+      this.tip.textContent = this.words.tip(t.generation, t.passed, t.of, t.median);
       const x = this.x(t.generation);
       this.tip.style.left = `${Math.min(Math.max(x, 110), this.box.clientWidth - 110)}px`;
       if (e.buttons === 1) this.onPick(t.generation);
@@ -90,10 +95,11 @@ export class Curve {
       add('text', { ...label, x: this.left - 8, y: y(s) + 4, 'text-anchor': 'end' }, `${s * 100}%`);
     }
     for (let g = 0; g <= this.end; g += this.end > 200 ? 100 : 50) {
-      add('text', { ...label, x: this.x(g), y: h - 4, 'text-anchor': g === 0 ? 'start' : g === this.end ? 'end' : 'middle' }, g === 0 ? 'generation 0' : String(g));
+      add('text', { ...label, x: this.x(g), y: h - 4, 'text-anchor': g === 0 ? 'start' : g === this.end ? 'end' : 'middle' }, g === 0 ? this.words.first : String(g));
     }
     // Where training is right now, ahead of the last tested point.
     add('line', { x1: this.left, x2: this.x(trainedTo), y1: bottom, y2: bottom, stroke: INK, 'stroke-width': 2 });
+    for (const g of this.data.marks ?? []) add('line', { x1: this.x(g), x2: this.x(g), y1: bottom, y2: bottom + 6, stroke: INK, 'stroke-width': 2 });
     if (showing !== null) add('line', { x1: this.x(showing), x2: this.x(showing), y1: top - 6, y2: bottom, stroke: INK, 'stroke-width': 1 });
     if (tests.length > 1) {
       const points = tests.map((t) => `${this.x(t.generation)},${y(t.passed / t.of)}`).join(' ');
@@ -105,8 +111,8 @@ export class Curve {
     }
     for (const e of exams) {
       const x = this.x(e.generation);
-      add('text', { fill: INK, 'font-size': 12, x: x + 10, y: y(0.5) - 6 }, `Exam: ${e.passed} of ${e.of} new starts`);
+      add('text', { fill: INK, 'font-size': 12, x: x + 10, y: y(0.5) - 6 }, this.words.exam(e.passed, e.of));
     }
-    this.svg.setAttribute('aria-label', `Success rate over ${trainedTo} generations. Latest test: ${tests.at(-1)?.passed ?? 0} of ${tests.at(-1)?.of ?? 20}.`);
+    this.svg.setAttribute('aria-label', this.words.label(trainedTo, tests.at(-1)?.passed ?? 0, tests.at(-1)?.of ?? 20));
   }
 }

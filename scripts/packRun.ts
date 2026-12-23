@@ -1,6 +1,8 @@
 // Reads training runs from disk. Used by the export script and by the live page's server.
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { addRow, emptyHistory } from '../src/train/history.ts';
+import { simHours } from '../src/train/learner.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from '../src/train/exported.ts';
 
 const ROOT = 'runs/rooms';
@@ -58,22 +60,9 @@ export function liveStatus(): LiveStatus {
     const [, strategy, number] = name.match(/^(\w+)-s(\d+)$/) ?? [];
     if (!strategy || !existsSync(`${ROOT}/${name}/log.jsonl`)) continue;
     newest = Math.max(newest, statSync(`${ROOT}/${name}/log.jsonl`).mtimeMs);
-    const rows = readLog(name);
-    const last = rows.findLast((r) => r.type === 'generation');
-    const end = rows.find((r) => r.type === 'end');
-    ais.push({
-      name,
-      strategy,
-      number: Number(number),
-      generation: last?.generation ?? 0,
-      attempts: last?.attempts ?? 0,
-      simHours: ((last?.simSteps ?? 0) * 0.004) / 3600,
-      budgetHours: (readConfig(name).budget * 0.004) / 3600,
-      finished: Boolean(end),
-      learnedAt: end?.learnedAt ?? null,
-      tests: rows.filter((r) => r.type === 'test').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of, median: r.median, best: r.best, simHours: r.simHours })),
-      exams: rows.filter((r) => r.type === 'exam').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of })),
-    });
+    const history = emptyHistory();
+    for (const row of readLog(name)) addRow(history, row);
+    ais.push({ ...history, name, strategy, number: Number(number), budgetHours: simHours(readConfig(name).budget ?? 0) });
   }
   return { secondsSinceUpdate: (Date.now() - newest) / 1000, ais };
 }

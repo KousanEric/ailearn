@@ -6,7 +6,7 @@ import { RoomsStage } from './stage/roomsStage.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { STRATEGIES, STRATEGY_IDS } from './train/strategies.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
-import { WHY } from './ui/words.ts';
+import { EN } from './ui/words.ts';
 
 const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const getJson = async <T>(path: string): Promise<T> => {
@@ -42,7 +42,7 @@ function decode(v: RecordedView, nq: number): Playing {
     of: v.of,
     attempts: v.attempts.map((a) => {
       const frames = decodeFloats(a.frames);
-      const why = a.success ? 'Goal reached' : a.failed ? (WHY[a.failed] ?? a.failed) : `time is up, held ${a.seconds.toFixed(1)} s`;
+      const why = a.success ? 'Goal reached' : a.failed ? (EN.why[a.failed] ?? a.failed) : `time is up, held ${a.seconds.toFixed(1)} s`;
       return { frames, count: frames.length / nq, duration: a.duration, result: why[0]?.toUpperCase() + why.slice(1) };
     }),
   };

@@ -1,36 +1,30 @@
 // Live view of training that is running on this computer.
 // Numbers come from the trainer's own log. The figure is the newest tested brain, simulated here and now.
-import type { AttemptResult } from './sim/chairAttempt.ts';
 import { LEVELS } from './sim/judge.ts';
-import { Figure } from './stage/figure.ts';
 import { SimpleStage } from './stage/simpleStage.ts';
-import { worldHash } from './train/config.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from './train/exported.ts';
+import { milestones, stuckFor } from './train/history.ts';
+import { worldHash } from './train/config.ts';
 import { STRATEGIES, STRATEGY_IDS, type StrategyId } from './train/strategies.ts';
 import { Curve } from './ui/curve.ts';
-import { WHY } from './ui/words.ts';
-import type { FromReplay, ToReplay } from './workers/replay.worker.ts';
+import { type Brain, Player } from './ui/player.ts';
+import { EN } from './ui/words.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-const stage = new SimpleStage(186);
-const worker = new Worker(new URL('./workers/replay.worker.ts', import.meta.url), { type: 'module' });
+const player = new Player(new SimpleStage(186), chooseBrain);
+player.onShow = () => drawNumbers();
+player.onError = (message) => (el('detail').textContent = message);
 const curve = new Curve(el('curve'), (g) => {
-  following = false;
   wanted = g;
-  void requestAttempt();
+  void player.next();
 });
 const pick = el<HTMLSelectElement>('run');
 
-let figure: Figure | null = null;
 let runs: LiveAi[] = [];
 let secondsSinceUpdate = 0;
 let chosenRun = new URLSearchParams(location.search).get('ai') ?? 'steady-s1';
-let following = true;
-let wanted: number | null = null;
-let seed = 0;
-let showing: { run: string; checkpoint: ExportedCheckpoint; result: AttemptResult; since: number } | null = null;
-let pending: { run: string; checkpoint: ExportedCheckpoint } | null = null;
+let wanted: number | null = null; // null follows the newest test
 
 const isTraining = (r: LiveAi): boolean => !r.finished && secondsSinceUpdate < 90;
 const currentRun = (): LiveAi | undefined => runs.find((r) => r.name === chosenRun);
@@ -44,65 +38,29 @@ async function poll(): Promise<void> {
     if (!r.ok) throw new Error(String(r.status));
     ({ ais: runs, secondsSinceUpdate } = (await r.json()) as LiveStatus);
     drawNumbers();
-    if (!showing && !pending) void requestAttempt();
+    if (!player.showing && !player.waiting) void player.next();
   } catch {
     el('state').textContent = 'No connection to the trainer';
   }
   setTimeout(poll, 1500);
 }
 
-/** Fetch a brain and have it simulated from a start it has not been shown in before. */
-async function requestAttempt(): Promise<void> {
+async function chooseBrain(): Promise<Brain | null> {
   const run = currentRun();
-  const newest = run?.tests.at(-1)?.generation;
-  if (!run || newest === undefined) return;
-  const generation = following || wanted === null ? newest : wanted;
-  try {
-    const r = await fetch(`/live-data/brain/${run.name}/${generation}`);
-    if (!r.ok) throw new Error(`generation ${generation} is not available`);
-    const { config, checkpoint } = (await r.json()) as { config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
-    if (config.world !== worldHash()) throw new Error('this run used different physics or rules');
-    pending = { run: run.name, checkpoint };
-    worker.postMessage({ type: 'show', config, checkpoint, seed: ++seed } satisfies ToReplay);
-  } catch (e) {
-    pending = null;
-    el('detail').textContent = String(e);
-  }
+  const generation = wanted ?? run?.tests.at(-1)?.generation;
+  if (!run || generation === undefined) return null;
+  const r = await fetch(`/live-data/brain/${run.name}/${generation}`);
+  if (!r.ok) throw new Error(`generation ${generation} is not available`);
+  const { config, checkpoint } = (await r.json()) as { config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
+  if (config.world !== worldHash()) throw new Error('this run used different physics or rules');
+  return { run: run.name, config, checkpoint };
 }
-
-worker.onerror = (e) => (el('generation').textContent = `Could not start: ${e.message}`);
-worker.onmessage = (e: MessageEvent<FromReplay>) => {
-  const m = e.data;
-  if (m.type === 'ready') {
-    figure = new Figure(m.info);
-    stage.scene.add(figure.root);
-  } else if (m.type === 'attempt' && pending && m.generation === pending.checkpoint.generation) {
-    showing = { ...pending, result: m.result, since: performance.now() };
-    pending = null;
-    drawNumbers();
-  } else if (m.type === 'error') el('detail').textContent = m.message;
-};
 
 /** One plain sentence about the latest real event in this run. */
 function milestone(r: LiveAi): string {
-  let text = '';
-  let bestPassed = 0;
-  let bestSeconds = 0;
-  let lastProgress = 0;
-  for (const t of r.tests) {
-    const mark = [10, 3, 1].find((s) => t.best >= s && bestSeconds < s);
-    const count = [20, 16, 10, 1].find((n) => t.passed >= n && bestPassed < n);
-    if (count) text = `Generation ${t.generation}: succeeded in ${t.passed} of ${t.of} tests`;
-    else if (mark) text = `Generation ${t.generation}: first time holding the chair tipped for ${mark} second${mark > 1 ? 's' : ''}`;
-    if (t.passed > bestPassed || t.best > bestSeconds) lastProgress = t.generation;
-    bestPassed = Math.max(bestPassed, t.passed);
-    bestSeconds = Math.max(bestSeconds, t.best);
-  }
-  const exam = r.exams.at(-1);
-  if (exam) return `Generation ${exam.generation}: ${exam.passed} of ${exam.of} on starts it had never seen. ${exam.passed >= 80 ? 'It has learned level 1.' : 'Not enough yet: it needs 80.'}`;
-  const stuck = (r.tests.at(-1)?.generation ?? 0) - lastProgress;
-  if (stuck >= 50) return `No progress for ${stuck} generations.`;
-  return text || 'It has not managed to hold the chair tipped yet.';
+  const m = milestones(r).at(-1);
+  const stuck = stuckFor(r);
+  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m) : EN.noMilestone}`;
 }
 
 function drawNumbers(): void {
@@ -120,7 +78,7 @@ function drawNumbers(): void {
   pick.value = chosenRun;
   el('room').textContent = `${roomName(run)}, AI ${run.number}: ${STRATEGIES[run.strategy as StrategyId].sentence}`;
   el('milestone').textContent = milestone(run);
-  const mine = showing?.run === run.name ? showing : null;
+  const mine = player.showing?.run === run.name ? player.showing : null;
   curve.update({ tests: run.tests, exams: run.exams, trainedTo: run.generation, showing: mine?.checkpoint.generation ?? null });
   if (!mine) return;
   // The two big numbers always belong to the brain on screen, never to the trainer.
@@ -135,13 +93,13 @@ function drawNumbers(): void {
 
 pick.onchange = () => {
   chosenRun = pick.value;
-  following = true;
+  wanted = null;
   drawNumbers();
-  void requestAttempt();
+  void player.next();
 };
 el('follow').onclick = () => {
-  following = true;
-  void requestAttempt();
+  wanted = null;
+  void player.next();
 };
 
 let last = 0;
@@ -149,22 +107,8 @@ function draw(now: number): void {
   requestAnimationFrame(draw);
   if (now - last < 31) return; // 30 pictures a second, to leave the processor to the training
   last = now;
-  if (figure && showing) {
-    const { result, since } = showing;
-    const t = (now - since) / 1000;
-    const f = Math.max(0, Math.min(result.frames.length - 1, t * 30));
-    const i = Math.floor(f);
-    const a = result.frames[i] as Float32Array;
-    figure.pose(a, result.frames[i + 1] ?? a, f - i);
-    const over = t >= result.duration;
-    el('now').textContent = !over
-      ? `This attempt: ${Math.max(0, t).toFixed(1)} s`
-      : result.success
-        ? `This attempt: held for ${result.seconds.toFixed(1)} s. Goal reached.`
-        : `This attempt: ${result.failed ? WHY[result.failed] : 'time is up'}. Longest hold ${result.seconds.toFixed(1)} s.`;
-    if (t > result.duration + 1.5 && !pending) void requestAttempt();
-  }
-  stage.render();
+  player.draw(now);
+  el('now').textContent = player.sentence(EN);
 }
 requestAnimationFrame(draw);
 void poll();
