@@ -9,7 +9,9 @@ import { ChairSim } from '../src/sim/chairSim.ts';
 import { describeModel } from '../src/sim/modelInfo.ts';
 import type { Job, JobResult } from '../src/train/rollouts.ts';
 import { STRATEGIES, STRATEGY_IDS, type StrategyId } from '../src/train/strategies.ts';
-import { type RunJobs, Trainee } from './trainee.ts';
+import { dispatch } from '../src/train/dispatch.ts';
+import type { RunJobs } from '../src/train/learner.ts';
+import { Trainee } from './trainee.ts';
 
 const { values: arg } = parseArgs({
   options: {
@@ -30,28 +32,18 @@ sim.dispose();
 const threads = Array.from({ length: Number(arg.threads) }, () => new Worker(new URL('./train-thread.ts', import.meta.url)));
 await Promise.all(threads.map((w) => new Promise((done, fail) => w.once('message', done).once('error', fail))));
 let nextId = 0;
-/** Hand out jobs one at a time, so a fast thread never waits for a slow one. Results keep the job order. */
-const run: RunJobs = async (jobs) => {
-  const out = new Array<JobResult>(jobs.length);
-  let next = 0;
-  await Promise.all(
-    threads.map(async (w) => {
-      while (next < jobs.length) {
-        const i = next++;
-        const job = { ...jobs[i], id: nextId++ } as Job;
-        out[i] = await new Promise<JobResult>((done, fail) => {
-          w.once('message', (r: JobResult) => {
-            w.off('error', fail);
-            done(r);
-          });
-          w.once('error', fail);
-          w.postMessage(job);
-        });
-      }
+const work = threads.map(
+  (w) => (job: Omit<Job, 'id'>) =>
+    new Promise<JobResult>((done, fail) => {
+      w.once('message', (r: JobResult) => {
+        w.off('error', fail);
+        done(r);
+      });
+      w.once('error', fail);
+      w.postMessage({ ...job, id: nextId++ });
     }),
-  );
-  return out;
-};
+);
+const run: RunJobs = (jobs) => dispatch(jobs, work);
 
 const budget = Math.round((Number(arg.hours) * 3600) / 0.004);
 const ais: Trainee[] = [];
