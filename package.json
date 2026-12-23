@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "rooms": "node scripts/rooms.ts --per-room 3 --hours 33 --threads 2",
+    "progress": "node scripts/progress.ts"
   },
   "dependencies": {
     "@mujoco/mujoco": "4.2.0",
