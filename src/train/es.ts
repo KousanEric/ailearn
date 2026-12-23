@@ -85,7 +85,11 @@ export function newState(runSeed: number): EsState {
 
 /** One parameter update. Returns a new state; the old one stays valid as a checkpoint. */
 export function update(state: EsState, cfg: EsConfig, runSeed: number, scores: readonly number[], obsStats: readonly Float64Array[]): EsState {
-  const weights = rankWeights(scores, cfg.ranking);
+  return applyWeights(state, cfg, runSeed, rankWeights(scores, cfg.ranking), obsStats);
+}
+
+/** The same update for any way of deciding how much each sample counts. */
+export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, weights: readonly number[], obsStats: readonly Float64Array[]): EsState {
   const step = new Float64Array(PARAM_COUNT);
   for (let p = 0; p < cfg.pairs; p++) {
     const w = (weights[2 * p] as number) - (weights[2 * p + 1] as number);

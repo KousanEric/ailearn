@@ -13,6 +13,8 @@ export interface Job {
   free: boolean;
   params: Float32Array;
   norm: ObsNorm;
+  /** Keep the movements, for showing them. */
+  record?: boolean;
   /** Training: these samples, all from the same start. Test: the unchanged brain on these seeds. */
   kind: { train: { sigma: number; runSeed: number; generation: number; seed: number; samples: number[] } } | { test: { seeds: number[] } };
 }
@@ -31,8 +33,8 @@ export class RolloutWorker {
     this.attempts = new ChairAttempts(this.sim, (name) => mj.mj_name2id(this.sim.model, mj.mjtObj.mjOBJ_GEOM.value, name));
   }
 
-  run(job: Job, record = false): JobResult {
-    const { level, weights, free, norm, params } = job;
+  run(job: Job): JobResult {
+    const { level, weights, free, norm, params, record = false } = job;
     const results: AttemptResult[] = [];
     const obsStats: Float64Array[] = [];
     if ('train' in job.kind) {

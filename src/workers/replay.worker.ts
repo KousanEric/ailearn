@@ -37,9 +37,10 @@ self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
       free: false,
       params: decodeFloats(c.params),
       norm: { mean: decodeFloats(c.mean), scale: decodeFloats(c.scale) },
+      record: type === 'show',
       kind: { test: { seeds: type === 'show' ? [seed] : [...TEST_SEEDS] } },
     };
-    const { results } = worker.run(job, type === 'show');
+    const { results } = worker.run(job);
     if (type === 'show') {
       const result = results[0] as AttemptResult;
       post({ type: 'attempt', generation: c.generation, result }, result.frames.map((f) => f.buffer as ArrayBuffer));

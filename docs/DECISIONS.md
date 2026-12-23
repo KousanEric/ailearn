@@ -46,3 +46,16 @@ The pilot started by stamping its feet 22.6 mm into the floor. The floor is now 
 
 **D-014 Every run stores a fingerprint of the physics and rules.**
 The page refuses to show a brain in a world it was not trained in.
+
+**D-015 Six rooms, one way of learning each (asked for by the user, at least five).**
+Steady, Explorer, Learns from mistakes, Copies the best, Wild then careful, and a control room that does not learn. All share the same body, brain size, first brains, scoring, 64 tries per generation, tests, exam and 33 hours of simulated practice. Only `src/train/strategies.ts` differs. Three AIs per room to begin with.
+
+**D-016 Fair turns.** The AI with the least practice always goes next, so rooms are compared after equal practice time, not equal generations. An AI stops when it passes the exam (80 of 100 new starts) or has used its 33 hours.
+
+**D-017 The control room answers "does learning matter?"**
+It draws 64 new random brains every round and keeps the luckiest one. If the other rooms do no better than this, they have not learned anything.
+
+**D-018 Three AIs per room are not enough to name a best strategy.** The page says so. A comparison needs at least five per room; `--per-room 5` adds them later without repeating work.
+
+**D-019 The rooms page plays movements stored by the trainer.**
+Simulating 18 AIs again in the browser took processor time away from training. The page draws 30 pictures a second at reduced resolution for the same reason. The close-up page still simulates its one AI live.

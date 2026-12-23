@@ -1,12 +1,14 @@
 // Reads training runs from disk. Used by the export script and by the live page's server.
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import type { ExportedCheckpoint, ExportedRun, LiveRun } from '../src/train/exported.ts';
+import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from '../src/train/exported.ts';
+
+const ROOT = 'runs/rooms';
 
 /** A running trainer may be halfway through its last line: that line is simply not there yet. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function readLog(name: string): any[] {
-  return readFileSync(`runs/${name}/log.jsonl`, 'utf8')
+  return readFileSync(`${ROOT}/${name}/log.jsonl`, 'utf8')
     .split('\n')
     .flatMap((line) => {
       try {
@@ -16,11 +18,11 @@ function readLog(name: string): any[] {
       }
     });
 }
-export const readConfig = (name: string): ExportedRun['config'] => JSON.parse(readFileSync(`runs/${name}/config.json`, 'utf8'));
+export const readConfig = (name: string): ExportedRun['config'] => JSON.parse(readFileSync(`${ROOT}/${name}/config.json`, 'utf8'));
 
 export function packCheckpoint(name: string, generation: number): ExportedCheckpoint {
   const r = readLog(name).find((x) => x.type === 'test' && x.generation === generation);
-  const c = JSON.parse(readFileSync(`runs/${name}/gen-${generation}.json`, 'utf8'));
+  const c = JSON.parse(readFileSync(`${ROOT}/${name}/gen-${generation}.json`, 'utf8'));
   if (!r || c.generation !== generation) throw new Error(`no tested brain for generation ${generation}`);
   return {
     generation,
@@ -48,26 +50,33 @@ export function packRun(name: string): ExportedRun {
   };
 }
 
-/** Progress of every run whose name starts with `prefix`. */
-export function liveRuns(prefix: string): LiveRun[] {
-  if (!existsSync('runs')) return [];
-  return readdirSync('runs')
-    .filter((n) => n.startsWith(prefix) && existsSync(`runs/${n}/log.jsonl`))
-    .sort()
-    .map((name) => {
-      const rows = readLog(name);
-      const last = rows.findLast((r) => r.type === 'generation');
-      const end = rows.find((r) => r.type === 'end');
-      return {
-        name,
-        generation: last?.generation ?? 0,
-        attempts: last?.attempts ?? 0,
-        simHours: ((last?.simSteps ?? 0) * 0.004) / 3600,
-        secondsSinceUpdate: (Date.now() - statSync(`runs/${name}/log.jsonl`).mtimeMs) / 1000,
-        finished: Boolean(end),
-        learnedAt: end?.learnedAt ?? null,
-        tests: rows.filter((r) => r.type === 'test').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of, median: r.median, best: r.best })),
-        exams: rows.filter((r) => r.type === 'exam').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of })),
-      };
+/** Progress of every AI in every room. */
+export function liveStatus(): LiveStatus {
+  let newest = 0;
+  const ais: LiveAi[] = [];
+  for (const name of existsSync(ROOT) ? readdirSync(ROOT).sort() : []) {
+    const [, strategy, number] = name.match(/^(\w+)-s(\d+)$/) ?? [];
+    if (!strategy || !existsSync(`${ROOT}/${name}/log.jsonl`)) continue;
+    newest = Math.max(newest, statSync(`${ROOT}/${name}/log.jsonl`).mtimeMs);
+    const rows = readLog(name);
+    const last = rows.findLast((r) => r.type === 'generation');
+    const end = rows.find((r) => r.type === 'end');
+    ais.push({
+      name,
+      strategy,
+      number: Number(number),
+      generation: last?.generation ?? 0,
+      attempts: last?.attempts ?? 0,
+      simHours: ((last?.simSteps ?? 0) * 0.004) / 3600,
+      budgetHours: (readConfig(name).budget * 0.004) / 3600,
+      finished: Boolean(end),
+      learnedAt: end?.learnedAt ?? null,
+      tests: rows.filter((r) => r.type === 'test').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of, median: r.median, best: r.best, simHours: r.simHours })),
+      exams: rows.filter((r) => r.type === 'exam').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of })),
     });
+  }
+  return { secondsSinceUpdate: (Date.now() - newest) / 1000, ais };
 }
+
+/** A file the trainer wrote for the page, as it is. */
+export const rawFile = (path: string): string => readFileSync(`${ROOT}/${path}`, 'utf8');

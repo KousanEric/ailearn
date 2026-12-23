@@ -22,7 +22,7 @@ export class SimpleStage {
 
   constructor(panel = 0) {
     this.panel = panel;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     document.body.prepend(this.renderer.domElement);
     this.scene.background = new Color('#ECEDE6');

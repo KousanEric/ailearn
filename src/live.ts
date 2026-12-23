@@ -4,20 +4,13 @@ import type { AttemptResult } from './sim/chairAttempt.ts';
 import { Figure } from './stage/figure.ts';
 import { SimpleStage } from './stage/simpleStage.ts';
 import { worldHash } from './train/config.ts';
-import type { ExportedCheckpoint, ExportedRun, LiveRun } from './train/exported.ts';
+import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from './train/exported.ts';
+import { STRATEGIES, STRATEGY_IDS, type StrategyId } from './train/strategies.ts';
 import { Curve } from './ui/curve.ts';
+import { WHY } from './ui/words.ts';
 import type { FromReplay, ToReplay } from './workers/replay.worker.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-const WHY: Record<string, string> = {
-  'tipped-over': 'tipped over',
-  'left-seat': 'came off the seat',
-  'body-on-floor': 'touched the floor with more than the feet',
-  'hand-on-chair': 'held on to the chair',
-  'foot-hooked-chair': 'hooked a foot around the chair',
-  'passed-through': 'pushed through a solid object, does not count',
-  'numbers-broke': 'simulation error, does not count',
-};
 
 const stage = new SimpleStage(186);
 const worker = new Worker(new URL('./workers/replay.worker.ts', import.meta.url), { type: 'module' });
@@ -29,27 +22,26 @@ const curve = new Curve(el('curve'), (g) => {
 const pick = el<HTMLSelectElement>('run');
 
 let figure: Figure | null = null;
-let runs: LiveRun[] = [];
-let chosenRun: string | null = null; // null = whichever is training
+let runs: LiveAi[] = [];
+let secondsSinceUpdate = 0;
+let chosenRun = new URLSearchParams(location.search).get('ai') ?? 'steady-s1';
 let following = true;
 let wanted: number | null = null;
 let seed = 0;
 let showing: { run: string; checkpoint: ExportedCheckpoint; result: AttemptResult; since: number } | null = null;
 let pending: { run: string; checkpoint: ExportedCheckpoint } | null = null;
 
-const isTraining = (r: LiveRun): boolean => !r.finished && r.secondsSinceUpdate < 60;
-function currentRun(): LiveRun | undefined {
-  if (chosenRun) return runs.find((r) => r.name === chosenRun);
-  return runs.find(isTraining) ?? runs.at(-1);
-}
-const runLabel = (r: LiveRun): string =>
-  `Run ${r.name.split('-s')[1]}: ${isTraining(r) ? `training, generation ${r.generation}` : r.learnedAt !== null ? `learned it at generation ${r.learnedAt}` : r.finished ? 'did not learn it' : 'stopped'}`;
+const isTraining = (r: LiveAi): boolean => !r.finished && secondsSinceUpdate < 90;
+const currentRun = (): LiveAi | undefined => runs.find((r) => r.name === chosenRun);
+const roomName = (r: LiveAi): string => `Room ${STRATEGY_IDS.indexOf(r.strategy as StrategyId) + 1}, ${STRATEGIES[r.strategy as StrategyId].name}`;
+const runLabel = (r: LiveAi): string =>
+  `${roomName(r)}, AI ${r.number}${r.learnedAt !== null ? ' (learned it)' : r.finished ? ' (not learned)' : ''}`;
 
 async function poll(): Promise<void> {
   try {
-    const r = await fetch('/live-data/runs');
+    const r = await fetch('/live-data/status');
     if (!r.ok) throw new Error(String(r.status));
-    runs = (await r.json()) as LiveRun[];
+    ({ ais: runs, secondsSinceUpdate } = (await r.json()) as LiveStatus);
     drawNumbers();
     if (!showing && !pending) void requestAttempt();
   } catch {
@@ -91,7 +83,7 @@ worker.onmessage = (e: MessageEvent<FromReplay>) => {
 };
 
 /** One plain sentence about the latest real event in this run. */
-function milestone(r: LiveRun): string {
+function milestone(r: LiveAi): string {
   let text = '';
   let bestPassed = 0;
   let bestSeconds = 0;
@@ -122,10 +114,10 @@ function drawNumbers(): void {
   el('state').textContent = live ? 'Training live' : run.finished ? 'Training finished' : 'Training stopped';
   el('progress').textContent = `Trained to generation ${run.generation}. ${run.attempts.toLocaleString('en')} attempts, about ${run.simHours.toFixed(1)} hours of practice.`;
   document.body.dataset['trainedTo'] = String(run.generation);
-  if (pick.options.length !== runs.length + 1) {
-    pick.replaceChildren(new Option('Whichever run is training', ''), ...runs.map((r) => new Option(runLabel(r), r.name)));
-    pick.value = chosenRun ?? '';
-  } else runs.forEach((r, i) => ((pick.options[i + 1] as HTMLOptionElement).text = runLabel(r)));
+  if (pick.options.length !== runs.length) pick.replaceChildren(...runs.map((r) => new Option(runLabel(r), r.name)));
+  else runs.forEach((r, i) => ((pick.options[i] as HTMLOptionElement).text = runLabel(r)));
+  pick.value = chosenRun;
+  el('room').textContent = `${roomName(run)}, AI ${run.number}: ${STRATEGIES[run.strategy as StrategyId].sentence}`;
   el('milestone').textContent = milestone(run);
   const mine = showing?.run === run.name ? showing : null;
   curve.update({ tests: run.tests, exams: run.exams, trainedTo: run.generation, showing: mine?.checkpoint.generation ?? null });
@@ -141,7 +133,7 @@ function drawNumbers(): void {
 }
 
 pick.onchange = () => {
-  chosenRun = pick.value || null;
+  chosenRun = pick.value;
   following = true;
   drawNumbers();
   void requestAttempt();
@@ -151,8 +143,11 @@ el('follow').onclick = () => {
   void requestAttempt();
 };
 
+let last = 0;
 function draw(now: number): void {
   requestAnimationFrame(draw);
+  if (now - last < 31) return; // 30 pictures a second, to leave the processor to the training
+  last = now;
   if (figure && showing) {
     const { result, since } = showing;
     const t = (now - since) / 1000;

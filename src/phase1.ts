@@ -4,19 +4,11 @@ import { worldHash } from './train/config.ts';
 import { Figure } from './stage/figure.ts';
 import { SimpleStage } from './stage/simpleStage.ts';
 import type { ExportedCheckpoint, ExportedRun } from './train/exported.ts';
+import { WHY } from './ui/words.ts';
 import type { FromReplay, ToReplay } from './workers/replay.worker.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const RUNS = ['level1-s1', 'level1-s2', 'level1-s3'];
-const WHY: Record<string, string> = {
-  'tipped-over': 'tipped over',
-  'left-seat': 'came off the seat',
-  'body-on-floor': 'touched the floor with more than the feet',
-  'hand-on-chair': 'held on to the chair',
-  'foot-hooked-chair': 'hooked a foot around the chair',
-  'passed-through': 'pushed through a solid object, does not count',
-  'numbers-broke': 'simulation error, does not count',
-};
 
 const stage = new SimpleStage();
 const worker = new Worker(new URL('./workers/replay.worker.ts', import.meta.url), { type: 'module' });
