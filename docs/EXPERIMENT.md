@@ -10,18 +10,37 @@ Computers can practise in all of these ways, and with computers we can do someth
 
 **Task:** sit on a chair, tip it back 12° or more, and hold it there for 10 unbroken seconds. (In a simulation. Please do not try this yourself.)
 
-## Six rooms
+## Five rooms
 
 | Room | In plain words | Known as | What it can use to learn |
 |---|---|---|---|
 | 1 | Pure luck | control group | nothing: 64 new random brains every round, the luckiest is kept |
-| 2 | Keep what worked | ES, Evolution Strategies | the total score of every whole try |
-| 3 | Repeat what helped | REINFORCE | which movements were followed by a good score |
-| 4 | Compare with others | GRPO, Group Relative Policy Optimization | how a try compares with 7 others from the same start |
-| 5 | With a coach | PPO, Proximal Policy Optimization | a coach that predicts how well every moment will go |
-| 6 | With a notebook | SAC, Soft Actor-Critic | two coaches, and every old moment, studied again and again |
+| 2 | Keep what worked | ES, Evolution Strategies | the final score of every whole try |
+| 3 | Compare with others | GRPO, Group Relative Policy Optimization | its own movements, and how a try compares with 7 others from the same start |
+| 4 | With a coach | PPO, Proximal Policy Optimization | its own movements, and a coach who judges every single one |
+| 5 | With a notebook | SAC, Soft Actor-Critic | two coaches, and every old moment, studied again and again |
 
 Room 1 is the control group. A way of practising that does no better than pure luck has not taught anything.
+
+### How each room differs from the others
+
+- **Room 1, pure luck.** It never builds on what it has. Every round it rolls the dice again.
+- **Room 2, keep what worked.** It builds on what it had: 64 slightly changed copies of the brain each try once, and the next brain leans towards the better half. But it only sees the final score. It does not know which movement earned it.
+- **Room 3, compare with others.** It keeps one brain and varies the *movements*, and it remembers them. After 8 tries from the same start it does more of what it did in the better tries. A try is judged as a whole: if it did worse than the others, even three perfect seconds at the start count as bad.
+- **Room 4, with a coach.** The twin of room 3, on purpose. The number of tries, the starts, the size of the steps and all other settings are the same; an automatic test checks that both make exactly the same practice plan. Only the judge is different. A second brain, the coach, learns to predict how well things are going, and every movement is judged by what it did to that prediction. Even in a bad try, three perfect seconds at the start can earn praise. If one twin does better, we know the reason: it can only be the judge.
+- **Room 5, with a notebook.** It has coaches like room 4, two of them, and believes the more careful one. The big difference: rooms 3 and 4 learn from their tries once and then forget them. Room 5 writes down the latest 300,000 moments (100 minutes) and keeps going back to them; on average every moment is studied about 64 times. It also gets a little extra credit for trying different things.
+
+Rooms 3 and 4 differ in one thing only. All other neighbours differ in several, so there we can say *which* room did better, but not which single habit was the reason.
+
+### What we left out, and why
+
+- **REINFORCE** (1992) is the grandparent of rooms 3 and 4: do more of what came before a good score. Both rooms contain this idea and improve it. A third room would have been nearly the same thing.
+- **TD3** is a close cousin of room 5: also a notebook and two careful coaches. A visitor would not see the difference.
+- **DPO, RLHF** and other methods made only for language models need people to compare answers. There is no such data here.
+
+### Later: a sixth room
+
+"Watch a champion" (imitation learning) can only open once an AI has learned the task, because somebody has to be the champion. It will be reported separately and not mixed with the five rooms, and the champion's hours of practice will be added to its own.
 
 ## What is the same in every room
 
@@ -44,20 +63,20 @@ Room 1 is the control group. A way of practising that does no better than pure l
 Written down now so that we cannot pretend later that we knew it all along:
 
 - **H1.** Every way of learning beats pure luck.
-- **H2.** Judging single movements (rooms 3 to 6) needs less practice than judging only whole tries (room 2).
-- **H3.** A coach (room 5) needs less practice than no coach (rooms 3 and 4).
-- **H4.** The notebook (room 6) needs the least practice, because nothing is used only once, but the most computing time.
+- **H2.** Remembering your own movements (room 3) needs less practice than seeing only the final score (room 2).
+- **H3.** A coach who judges every movement (room 4) needs less practice than comparing whole tries (room 3).
+- **H4.** Going back to old tries (room 5) needs less practice than forgetting them (room 4), but more computing time.
 
 ## How we decide
 
 - Two rooms are called different only if the AIs of one room are better in at least 23 of the 25 possible pairs (one AI from each room; a tie counts half). By pure chance alone, 5 against 5 look that different in only about 3 of 100 cases. Otherwise we say "no clear difference".
-- Only the comparisons needed for H1 to H4 count as results. Whoever compares everything with everything will always find something by chance, so any other difference is called a hint.
+- Only the seven comparisons needed for H1 to H4 count as results: rooms 2 to 5 against room 1, and rooms 3 against 2, 4 against 3 and 5 against 4. Whoever compares everything with everything will always find something by chance, so any other difference is called a hint. Even with seven comparisons, there is a chance of up to 1 in 5 that one of them looks different by pure luck. One result alone is therefore weaker than several that point the same way.
 - We report every AI, also the ones that fail.
 - With 5 AIs per room and one task, the result is about **this task, with these settings**. It does not show that one method is better in general.
 
 ## Settings
 
-Every algorithm uses the settings its inventors or common textbooks recommend. Pilot runs with other seeds (101 and up) may be used to fix faults, at most three rounds for each algorithm. After that, nothing is changed. The pilot AIs are not part of the result.
+Every algorithm starts from the settings its inventors or common textbooks recommend. The twins, rooms 3 and 4, share one set of settings. Pilot runs with other seeds (101 and up) may be used to fix faults, at most three rounds for each algorithm. After that, nothing is changed. The pilot AIs are not part of the result.
 
 ## What people may learn from it
 

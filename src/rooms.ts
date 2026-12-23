@@ -1,4 +1,4 @@
-// Six rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
+// Five rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
 import { LEVELS } from './sim/judge.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     });
     const mini = make('div', '', 'mini');
     const summary = make('p');
-    room.append(h, make('p', way.sentence, 'way'), view, ais, summary, mini);
+    room.append(h, make('p', way.sentence, 'way'), make('p', way.differs, 'differs'), view, ais, summary, mini);
     el('rooms').append(room);
     viewBoxes.push(view);
     summaries.push(summary);

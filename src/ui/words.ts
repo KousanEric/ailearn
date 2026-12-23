@@ -8,6 +8,8 @@ export interface Way {
   short: string;
   full: string;
   sentence: string;
+  /** What sets it apart from the rooms next door, in everyday words. */
+  differs: string;
 }
 
 const whole = (n: number): string => n.toLocaleString('en');
@@ -86,36 +88,35 @@ export const EN = {
       short: 'control group',
       full: 'random search, no learning',
       sentence: 'Learns nothing. Draws 64 new random brains every round and keeps the luckiest one.',
+      differs: 'Unlike all other rooms, it never builds on what it has. Whoever cannot beat this room has not learned anything.',
     },
     es: {
       name: 'Keep what worked',
       short: 'ES',
       full: 'Evolution Strategies',
       sentence: '64 slightly different copies each try once. The next brain leans towards the better half.',
-    },
-    reinforce: {
-      name: 'Repeat what helped',
-      short: 'REINFORCE',
-      full: 'the classic from 1992',
-      sentence: 'Looks back at every movement. The ones that were followed by a good score become more likely.',
+      differs: 'Unlike room 1, it builds on what it had. Unlike rooms 3 to 5, it only sees the final score and never asks which movement earned it.',
     },
     grpo: {
       name: 'Compare with others',
       short: 'GRPO',
       full: 'Group Relative Policy Optimization',
-      sentence: 'Eight tries from the same start are compared. It takes small steps towards the better ones.',
+      sentence: 'Tries 8 times from the same start, then does more of what it did in the better tries.',
+      differs: 'The twin of room 4: same tries, same small steps, only the judge is different. Here a try is judged as a whole. If it did worse than the others, even three perfect seconds at the start count as bad.',
     },
     ppo: {
       name: 'With a coach',
       short: 'PPO',
       full: 'Proximal Policy Optimization',
-      sentence: 'A coach predicts how well every moment will go. It takes small steps towards whatever beats the prediction.',
+      sentence: 'After every round of tries, a coach goes through each movement: did it make things better or worse?',
+      differs: 'The twin of room 3: same tries, same small steps, only the judge is different. Here every movement is judged by itself. Even in a bad try, three perfect seconds at the start can earn praise.',
     },
     sac: {
       name: 'With a notebook',
       short: 'SAC',
       full: 'Soft Actor-Critic',
-      sentence: 'Writes every moment down and studies the old ones again and again, with two coaches. Extra credit for trying different things.',
+      sentence: 'Writes every moment down and keeps studying old pages, with two coaches. Trying different things earns extra credit.',
+      differs: 'It has coaches like room 4. But rooms 3 and 4 learn from their tries once and then forget them. This room goes back to the same fall dozens of times.',
     },
   } as Record<AlgorithmId, Way>,
   milestone: (m: Milestone): string => {
@@ -196,12 +197,11 @@ export const ZH: Words = {
   restartNo: '保留',
   unsaved: '这个浏览器不允许保存，关闭页面后进度会丢失。',
   ways: {
-    luck: { name: '纯靠运气', short: '对照组', full: '随机搜索，不学习', sentence: '什么都不学。每轮随机试 64 个新大脑，留下运气最好的。' },
-    es: { name: '留下好的', short: 'ES', full: '进化策略', sentence: '64 个略有不同的分身各试一次，下一个大脑向较好的一半靠拢。' },
-    reinforce: { name: '有用就多做', short: 'REINFORCE', full: '1992 年的经典方法', sentence: '回头看每个动作：后来得分高的动作，以后更常做。' },
-    grpo: { name: '和别人比', short: 'GRPO', full: '组内相对策略优化', sentence: '同一个起点试 8 次，互相比较，小步靠近较好的几次。' },
-    ppo: { name: '有教练', short: 'PPO', full: '近端策略优化', sentence: '教练预测每一刻会有多好，它小步靠近那些超出预测的动作。' },
-    sac: { name: '记笔记', short: 'SAC', full: '柔性演员-评论家', sentence: '把每一刻都记下来，反复复习，还有两位教练。多尝试不同做法有额外加分。' },
+    luck: { name: '纯靠运气', short: '对照组', full: '随机搜索，不学习', sentence: '什么都不学。每轮随机试 64 个新大脑，留下运气最好的。', differs: '和其他房间都不同：它从不在原有的基础上改进。谁赢不了这间，就等于什么都没学到。' },
+    es: { name: '留下好的', short: 'ES', full: '进化策略', sentence: '64 个略有不同的分身各试一次，下一个大脑向较好的一半靠拢。', differs: '和 1 号房不同，它会在原有的基础上改进。和 3 到 5 号房不同，它只看最后总分，从不问是哪个动作得的分。' },
+    grpo: { name: '和别人比', short: 'GRPO', full: '组内相对策略优化', sentence: '从同一个起点试 8 次，以后多做较好那几次里的动作。', differs: '和 4 号房是双胞胎：试法一样，步子一样小，只有打分的人不同。这里整次一起算：只要这次不如别的几次，连开头完美的三秒也算差。' },
+    ppo: { name: '有教练', short: 'PPO', full: '近端策略优化', sentence: '每轮练完，教练逐个动作点评：这一下让情况变好还是变坏？', differs: '和 3 号房是双胞胎：试法一样，步子一样小，只有打分的人不同。这里逐个动作算：哪怕整次很糟，开头完美的三秒也能受表扬。' },
+    sac: { name: '记笔记', short: 'SAC', full: '柔性演员-评论家', sentence: '把每一刻都记下来，反复翻看旧笔记，还有两位教练。尝试不同做法有额外加分。', differs: '和 4 号房一样有教练。但 3 号和 4 号房学完一轮就忘掉，这间会把同一次摔倒翻出来看几十遍。' },
   },
   milestone: (m) => {
     const at = `第 ${m.generation} 代：`;

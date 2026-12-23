@@ -102,3 +102,14 @@ One round means 64 tries for ES but 5 seconds of practice for SAC, so "generatio
 
 **D-035 Pilot, round 1 (seed 101): smaller first variations for REINFORCE, GRPO and PPO.**
 With variations of 0.4 (40% of a joint's way, 50 times a second) an attempt lasted about half a second: the figure shook itself off the seat or stamped through the floor. In tests, without variations, the same brains sat still for 14 seconds. The first size is now 0.15. SAC decides on its own size and was already lasting 6.8 seconds per attempt after 0.2 hours. SAC now practises for 5 seconds between study sessions instead of 20.
+
+**D-036 Five rooms, none of them alike by accident (asked for by the user).**
+REINFORCE, GRPO and PPO are close relatives. REINFORCE is out: its idea is contained in the other two. GRPO and PPO stay, but as twins: same tries, same starts, same steps, same settings, and an automatic test that both make the same practice plan. The only difference is who judges, so the comparison has a clear answer. Before this, they also differed in the amount of practice per round and in how often a round was studied, and nobody could have said what caused a difference.
+
+**D-037 The twins practise in groups of 8 tries from the same start.**
+GRPO needs that to compare. PPO does not, but does it too, to be a true twin. The number of starts (2 to 16) follows the length of the tries, so a round stays at about 80 seconds of practice as long as tries are short.
+
+**D-038 What makes a room different is written under that room, not in a separate box (asked for by the user).**
+
+**D-039 The small test task was unfair and too short.**
+Every algorithm must learn a small task with a known answer before it may touch the chair. In that task some moments were much harder than others, which drowned the coach's judgement in luck, and SAC was stopped before it had even begun to learn. Now all moments are equally hard, tries are short, and SAC gets its random warm-up plus real learning rounds.

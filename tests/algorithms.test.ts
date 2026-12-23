@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng, exp, ln } from '../src/sim/det.ts';
 import { OBS_SIZE } from '../src/sim/policy.ts';
 import { newNotebook, writeDown } from '../src/train/algorithms/notebook.ts';
-import { credit } from '../src/train/algorithms/onPolicy.ts';
+import { GRPO, PPO, judge } from '../src/train/algorithms/twins.ts';
 import { MOVES, type Trace } from '../src/train/explore.ts';
 import { Net } from '../src/train/nn.ts';
 
@@ -57,25 +57,23 @@ const attempt = (rewards: number[], failed = false): Trace => ({
   failed,
 });
 
-describe('who gets the credit', () => {
+describe('the twins', () => {
   it('GRPO compares only tries from the same start', () => {
     // First start is easy (everybody scores high), second is hard. The best of the hard one still gets praise.
     const easy = [10, 10, 10, 10, 10, 10, 10, 12].map((x) => attempt([x]));
     const hard = [1, 1, 1, 1, 1, 1, 1, 3].map((x) => attempt([x]));
-    const { credit: c } = credit('grpo', [...easy, ...hard], null);
+    const { praise: c } = judge('grpo', [...easy, ...hard], null);
     expect(c[15]).toBeCloseTo(c[7]!, 4);
     expect(c[15]).toBeGreaterThan(0);
     expect(c[0]).toBeLessThan(0);
   });
-  it('REINFORCE praises what came before the reward, and later movements get none of it', () => {
-    const { credit: c } = credit('reinforce', [attempt([0, 0, 1, 0, 0])], null);
-    expect(c[2]).toBeGreaterThan(c[0]!);
-    expect(c[0]).toBeGreaterThan(c[3]!);
+  it('practise in exactly the same way: only the judging is different', () => {
+    expect(PPO.plan(PPO.start(3), 3)).toEqual(GRPO.plan(GRPO.start(3), 3));
   });
   it('PPO praises what beats the prediction, and expects nothing after a fall', () => {
     const predictions = Float64Array.of(1, 1, 1, 9);
-    const fell = credit('ppo', [attempt([0, 0, 0], true)], predictions).targets;
-    const ranOutOfTime = credit('ppo', [attempt([0, 0, 0], false)], predictions).targets;
+    const fell = judge('ppo', [attempt([0, 0, 0], true)], predictions).targets;
+    const ranOutOfTime = judge('ppo', [attempt([0, 0, 0], false)], predictions).targets;
     expect(fell[2]).toBeCloseTo(0);
     expect(ranOutOfTime[2]).toBeCloseTo(0.99 * 9);
   });

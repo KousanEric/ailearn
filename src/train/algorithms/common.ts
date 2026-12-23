@@ -1,4 +1,4 @@
-// What all six ways of learning have in common.
+// What all the ways of practising have in common.
 import { type RewardWeights } from '../../sim/chairAttempt.ts';
 import { Rng, mixSeed } from '../../sim/det.ts';
 import { HIDDEN, ACT_SIZE, OBS_SIZE, type ObsNorm, initialParams, neutralNorm } from '../../sim/policy.ts';

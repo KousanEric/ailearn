@@ -51,11 +51,10 @@ export function summarise(id: AlgorithmId, ais: readonly LiveAi[]): RoomSummary 
 
 /** The only comparisons that count as results: H1 to H4. Everything else is a hint. */
 export const PLANNED: readonly { hypothesis: string; first: AlgorithmId; second: AlgorithmId }[] = [
-  ...(['es', 'reinforce', 'grpo', 'ppo', 'sac'] as const).map((first) => ({ hypothesis: 'H1', first, second: 'luck' as const })),
-  ...(['reinforce', 'grpo', 'ppo', 'sac'] as const).map((first) => ({ hypothesis: 'H2', first, second: 'es' as const })),
-  { hypothesis: 'H3', first: 'ppo', second: 'reinforce' },
+  ...(['es', 'grpo', 'ppo', 'sac'] as const).map((first) => ({ hypothesis: 'H1', first, second: 'luck' as const })),
+  { hypothesis: 'H2', first: 'grpo', second: 'es' },
   { hypothesis: 'H3', first: 'ppo', second: 'grpo' },
-  ...(['es', 'reinforce', 'grpo', 'ppo'] as const).map((second) => ({ hypothesis: 'H4', first: 'sac' as const, second })),
+  { hypothesis: 'H4', first: 'sac', second: 'ppo' },
 ];
 
 export function compareRooms(a: RoomSummary, b: RoomSummary): { byHours: number; hours: Verdict; byHold: number; hold: Verdict; pairs: number } {
