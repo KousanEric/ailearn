@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 校园运动会 · 阶段 0</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #ecede6; color: #1e2422; font: 15px/1.6 system-ui, sans-serif; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      main { position: fixed; top: 24px; left: 28px; }
+      h1 { font-size: 17px; margin: 0 0 8px; }
+      dl { display: grid; grid-template-columns: auto auto; gap: 2px 16px; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+      dt { color: #5c6662; } dd { margin: 0; }
+      button { font: inherit; color: inherit; background: none; border: 1px solid #5c6662; padding: 4px 10px; cursor: pointer; }
+      footer { position: fixed; left: 28px; bottom: 16px; font-size: 13px; color: #1e2422; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>阶段 0：物理可行性检查（没有 AI，只是坐着）</h1>
+      <dl id="facts"></dl>
+      <button id="sit">换个种子，再坐 10 秒</button>
+      <button id="drop">倾斜 15° / 18° 放手</button>
+      <button id="bench">测速</button>
+    </main>
+    <footer>模拟演示，请勿模仿</footer>
+    <script type="module" src="/src/phase0.ts"></script>
+  </body>
+</html>
