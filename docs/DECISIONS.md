@@ -86,3 +86,19 @@ If one worker fails, the others may still be computing. Their late answers would
 On a slow computer the page looked finished while the physics engine was still loading. Until the figure can be shown, the page says "Loading" and the start button is off.
 
 **D-029 On phones, all small print is in the strip at the bottom.** It used to cover the chair's legs. The figure now stands above the strip, and moves aside when the Advanced panel opens.
+
+**D-030 The rooms now compare real learning algorithms (asked for by the user).**
+The six rooms before this were all one family, evolution strategies, with small variations. After about 5.4 hours of practice each, none of the 18 AIs held the 12° tip for more than 2.3 seconds. They are kept in runs/rooms-es-12deg. Giving them names such as PPO or SAC would have been false, so those algorithms were written from scratch and every AI starts again.
+
+**D-031 Five ways of practising and one control group, not more.**
+Each room answers one question that anybody can understand, and each gives the learner a little more help than the one before. TD3 was written and then left out: it differs from SAC only in details that no visitor would see. The first name of every room is in plain words; the expert name stands beside it in small print.
+
+**D-032 The rules were written before the runs.** See docs/EXPERIMENT.md: what is equal, what is measured, what counts as a difference, and what we expect.
+
+**D-033 Tests come after equal practice, not after equal generations.**
+One round means 64 tries for ES but 5 seconds of practice for SAC, so "generation 100" says nothing across rooms. Everybody is tested after every 15 simulated minutes.
+
+**D-034 The theme.** Cosmo Hacks 2026 asks for "Tech for Student & Community Life". The project asks a question every student has, "What is the best way to practise?", and answers it with an experiment that anybody can watch and repeat in a browser.
+
+**D-035 Pilot, round 1 (seed 101): smaller first variations for REINFORCE, GRPO and PPO.**
+With variations of 0.4 (40% of a joint's way, 50 times a second) an attempt lasted about half a second: the figure shook itself off the seat or stamped through the floor. In tests, without variations, the same brains sat still for 14 seconds. The first size is now 0.15. SAC decides on its own size and was already lasting 6.8 seconds per attempt after 0.2 hours. SAC now practises for 5 seconds between study sessions instead of 20.

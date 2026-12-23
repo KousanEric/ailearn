@@ -37,8 +37,8 @@ const COACH_RATE = 1e-3;
 const LAMBDA = 0.95;
 /** Stop going over the batch when the behaviour has already changed this much. */
 const FAR_ENOUGH = 0.03;
-const FIRST_SIGMA = 0.4;
-const SIGMA_MIN = 0.05;
+const FIRST_SIGMA = 0.15;
+const SIGMA_MIN = 0.03;
 
 interface OnPolicyMind extends Mind {
   actor: Float64Array;

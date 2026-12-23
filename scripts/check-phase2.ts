@@ -1,11 +1,12 @@
 // Phase 2 acceptance, in a real Chrome against the built page. Training here is real training.
-//   npm run build && node scripts/check-phase2.ts [generations]
-// If runs/rooms/steady-s1 exists, the brain trained in Chrome must equal the one trained in Node, bit for bit.
+//   npm run build && node scripts/check-phase2.ts [way of practising]
+// Trains until the first test after some practice (15 simulated minutes).
+// If the Node trainer has the same AI in runs/rooms, both brains must be equal, bit for bit.
 import { existsSync, readFileSync } from 'node:fs';
 import { type Page, chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-const target = Number(process.argv[2] ?? 10);
+const way = process.argv[2] ?? 'es';
 const server = await preview({ preview: { port: 4182, strictPort: true }, logLevel: 'error' });
 const browser = await chromium.launch({ channel: 'chrome' });
 const problems: string[] = [];
@@ -30,6 +31,7 @@ try {
     return page;
   };
   let page = await open();
+  await page.selectOption('#strategy', way);
   if (await page.locator('#source').isVisible()) await page.selectOption('#source', 'browser');
   await until(page, 'state', '^ready$');
   await until(page, 'figure', '^true$', 60000);
@@ -41,7 +43,7 @@ try {
   await page.click('#go');
   await until(page, 'generation', '^0$');
   check('generation 0 is tested first', true, `${await text(page, 'rate')}, ${((Date.now() - t0) / 1000).toFixed(1)} s after the click`);
-  await until(page, 'trainedTo', '^[2-9]$');
+  await until(page, 'trainedTo', '^[1-9]');
 
   await page.keyboard.press('Space').catch(() => {});
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -67,8 +69,8 @@ try {
   check('a second tab cannot train the same AI', true, await text(second, 'state'));
   await second.close();
 
-  await until(page, 'trainedTo', `^(${target}|${target + 1}|${target + 2})$`);
-  await page.waitForFunction((g) => Number(document.body.dataset['generation']) >= g, target - (target % 10), { timeout: 60000 });
+  await page.waitForFunction(() => Number(document.body.dataset['generation']) > 0, null, { timeout: 400000 });
+  const target = Number((await data(page)).generation);
   await page.waitForTimeout(700);
   await shot(page, 'training');
   console.log('      ', (await page.locator('main').innerText()).replace(/\n+/g, ' | '));
@@ -78,10 +80,10 @@ try {
 
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('ArrowLeft');
-  await until(page, 'generation', `^${target - (target % 10) - 10}$`, 20000);
+  await until(page, 'generation', '^0$', 20000);
   check('left arrow shows the test before, marked as a replay', /Replay/.test(await text(page, 'state')), await text(page, 'state'));
   await page.keyboard.press('ArrowRight');
-  await until(page, 'generation', `^${target - (target % 10)}$`, 20000);
+  await until(page, 'generation', `^${target}$`, 20000);
 
   await page.click('#advanced');
   await page.click('#retest');
@@ -91,8 +93,8 @@ try {
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#exportJson')]);
   const run = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  for (const g of [0, 10]) {
-    const file = `runs/rooms/steady-s1/gen-${g}.json`;
+  for (const g of [0, target]) {
+    const file = `runs/rooms/${way}-s1/gen-${g}.json`;
     const mine = run.checkpoints.find((c: { generation: number }) => c.generation === g);
     if (!mine || !existsSync(file)) continue;
     const node = JSON.parse(readFileSync(file, 'utf8'));
