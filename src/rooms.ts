@@ -1,6 +1,7 @@
 // Six rooms, each with a few AIs that learn in the same way. All movements and numbers come from the trainer.
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
+import { LEVELS } from './sim/judge.ts';
 import { RoomsStage } from './stage/roomsStage.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { STRATEGIES, STRATEGY_IDS } from './train/strategies.ts';
@@ -48,6 +49,7 @@ function decode(v: RecordedView, nq: number): Playing {
 }
 
 async function main(): Promise<void> {
+  el('goal').textContent = String(LEVELS[1].minTiltDeg);
   let status = await getJson<LiveStatus>('status');
   const info = await getJson<ModelInfo>('model');
   const perRoom = Math.max(...status.ais.map((a) => a.number));
@@ -120,7 +122,7 @@ async function main(): Promise<void> {
       ? `Learned it after ${a.simHours.toFixed(1)} h`
       : a.finished
         ? `Not learned in ${a.simHours.toFixed(0)} h`
-        : `Now at gen ${a.generation}, ${a.simHours.toFixed(1)} h`;
+        : `Gen ${a.generation} now, next test at ${(Math.floor(a.generation / 10) + 1) * 10}`;
 
   async function poll(): Promise<void> {
     try {

@@ -3,7 +3,7 @@ import { TIMESTEP } from '../src/sim/chairModel.ts';
 import { Judge, LEVELS, type Level, type Measurement } from '../src/sim/judge.ts';
 
 const good: Measurement = {
-  tiltSin: 0.2,
+  tiltSin: 0.23, // 13.3 degrees
   frontLegHeight: 0.08,
   lowestFoot: 0.1,
   pelvisOnSeat: true,
@@ -23,6 +23,11 @@ describe('level 1', () => {
   it('passes after 10 unbroken seconds, and not a step sooner', () => {
     expect(play(LEVELS[1], 10).success).toBe(true);
     expect(play(LEVELS[1], 10 - TIMESTEP).success).toBe(false);
+  });
+  it('counts only while the chair is tipped at least 12 degrees', () => {
+    const sin = (deg: number): number => Math.sin((deg * Math.PI) / 180);
+    expect(play(LEVELS[1], 10, () => ({ tiltSin: sin(12.01) })).success).toBe(true);
+    expect(play(LEVELS[1], 14, () => ({ tiltSin: sin(11.9) })).seconds).toBe(0);
   });
   it('does not mind feet on the floor', () => {
     expect(play(LEVELS[1], 10, () => ({ lowestFoot: 0 })).success).toBe(true);

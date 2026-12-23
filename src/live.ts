@@ -1,6 +1,7 @@
 // Live view of training that is running on this computer.
 // Numbers come from the trainer's own log. The figure is the newest tested brain, simulated here and now.
 import type { AttemptResult } from './sim/chairAttempt.ts';
+import { LEVELS } from './sim/judge.ts';
 import { Figure } from './stage/figure.ts';
 import { SimpleStage } from './stage/simpleStage.ts';
 import { worldHash } from './train/config.ts';
@@ -92,7 +93,7 @@ function milestone(r: LiveAi): string {
     const mark = [10, 3, 1].find((s) => t.best >= s && bestSeconds < s);
     const count = [20, 16, 10, 1].find((n) => t.passed >= n && bestPassed < n);
     if (count) text = `Generation ${t.generation}: succeeded in ${t.passed} of ${t.of} tests`;
-    else if (mark) text = `Generation ${t.generation}: first time holding the front legs up for ${mark} second${mark > 1 ? 's' : ''}`;
+    else if (mark) text = `Generation ${t.generation}: first time holding the chair tipped for ${mark} second${mark > 1 ? 's' : ''}`;
     if (t.passed > bestPassed || t.best > bestSeconds) lastProgress = t.generation;
     bestPassed = Math.max(bestPassed, t.passed);
     bestSeconds = Math.max(bestSeconds, t.best);
@@ -101,7 +102,7 @@ function milestone(r: LiveAi): string {
   if (exam) return `Generation ${exam.generation}: ${exam.passed} of ${exam.of} on starts it had never seen. ${exam.passed >= 80 ? 'It has learned level 1.' : 'Not enough yet: it needs 80.'}`;
   const stuck = (r.tests.at(-1)?.generation ?? 0) - lastProgress;
   if (stuck >= 50) return `No progress for ${stuck} generations.`;
-  return text || 'It has not managed to lift the front legs yet.';
+  return text || 'It has not managed to hold the chair tipped yet.';
 }
 
 function drawNumbers(): void {
@@ -128,7 +129,7 @@ function drawNumbers(): void {
   el('rate').textContent = `Success ${Math.round((100 * c.passed) / c.of)}%`;
   const newest = run.tests.at(-1)?.generation;
   el('detail').textContent =
-    `Median hold ${c.median.toFixed(1)} s, goal 10 s. ` + (c.generation === newest ? 'This is the newest tested brain.' : `Replay. The newest tested brain is generation ${newest}.`);
+    `Median hold ${c.median.toFixed(1)} s, goal 10 s at ${LEVELS[1].minTiltDeg}° or more. ` + (c.generation === newest ? 'This is the newest tested brain.' : `Replay. The newest tested brain is generation ${newest}.`);
   document.body.dataset['generation'] = String(c.generation);
 }
 

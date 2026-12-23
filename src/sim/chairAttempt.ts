@@ -256,8 +256,9 @@ export class ChairAttempts {
         if (opt.record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
       }
       if (!alive) break;
-      // Score. "lift" grows until the legs are clearly up, "balance" is best with the weight over the back legs.
-      const lifted = Math.max(0, Math.min(1, m.frontLegHeight / (RULES.frontLegClearance * 1.3)));
+      // Score. "lift" grows until the chair is a little past the goal, so that it does not settle right on the line.
+      // "balance" is best with the weight over the back legs.
+      const lifted = Math.max(0, Math.min(1, level.minTiltSin > 0 ? m.tiltSin / (level.minTiltSin * 1.1) : m.frontLegHeight / (RULES.frontLegClearance * 1.3)));
       const off = ((v.com[0] as number) - (v.xpos[3 * c] as number)) / 0.08;
       parts.alive += w.alive * CONTROL_DT;
       parts.lift += w.lift * lifted * CONTROL_DT;

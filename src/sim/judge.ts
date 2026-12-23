@@ -9,10 +9,13 @@ export interface Level {
   /** Longest attempt, seconds: time to lift off plus the hold. */
   readonly timeLimit: number;
   readonly feetMustBeOff: boolean;
+  /** How far the chair must be tipped back, on top of the front legs being up. */
+  readonly minTiltDeg: number;
+  readonly minTiltSin: number;
 }
 export const LEVELS: Record<1 | 2, Level> = {
-  1: { id: 1, holdSeconds: 10, timeLimit: 14, feetMustBeOff: false },
-  2: { id: 2, holdSeconds: 5, timeLimit: 9, feetMustBeOff: true },
+  1: { id: 1, holdSeconds: 10, timeLimit: 14, feetMustBeOff: false, minTiltDeg: 12, minTiltSin: 0.20791169081775934 },
+  2: { id: 2, holdSeconds: 5, timeLimit: 9, feetMustBeOff: true, minTiltDeg: 0, minTiltSin: 0 },
 };
 
 export const RULES = {
@@ -81,6 +84,7 @@ export class Judge {
     // One physics step below the line resets the clock: shaking cannot add up to a hold.
     const up =
       m.frontLegHeight >= RULES.frontLegClearance &&
+      m.tiltSin >= this.level.minTiltSin &&
       (!this.level.feetMustBeOff || m.lowestFoot >= RULES.footClearance);
     this.streak = up ? this.streak + 1 : 0;
     this.bestStreak = Math.max(this.bestStreak, this.streak);

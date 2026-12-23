@@ -32,14 +32,14 @@
     <canvas id="canvas"></canvas>
     <header>
       <div>
-        <h1>Six rooms, one task: tip the chair back and stay up for 10 seconds</h1>
+        <h1>Six rooms, one task: tip the chair back <span id="goal"></span>° or more and hold it for 10 seconds</h1>
         <p>Each room learns in a different way. AI 1 starts with exactly the same brain in every room, and so do AI 2 and AI 3.</p>
       </div>
       <p><span id="state">Loading</span> <span id="progress"></span></p>
     </header>
     <div id="rooms"></div>
     <footer>
-      You see each AI's latest test, exactly as the trainer simulated it. Curves: success rate in 20 tests, by hours of practice.
+      Every AI is tested once every 10 generations; the one with the least practice always goes next. You see each AI's latest test, exactly as the trainer simulated it. Curves: success rate in 20 tests, by hours of practice.
       A few AIs per room show what happened here, not which way of learning is better. Simulation only. Do not try this yourself.
     </footer>
     <script type="module" src="/src/rooms.ts"></script>

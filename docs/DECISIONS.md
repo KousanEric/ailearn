@@ -59,3 +59,8 @@ It draws 64 new random brains every round and keeps the luckiest one. If the oth
 
 **D-019 The rooms page plays movements stored by the trainer.**
 Simulating 18 AIs again in the browser took processor time away from training. The page draws 30 pictures a second at reduced resolution for the same reason. The close-up page still simulates its one AI live.
+
+**D-020 Level 1 now needs a real tip: 12 degrees or more, for 10 unbroken seconds (asked for by the user).**
+The spec's rule, front legs 3 cm up, is only about 4 degrees. The best AI so far (Room 3, AI 2: 17 of 20 at generation 30) typically held the chair near 9 degrees, and Room 4, AI 1 hovered right on the 3 cm line. The balance point is near 16 degrees and the first pilot held 13, so 12 is demanding but known to be possible. The score for tipping now grows until 13 degrees, a little past the goal.
+
+**D-021 All 18 AIs start again from generation 0.** They had about 2 hours of practice each towards the old goal. Mixing two goals in one curve would make the numbers meaningless. The old runs are kept in runs/rooms-3cm-goal and are not shown.
