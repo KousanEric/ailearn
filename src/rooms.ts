@@ -7,6 +7,7 @@ import { RoomsStage } from './stage/roomsStage.ts';
 import { ALGORITHM_IDS } from './train/algorithms/index.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
+import { showStandings } from './ui/standings.ts';
 import { showFindings } from './ui/findings.ts';
 import { EN, ZH, type Words } from './ui/words.ts';
 
@@ -78,21 +79,21 @@ async function main(): Promise<void> {
   const [info, bones] = await Promise.all([getJson<ModelInfo>(`${from}model`), loadBones('crowd')]);
   const amount = (n: number): string => words.amount(n, unitOf(event, 1));
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
-  /** Rooms in which nobody has practised are not shown. */
-  const rooms = ALGORITHM_IDS.filter((id) => status.ais.some((a) => a.strategy === id));
+  /** Pure luck gets no room. It is the control group: a grey line in every curve and the last line of the standings. */
+  const rooms = ALGORITHM_IDS.filter((id) => id !== 'luck' && status.ais.some((a) => a.strategy === id));
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
   const summaries: HTMLElement[] = [];
   const texts: (() => void)[] = []; // everything that changes with the language
   const holds: { name: string; hold: HTMLElement }[] = [];
-  rooms.forEach((id, r) => {
+  rooms.forEach((id) => {
     const room = make('article');
     const h = make('h2');
     const sentence = make('p', '', 'way');
     const differs = make('p', '', 'differs');
     texts.push(() => {
       const way = words.ways[id];
-      h.replaceChildren(`${r + 1}. ${way.name} `, make('small', `${way.short}, ${way.full}`));
+      h.replaceChildren(`${way.name} `, make('small', `${way.short}, ${way.full}`));
       sentence.textContent = way.sentence;
       differs.textContent = way.differs;
     });
@@ -117,6 +118,9 @@ async function main(): Promise<void> {
     curves.push(new MiniCurves(mini, EVENTS[event].goal[1]));
   });
 
+  const standings = make('article', '', 'standings');
+  el('rooms').append(standings);
+
   const perRoom = numbers.length;
   const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, event, info, bones, viewBoxes, perRoom);
   const seats: Seat[] = holds.map((t, i) => ({
@@ -139,9 +143,11 @@ async function main(): Promise<void> {
     const attempts = status.ais.reduce((n, a) => n + a.attempts, 0);
     el('progress').textContent = w.attempts(attempts);
     document.body.dataset['attempts'] = String(attempts);
+    const luck = status.ais.filter((a) => a.strategy === 'luck');
+    showStandings(standings, luck.length ? [...rooms, 'luck'] : rooms, status.ais, words);
     rooms.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
-      curves[r]?.update(ais, w.axis, amount);
+      curves[r]?.update(ais, luck, words.ways.luck.name, w.axis, amount);
       const summary = summaries[r] as HTMLElement;
       if (!ais.length) return void (summary.textContent = w.nobody);
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));

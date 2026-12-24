@@ -22,6 +22,9 @@ export class MiniCurves {
   private readonly svg = document.createElementNS(NS, 'svg');
   private readonly box: HTMLElement;
   private ais: LiveAi[] = [];
+  /** The control group: what pure luck reaches in the same time. */
+  private luck: LiveAi[] = [];
+  private luckName = '';
   /** What has to be reached. */
   private readonly goal: number;
 
@@ -39,8 +42,8 @@ export class MiniCurves {
   private amount: (n: number) => string = String;
 
   /** `amount` writes a result with its unit. */
-  update(ais: LiveAi[], axis: (hours: string) => string, amount: (n: number) => string): void {
-    this.ais = ais;
+  update(ais: LiveAi[], luck: LiveAi[], luckName: string, axis: (hours: string) => string, amount: (n: number) => string): void {
+    Object.assign(this, { ais, luck, luckName });
     this.axis = axis;
     this.amount = amount;
     this.draw();
@@ -69,6 +72,11 @@ export class MiniCurves {
     add('text', { ...label, x: left, y: h - 2 }, '0 h');
     add('text', { ...label, x: right, y: h - 2, 'text-anchor': 'end' }, this.axis(String(+hours.toFixed(1))));
     const line = (points: string, width: number, color: string): void => add('polyline', { points, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round' });
+    const control = roomAverage(this.luck);
+    if (control.length) {
+      add('polyline', { points: control.map((p) => `${x(p.hours).toFixed(1)},${y(p.seconds).toFixed(1)}`).join(' '), fill: 'none', stroke: '#5C6662', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+      add('text', { ...label, x: left + 6, y: y(control[0]!.seconds) - 5 }, this.luckName);
+    }
     for (const ai of this.ais) line(ai.tests.map((t) => `${x(t.simHours).toFixed(1)},${y(t.median).toFixed(1)}`).join(' '), 1, '#9DB2C6');
     const average = roomAverage(this.ais);
     line(average.map((p) => `${x(p.hours).toFixed(1)},${y(p.seconds).toFixed(1)}`).join(' '), 2.5, '#1F4E79');

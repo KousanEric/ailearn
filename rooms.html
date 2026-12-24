@@ -31,6 +31,20 @@
       article > p { font-size: 13px; }
       .mini { height: 74px; position: relative; }
       .side { text-align: right; }
+      .standings { justify-content: flex-start; gap: 8px; min-height: 0; }
+      .standings table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+      .standings th { text-align: left; font-weight: 400; font-size: 12px; color: #5c6662; }
+      .standings th, .standings td { padding: 9px 8px 9px 0; border-bottom: 1px solid #cfd2c8; }
+      .standings td:last-child, .standings th:last-child { text-align: right; padding-right: 0; }
+      .standings b { font-weight: 600; }
+      .standings .control td { color: #5c6662; border-bottom: 0; }
+      .standings .control b { font-weight: 400; }
+      .standings i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; margin-right: 4px; vertical-align: -1px; }
+      i.yes { background: #1f4e79; }
+      i.open { border: 2px solid #1f4e79; }
+      i.no { border: 2px solid #b9beb4; }
+      .dots span { margin-left: 5px; }
+      .legend { font-size: 12px; display: flex; gap: 16px; }
       .side p + p { margin-top: 4px; }
       a { color: #1f4e79; }
       #language { font: inherit; color: #1e2422; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
@@ -44,11 +58,12 @@
       #findings h2 { font-size: 22px; }
       #findings .lead { font-size: 15px; max-width: 86ch; margin-top: 6px; }
       #findings .rule { font-size: 12px; margin-top: 18px; }
-      .findings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; margin-top: 20px; }
+      .findings { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 24px; margin-top: 20px; }
       .findings article { min-height: 0; gap: 9px; border-top: 2px solid #1e2422; padding-top: 10px; }
-      .findings h3 { font-size: 17px; line-height: 1.25; margin: 0; font-weight: 600; min-height: 2.5em; }
+      .findings h3 { font-size: 17px; line-height: 1.25; margin: 0; font-weight: 600; min-height: 3.75em; }
       .findings p { font-size: 14px; color: #1e2422; }
       .findings b { font-weight: 600; }
+      @media (max-width: 1250px) { .findings { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       @media (max-width: 1000px) { .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       @media (max-width: 640px) { body { padding: 12px; } #rooms, .findings { grid-template-columns: minmax(0, 1fr); } .side { text-align: left; } .findings h3 { min-height: 0; } }
     </style>
