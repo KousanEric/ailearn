@@ -78,10 +78,11 @@ export class MainStage {
       m.material.dispose();
     }
     this.signs.clear();
+    // Stretched away from the viewer, like writing on a road: seen from a low camera it looks right.
     lines.forEach(([a, b], i) => {
-      const m = new Mesh(new PlaneGeometry(1.3, 0.4), new MeshStandardMaterial({ map: floorText(a, b), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }));
+      const m = new Mesh(new PlaneGeometry(1.3, 1), new MeshStandardMaterial({ map: floorText(a, b), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }));
       m.rotateX(-Math.PI / 2);
-      m.position.copy(this.placeInRow(i, lines.length)).add(simToWorld(0.3, -0.72, 0.003));
+      m.position.copy(this.placeInRow(i, lines.length)).add(simToWorld(0.3, -0.95, 0.003));
       m.receiveShadow = true;
       this.signs.add(m);
     });
@@ -111,9 +112,9 @@ export class MainStage {
     const wide = innerWidth > innerHeight;
     const aspect = innerWidth / height;
     if (this.count > 1) {
-      const width = this.count * GAP + 0.5;
+      const width = this.count * GAP + 1;
       const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), 5.5);
-      return { at: simToWorld(0, 0, 0.7), far, around: -78, above: 5, aside: 0, down: wide ? 0.2 : 0.16 };
+      return { at: simToWorld(0, 0, 0.7), far, around: -78, above: 11, aside: 0, down: wide ? 0.14 : 0.16 };
     }
     return wide
       ? { at: simToWorld(0.12, 0, 0.8), far: 4.36, around: -54.5, above: 2.4, aside: 0.18 - (this.side * 0.4) / innerWidth, down: 0 }
