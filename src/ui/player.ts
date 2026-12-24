@@ -174,8 +174,10 @@ export class Player {
 
   sentence(w: Words): string {
     if (!this.showing) return '';
-    const { duration, success, seconds, failed } = this.showing.result;
-    if (this.time < duration) return w.attemptNow(this.time);
+    const { duration, success, seconds, failed, pushes } = this.showing.result;
+    // The word stays for a second; the push itself lasts a tenth of one.
+    const push = pushes.find((p) => this.time >= p.at && this.time < p.at + 1);
+    if (this.time < duration) return `${w.attemptNow(this.time)}${push ? `. ${w.pushed(push.force > 0)}` : ''}`;
     return success ? w.attemptWon(seconds) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, seconds);
   }
 }

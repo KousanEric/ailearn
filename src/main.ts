@@ -1,5 +1,5 @@
 // The main page: watch an AI learn, in this browser or in a run trained before.
-import { LEVELS } from './sim/judge.ts';
+import type { LevelId } from './sim/judge.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
@@ -14,6 +14,7 @@ const el = <T extends HTMLElement>(id: string): T => document.getElementById(id)
 const goButton = el<HTMLButtonElement>('go');
 const sourcePick = el<HTMLSelectElement>('source');
 const strategyPick = el<HTMLSelectElement>('strategy');
+const levelPick = el<HTMLSelectElement>('level');
 
 // One generation is split into 16 jobs, so more threads than that would have nothing to do.
 const MOST_WORKERS = Math.min(16, Math.max(2, navigator.hardwareConcurrency || 2));
@@ -22,6 +23,8 @@ interface Choice extends Settings {
   kind: Source['kind'];
   strategy: AlgorithmId;
   seed: number;
+  /** Only pre-trained AIs went beyond level 1. */
+  level: LevelId;
   lang: 'en' | 'zh';
 }
 /** What this visitor chose last time. The training itself is kept in src/train/store.ts. */
@@ -57,7 +60,7 @@ const memory = {
   },
 };
 
-const choice: Choice = { kind: 'browser', strategy: 'ppo', seed: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
+const choice: Choice = { kind: 'browser', strategy: 'ppo', seed: 1, level: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
 choice.workers = Math.min(MOST_WORKERS, choice.workers);
 let words: Words = choice.lang === 'zh' ? ZH : EN;
 let recorded: ExportedRunInfo[] = [];
@@ -85,7 +88,7 @@ player.onError = (message) => {
 
 /** With the room number, because the notes compare rooms by number. */
 const wayName = (id: AlgorithmId): string => `${ALGORITHM_IDS.indexOf(id) + 1}. ${words.ways[id].name} (${words.ways[id].short})`;
-const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.config.runSeed}`;
+const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.config.runSeed}-${s.config.level}`;
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
 
@@ -124,9 +127,11 @@ async function openSource(change: Partial<Choice> = {}, carryOn = false): Promis
   try {
     let next: Source;
     if (choice.kind === 'recorded') {
-      const run = recorded.find((r) => r.strategy === choice.strategy && r.seed === choice.seed) ?? recorded.find((r) => r.strategy === choice.strategy) ?? recorded[0];
+      // As close to the wish as possible: the same way of practising first, then the level, then the same AI.
+      const fit = (r: ExportedRunInfo): number => (r.strategy === choice.strategy ? 4 : 0) + (r.level === choice.level ? 2 : 0) + (r.seed === choice.seed ? 1 : 0);
+      const run = recorded.reduce<ExportedRunInfo | undefined>((a, b) => (!a || fit(b) > fit(a) ? b : a), undefined);
       if (!run) throw new Error('No pre-trained runs were published with this page.');
-      Object.assign(choice, { strategy: run.strategy, seed: run.seed });
+      Object.assign(choice, { strategy: run.strategy, seed: run.seed, level: run.level });
       next = await RecordedSource.load(run.name);
     } else next = new BrowserSource(choice.strategy, choice.seed);
     if (mine !== opening) return next.close();
@@ -168,8 +173,9 @@ function toggle(): void {
 function buildControls(): void {
   document.documentElement.lang = words.code;
   document.title = words.title;
+  const level = source?.config.level ?? 1;
   curve.words = words.curve;
-  el('event').textContent = `${words.title} · ${words.event}`;
+  el('event').textContent = `${words.title} · ${words.event(level)}`;
   el('safety').textContent = words.safety;
   el('advanced').textContent = words.advanced;
   el('language').textContent = words.other;
@@ -184,6 +190,10 @@ function buildControls(): void {
   const offered = choice.kind === 'recorded' ? ALGORITHM_IDS.filter((s) => recorded.some((r) => r.strategy === s)) : ALGORITHM_IDS;
   strategyPick.replaceChildren(...offered.map((s) => new Option(wayName(s), s)));
   strategyPick.value = choice.strategy;
+  const levels = [...new Set(recorded.filter((r) => r.strategy === choice.strategy).map((r) => r.level))].sort();
+  levelPick.replaceChildren(...levels.map((l) => new Option(words.levels[l].name, String(l))));
+  levelPick.value = String(level);
+  levelPick.hidden = choice.kind !== 'recorded' || levels.length < 2;
   strategyPick.title = `${words.ways[choice.strategy].sentence} ${words.ways[choice.strategy].differs}`;
   panel.build(words, choice, choice.seed, MOST_WORKERS, choice.kind === 'browser', {
     change(s) {
@@ -224,6 +234,7 @@ const percent = (c: { passed: number; of: number }): number => Math.round((100 *
 function update(): void {
   const h = source?.history;
   const state = source?.state ?? 'loading';
+  const level = source?.config.level ?? 1;
   const mine = source && player.showing?.run === runName(source) ? player.showing : null;
   const last = newest();
   const untouched = source?.kind === 'browser' && state === 'ready' && player.ready && h?.generation === 0 && last === undefined;
@@ -232,7 +243,7 @@ function update(): void {
   const c: ExportedCheckpoint | undefined = mine?.checkpoint;
   el('generation').textContent = c ? words.generation(c.generation) : untouched ? words.notStarted : state === 'training' ? words.testingFirst : problem || state === 'busy' || state === 'failed' ? '' : words.loading;
   el('rate').textContent = c ? words.success(percent(c)) : '';
-  el('result').textContent = c ? words.result(c.median, LEVELS[1].minTiltDeg) : '';
+  el('result').textContent = c ? words.result(c.median, words.levels[level].goal) : '';
   const isReplay = c !== undefined && last !== undefined && c.generation !== last;
   el('where').textContent =
     problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');
@@ -250,7 +261,7 @@ function update(): void {
   const stuck = h ? stuckFor(h) : 0;
   const story = marks.at(-1);
   el('milestone').textContent =
-    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${story ? words.milestone(story) : words.noMilestone}` : story ? words.milestone(story) : words.noMilestone;
+    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${story ? words.milestone(story, level) : words.noMilestone}` : story ? words.milestone(story, level) : words.noMilestone;
   curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation) });
 
   for (const [id, on] of [['view-one', !row], ['view-row', row]] as const) el(id).setAttribute('aria-pressed', String(on));
@@ -281,6 +292,7 @@ el('newest').onclick = () => pick(null);
 el('view-one').onclick = () => setRow(false);
 el('view-row').onclick = () => setRow(true);
 sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
+levelPick.onchange = () => void openSource({ level: Number(levelPick.value) as LevelId });
 strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as AlgorithmId });
 el('language').onclick = () => {
   choice.lang = choice.lang === 'en' ? 'zh' : 'en';
@@ -323,8 +335,8 @@ requestAnimationFrame(draw);
 recorded = await RecordedSource.list();
 // Came here from a room: ?watch=ppo-s3
 const wanted = recorded.find((r) => r.name === new URLSearchParams(location.search).get('watch'));
-if (wanted) Object.assign(choice, { kind: 'recorded', strategy: wanted.strategy, seed: wanted.seed });
+if (wanted) Object.assign(choice, { kind: 'recorded', strategy: wanted.strategy, seed: wanted.seed, level: wanted.level });
 // First visit: show something that has already learned, if there is any. Its label says pre-trained.
-else if (!memory.read().kind && recorded[0]) Object.assign(choice, { kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed });
+else if (!memory.read().kind && recorded[0]) Object.assign(choice, { kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed, level: recorded[0].level });
 if (choice.kind === 'recorded' && !recorded.length) choice.kind = 'browser';
 await openSource({}, choice.kind === 'browser' && memory.training);

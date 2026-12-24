@@ -30,6 +30,7 @@ export interface ExportedRunInfo {
   name: string;
   strategy: AlgorithmId;
   seed: number;
+  level: LevelId;
 }
 
 export function decodeFloats(text: string): Float32Array {

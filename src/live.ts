@@ -60,7 +60,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
 function milestone(r: LiveAi): string {
   const m = milestones(r).at(-1);
   const stuck = stuckFor(r);
-  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m) : EN.noMilestone}`;
+  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m, 1) : EN.noMilestone}`;
 }
 
 function drawNumbers(): void {

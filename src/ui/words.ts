@@ -1,4 +1,5 @@
 // How the pages say things, in English and Chinese. One place, so every page uses the same plain words.
+import type { LevelId } from '../sim/judge.ts';
 import type { Milestone } from '../train/history.ts';
 import type { AlgorithmId } from '../train/algorithms/index.ts';
 
@@ -33,7 +34,12 @@ const whole = (n: number): string => n.toLocaleString('en');
 export const EN = {
   code: 'en',
   title: 'AI Sports Day',
-  event: 'Tipping a chair, level 1',
+  event: (level: LevelId) => `Tipping a chair, level ${level}`,
+  levels: {
+    1: { name: 'Level 1: feet on the floor', goal: '10 s at 12° or more' },
+    2: { name: 'Level 2: feet in the air', goal: '5 s with both feet off the floor' },
+    3: { name: 'Level 3: two gentle pushes', goal: '10 s with both feet off the floor, while somebody pushes twice' },
+  } as Record<LevelId, { name: string; goal: string }>,
   other: '中文',
   loading: 'Loading',
   notStarted: 'Not started',
@@ -41,10 +47,11 @@ export const EN = {
   testingFirst: 'First test',
   generation: (g: number) => `Generation ${g}`,
   success: (p: number) => `Success ${p}%`,
-  result: (median: number, deg: number) => `Holds the chair for ${median.toFixed(1)} s, goal 10 s at ${deg}° or more`,
+  result: (median: number, goal: string) => `Holds the chair for ${median.toFixed(1)} s, goal ${goal}`,
   replaying: (trained: number, shown: number) => `Training has reached generation ${trained}. Showing generation ${shown}.`,
   recordedReplay: (last: number, shown: number) => `This run ends at generation ${last}. Showing generation ${shown}.`,
   attemptNow: (s: number) => `This attempt: ${s.toFixed(1)} s`,
+  pushed: (forwards: boolean): string => (forwards ? 'Pushed forwards!' : 'Pushed backwards!'),
   attemptWon: (s: number) => `This attempt: held for ${s.toFixed(1)} s. Goal reached.`,
   attemptLost: (why: string | null, s: number) => `This attempt: ${why ?? 'time is up'}. Longest hold ${s.toFixed(1)} s.`,
   why: {
@@ -138,11 +145,11 @@ export const EN = {
       differs: 'It has coaches like room 4. But rooms 3 and 4 learn from their tries once and then forget them. This room goes back to the same fall dozens of times.',
     },
   } as Record<AlgorithmId, Way>,
-  milestone: (m: Milestone): string => {
+  milestone: (m: Milestone, level: LevelId): string => {
     const at = `Generation ${m.generation}: `;
     if (m.kind === 'held') return `${at}first time holding the chair tipped for ${m.seconds} second${m.seconds > 1 ? 's' : ''}`;
     if (m.kind === 'passed') return `${at}succeeded in ${m.passed} of ${m.of} tests`;
-    return `${at}${m.passed} of ${m.of} on starts it had never seen. ${m.learned ? 'It has learned level 1.' : 'Not enough yet: it needs 80.'}`;
+    return `${at}${m.passed} of ${m.of} on starts it had never seen. ${m.learned ? `It has learned level ${level}.` : 'Not enough yet: it needs 80.'}`;
   },
   noMilestone: 'It has not held the chair tipped for a full second yet.',
   stuck: (n: number) => `No progress for ${n} generations.`,
@@ -221,7 +228,12 @@ export type Words = typeof EN;
 export const ZH: Words = {
   code: 'zh',
   title: 'AI 校园运动会',
-  event: '翘椅子，第 1 关',
+  event: (level) => `翘椅子，第 ${level} 关`,
+  levels: {
+    1: { name: '第 1 关：脚踩地', goal: '10 秒（倾斜 12° 以上）' },
+    2: { name: '第 2 关：脚离地', goal: '5 秒（双脚离地）' },
+    3: { name: '第 3 关：轻推两下', goal: '10 秒（双脚离地，中途被推两下）' },
+  },
   other: 'English',
   loading: '加载中',
   notStarted: '还没开始',
@@ -229,10 +241,11 @@ export const ZH: Words = {
   testingFirst: '第一次测试',
   generation: (g) => `第 ${g} 代`,
   success: (p) => `完成度 ${p}%`,
-  result: (median, deg) => `本代 ${median.toFixed(1)} 秒，目标 10 秒（倾斜 ${deg}° 以上）`,
+  result: (median, goal) => `本代 ${median.toFixed(1)} 秒，目标 ${goal}`,
   replaying: (trained, shown) => `训练到第 ${trained} 代，正在播放第 ${shown} 代。`,
   recordedReplay: (last, shown) => `这份记录到第 ${last} 代为止，正在播放第 ${shown} 代。`,
   attemptNow: (s) => `这次尝试：${s.toFixed(1)} 秒`,
+  pushed: (forwards) => (forwards ? '向前推了一下！' : '向后推了一下！'),
   attemptWon: (s) => `这次尝试：撑住 ${s.toFixed(1)} 秒，达到目标。`,
   attemptLost: (why, s) => `这次尝试：${why ?? '时间到'}。最长撑住 ${s.toFixed(1)} 秒。`,
   why: {
@@ -287,11 +300,11 @@ export const ZH: Words = {
     ppo: { name: '有教练', short: 'PPO', full: '近端策略优化', sentence: '每轮练完，教练逐个动作点评：这一下让情况变好还是变坏？', differs: '和 3 号房是双胞胎：试法一样，步子一样小，只有打分的人不同。这里逐个动作算：哪怕整次很糟，开头完美的三秒也能受表扬。' },
     sac: { name: '记笔记', short: 'SAC', full: '柔性演员-评论家', sentence: '把每一刻都记下来，反复翻看旧笔记，还有两位教练。尝试不同做法有额外加分。', differs: '和 4 号房一样有教练。但 3 号和 4 号房学完一轮就忘掉，这间会把同一次摔倒翻出来看几十遍。' },
   },
-  milestone: (m) => {
+  milestone: (m, level) => {
     const at = `第 ${m.generation} 代：`;
     if (m.kind === 'held') return `${at}第一次翘着撑过 ${m.seconds} 秒`;
     if (m.kind === 'passed') return `${at}${m.of} 次里成功了 ${m.passed} 次`;
-    return `${at}${m.of} 个没见过的开局里成功 ${m.passed} 次。${m.learned ? '第 1 关学会了。' : '还不够，需要 80 次。'}`;
+    return `${at}${m.of} 个没见过的开局里成功 ${m.passed} 次。${m.learned ? `第 ${level} 关学会了。` : '还不够，需要 80 次。'}`;
   },
   noMilestone: '还没有翘着撑满过 1 秒。',
   stuck: (n) => `已经 ${n} 代没有进步了。`,

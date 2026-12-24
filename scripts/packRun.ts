@@ -2,6 +2,7 @@
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { addRow, emptyHistory } from '../src/train/history.ts';
+import type { LevelId } from '../src/sim/judge.ts';
 import type { AlgorithmId } from '../src/train/algorithms/index.ts';
 import { simHours } from '../src/train/learner.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from '../src/train/exported.ts';
@@ -53,12 +54,12 @@ export function packRun(name: string): ExportedRun {
   };
 }
 
-/** Progress of every AI in every room. */
-export function liveStatus(): LiveStatus {
+/** Progress of every AI in every room at level 1, which is what the rooms are about. Other levels only when asked for. */
+export function liveStatus(level: LevelId = 1): LiveStatus {
   let newest = 0;
   const ais: LiveAi[] = [];
   for (const name of existsSync(ROOT) ? readdirSync(ROOT).sort() : []) {
-    const [, strategy, number] = name.match(/^(\w+)-s(\d+)$/) ?? [];
+    const [, strategy, number] = name.match(level === 1 ? /^(\w+)-s(\d+)$/ : new RegExp(`^(\\w+)-s(\\d+)-level${level}$`)) ?? [];
     if (!strategy || !existsSync(`${ROOT}/${name}/log.jsonl`)) continue;
     newest = Math.max(newest, statSync(`${ROOT}/${name}/log.jsonl`).mtimeMs);
     const history = emptyHistory();
