@@ -50,8 +50,9 @@ export class Rng {
   }
 }
 
-/** sin and cos by Taylor series. Accurate to double precision for |x| < 1. */
+/** sin and cos by Taylor series. Accurate to double precision for |x| <= 1, and useless far beyond: use `onCircle` there. */
 export function sinCos(x: number): [sin: number, cos: number] {
+  if (!(Math.abs(x) <= 1)) throw new Error(`sinCos only works up to 1, not ${x}`);
   const x2 = x * x;
   let sin = 0;
   let cos = 0;
@@ -60,6 +61,14 @@ export function sinCos(x: number): [sin: number, cos: number] {
     cos = 1 - (x2 / ((2 * k + 1) * (2 * k + 2))) * cos;
   }
   return [x * sin, cos];
+}
+
+/** sin and cos after so many full turns, for any number of turns. */
+export function onCircle(turns: number): [sin: number, cos: number] {
+  const quarters = Math.round(4 * turns);
+  const [s, c] = sinCos((turns - quarters / 4) * 2 * Math.PI); // at most an eighth of a turn
+  const q = ((quarters % 4) + 4) % 4;
+  return q === 0 ? [s, c] : q === 1 ? [c, -s] : q === 2 ? [-s, -c] : [-c, s];
 }
 
 /** tanh from its continued fraction, clipped where it reaches 1. Error below 1e-4. */

@@ -31,7 +31,7 @@ const RATE = 3e-4;
 const LIMIT = 0.2;
 /** Stop going over the round when the behaviour has already changed this much. */
 const FAR_ENOUGH = 0.03;
-const FIRST_SIGMA = 0.15;
+const firstSigma = ({ vary = 0.15 }: BrainShape): number => vary;
 const SIGMA_MIN = 0.03;
 const COACH_RATE = 1e-3;
 /** How far a coach looks ahead before trusting the prediction. */
@@ -109,7 +109,7 @@ function make(id: Judge): Algorithm {
         starts: STARTS.first,
         actor: Float64Array.from(mind.params),
         actorAdam: adamState(mind.params.length),
-        logSigma: new Float64Array(moves).fill(ln(FIRST_SIGMA)),
+        logSigma: new Float64Array(moves).fill(ln(firstSigma(mind.shape))),
         sigmaAdam: adamState(moves),
         coach,
         coachAdam: adamState(coach.length),
@@ -124,7 +124,7 @@ function make(id: Judge): Algorithm {
     // By now the variations are tiny. Something new has to be found, so they start wide again.
     graduate(m) {
       const mind = m as TwinMind;
-      mind.logSigma = new Float64Array(mind.shape.moves).fill(ln(FIRST_SIGMA));
+      mind.logSigma = new Float64Array(mind.shape.moves).fill(ln(firstSigma(mind.shape)));
       mind.sigmaAdam = adamState(mind.shape.moves);
       mind.starts = STARTS.first;
     },

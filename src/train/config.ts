@@ -28,7 +28,9 @@ const BACKS: RewardWeights = { alive: 0.2, light: 1, rise: 2, backs: 0.5, uprigh
 const backs = (level: LevelId): Task => ({ event: 'backs', level, weights: BACKS, free: false });
 // Most points for the right speed and for stepping in time. A step has to be a real step, so lifting the feet counts too.
 const RACE: RewardWeights = { alive: 0.5, upright: 0.5, rhythm: 1, step: 1, speed: 2, straight: 0.5, together: 1, slip: 2, jerk: 0.2, effort: 0.2 };
-const race = (level: LevelId): Task => ({ event: 'race', level, weights: RACE, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
+// On the spot, the right speed is no speed: standing still must not be worth more than stepping (the lesson of D-049).
+const STEPS: RewardWeights = { ...RACE, speed: 0.5, rhythm: 2, step: 2 };
+const race = (level: LevelId): Task => ({ event: 'race', level, weights: level === 2 ? STEPS : RACE, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
 export const TASKS: Record<EventId, PerLevel<Task>> = {
   chair: {
     1: { event: 'chair', level: 1, weights: { ...CHAIR, feetOff: 0 }, free: false },

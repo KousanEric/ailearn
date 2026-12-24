@@ -13,6 +13,8 @@ export interface BrainShape {
   readonly moves: number;
   /** Size of the first, untrained movements. 1 if left out. */
   readonly first?: number;
+  /** How much PPO and GRPO vary every movement at the beginning, as a share of the full movement. 0.15 if left out. */
+  readonly vary?: number;
 }
 /**
  * The brain for sitting events. Its answers: 6 movements that left and right do together, then 5 differences

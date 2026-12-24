@@ -3,7 +3,7 @@
 import type { MainModule } from '@mujoco/mujoco';
 import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type RewardParts, noteSeen } from './attempt.ts';
 import { LEN, STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
-import { Rng, mixSeed, sinCos } from './det.ts';
+import { Rng, mixSeed, onCircle } from './det.ts';
 import { levelAt } from './judge.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import type { BrainShape } from './policy.ts';
@@ -22,8 +22,9 @@ const PARTNER_SIDE = [-1, 1] as const;
 /**
  * Walking needs more than sitting: 78 numbers in, 16 movements out, and a bigger brain in between. Untrained
  * brains begin with small movements: with big ones, the band tears within half a second and nobody learns anything.
+ * Full movements are smaller here than on the chair (REACH in raceSim.ts), so varying them by the same angle is a larger share.
  */
-export const RACE_BRAIN: BrainShape = { obs: 78, hidden: 64, act: RACE_MOVES, moves: RACE_MOVES, first: 0.1 };
+export const RACE_BRAIN: BrainShape = { obs: 78, hidden: 64, act: RACE_MOVES, moves: RACE_MOVES, first: 0.1, vary: 0.3 };
 
 const S = {
   foot: ['a_foot_l', 'a_foot_r', 'b_foot_r', 'b_foot_l'].map(raceSensor),
@@ -195,8 +196,8 @@ export class RaceAttempts implements EventSim {
     this.wasDown.fill(false);
     this.measure(m);
     // "One" is for the free legs or for the tied legs: whoever counts decides, and both hear it.
-    const first = new Rng(mixSeed(seed, 17)).uniform() < 0.5 ? 0 : Math.PI;
-    const beatAt = (t: number): readonly [number, number] => (level.beat === 0 ? [0, 0] : sinCos((2 * Math.PI * t) / level.beat + first));
+    const first = new Rng(mixSeed(seed, 17)).uniform() < 0.5 ? 0 : 0.5;
+    const beatAt = (t: number): readonly [number, number] => (level.beat === 0 ? [0, 0] : onCircle(t / level.beat + first));
     const work = [0, 0];
     let [steps, maxOverlap, maxPull, scored, finish, startX] = [0, 0, 0, 0, 0, 0];
     startX = (m.x[0] + m.x[1]) / 2;

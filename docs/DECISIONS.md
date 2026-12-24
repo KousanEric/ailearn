@@ -210,3 +210,10 @@ Time limits: 5 m in 15 s, 10 m in 25 s, and in the race 10 m in 15 s.
 
 **D-065 In the cloud, one AI now uses all four processors of its computer.**
 Trying things out is spread over helper threads. The results are put back in order before anybody learns from them, so the number of threads never changes the brain (checked with GRPO: same files as before).
+
+**D-066 The race, first pilot: standing was learned, the beat was broken.**
+With PPO a pair learned to stand after 3.6 hours of practice: 100 of 100 new starts, without the sling. Level 2 was worthless: the sine function used here is only made for small angles, and the "one, two" fed it ever larger ones, so scores had 18 digits. Now angles are reduced to an eighth of a turn first, the function refuses anything too big, and tests check the beat over a whole attempt and compare standing still with stepping. Level 1 has no beat, so its result stands.
+Two settings changed at the same time. PPO and GRPO begin with variations of 30% instead of 15% in this event, because full movements are smaller here. On the spot, "the right speed" is worth less and stepping more: standing still already has the right speed.
+
+**D-067 Pictures are taken on GitHub's computers too.**
+Drawing without a graphics chip takes minutes on this laptop when it is busy. `pictures.yml` builds the page from the public results and photographs it, whenever the branch `pictures-wanted` is pushed.

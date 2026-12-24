@@ -3,6 +3,7 @@ import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, test } from 'vitest';
 import type { Actor } from '../src/sim/attempt.ts';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
+import { onCircle, sinCos } from '../src/sim/det.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import { RACE_BRAIN, RaceAttempts } from '../src/sim/raceAttempt.ts';
 import { RACE_LEVELS, RaceJudge, type RaceMeasurement } from '../src/sim/raceJudge.ts';
@@ -73,6 +74,15 @@ describe('the rules', () => {
   });
 });
 
+test('sine and cosine are right for any number of turns', () => {
+  for (const t of [0, 0.1, 0.125, 0.3, 0.5, 0.77, 1, 12.6, 25.49, -3.2]) {
+    const [s, c] = onCircle(t);
+    expect(s).toBeCloseTo(Math.sin(2 * Math.PI * t), 10);
+    expect(c).toBeCloseTo(Math.cos(2 * Math.PI * t), 10);
+  }
+  expect(() => sinCos(3)).toThrow();
+});
+
 class Watcher implements Actor {
   readonly seen: number[][] = [];
   act(obs: Float64Array): Float64Array {
@@ -107,6 +117,25 @@ describe('the physics', async () => {
     expect(alone).toMatchObject({ success: false, failed: 'fell-over' });
     expect(alone.duration).toBeGreaterThan(1);
     expect(world.run([stand(), stand()], 1, { ...opt(1), help: 0.6 })).toMatchObject({ success: true, facts: { help: 0.6 } });
+  });
+  test('both hear the same "one, two", for as long as they walk', () => {
+    const [a, b] = [stand(), stand()];
+    const r = world.run([a, b], 1, { ...opt(4), help: 0.6 });
+    expect(r.duration).toBe(25);
+    const beat = a.seen.map((o) => o.slice(74, 76) as [number, number]);
+    expect(b.seen.map((o) => o.slice(74, 76))).toEqual(beat);
+    for (const [s, c] of beat) expect(s * s + c * c).toBeCloseTo(1, 9);
+    expect(beat[1000]![0]).toBeCloseTo(beat[0]![0], 9); // 20 beats of one second later
+    expect(beat[1012]![0]).toBeCloseTo(-beat[987]![0], 9); // half a beat apart
+  });
+  test('standing still earns less than half of what stepping in time would', () => {
+    for (const level of [2, 3, 4, 5] as const) {
+      const w = TASKS.race[level]!.weights;
+      const r = world.run([stand(), stand()], 1, { ...opt(level), help: 0.6 });
+      const best = r.duration * (w['alive']! + w['upright']! + 0.6 * w['rhythm']! + 0.6 * w['step']! + w['speed']!);
+      expect(r.score).toBeGreaterThan(0);
+      expect(r.score).toBeLessThan(best / 2);
+    }
   });
   test('the band holds the two shins together', () => {
     world.run([stand(), stand()], 2, { ...opt(1), help: 0.6 });

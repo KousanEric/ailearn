@@ -1,0 +1,8 @@
+{
+  "why": "Three-legged race, second pilot: the same as the first one with a working beat (D-066). Can PPO get from standing to stepping and walking?",
+  "event": "race",
+  "rooms": ["ppo"],
+  "seeds": [101, 102],
+  "hours": 150,
+  "climb": 5
+}
