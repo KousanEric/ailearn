@@ -1,0 +1,21 @@
+{
+  "event": "race",
+  "runSeed": 101,
+  "level": 4,
+  "world": "d97f44ff",
+  "strategy": "ppo",
+  "weights": {
+    "alive": 0.5,
+    "upright": 0.5,
+    "rhythm": 1,
+    "step": 1,
+    "speed": 2,
+    "straight": 0.5,
+    "together": 1,
+    "slip": 2,
+    "jerk": 0.2,
+    "effort": 0.2
+  },
+  "testEvery": 225000,
+  "budget": 135000000
+}
