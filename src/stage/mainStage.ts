@@ -4,6 +4,7 @@ import type { EventId } from '../sim/events.ts';
 import { type Bones, loadBones } from './bones.ts';
 import { simToWorld } from './coords.ts';
 import { Gym, setLook } from './gym.ts';
+import { chalkRing } from './ring.ts';
 import { floorText } from './textures.ts';
 import { LANE, Track } from './track.ts';
 
@@ -24,6 +25,7 @@ const LAYOUT = {
   backs: { gap: 1.95, inRow: 3, along: 2.2, away: 1.12 },
   // Runners need the floor in front of them: attempts are in lanes, one behind the other as seen from the wall.
   race: { gap: LANE, inRow: 3, along: 2.6, away: LANE },
+  duel: { gap: 1.6, inRow: 3, along: 2.4, away: 1.2 },
 } as const satisfies Record<EventId, object>;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -56,8 +58,11 @@ export class MainStage {
   private lastPicture = 0;
   private readonly signs = new Group();
   private readonly track = new Track();
+  private readonly ring = chalkRing();
   /** Where the runners are on the track: the middle of the group, and how far the first is ahead of the last. */
   private readonly run = { x: 0, spread: 0 };
+  /** The duel: the middle between the two, and how far they are apart. */
+  private readonly pair = { x: 0, y: 0, apart: 1.5 };
   /** 0: they sit on the floor, 1: they stand. */
   private risen = 0;
 
@@ -68,8 +73,8 @@ export class MainStage {
     const canvas = this.renderer.domElement;
     document.body.prepend(canvas);
     this.gym = new Gym(this.renderer, this.scene, 'close');
-    this.track.root.visible = false;
-    this.scene.add(this.signs, this.track.root);
+    this.track.root.visible = this.ring.visible = false;
+    this.scene.add(this.signs, this.track.root, this.ring);
     this.from = this.to = this.best();
     addEventListener('resize', () => this.resize());
     this.resize();
@@ -106,6 +111,16 @@ export class MainStage {
     this.track.root.visible = this.racing;
     Object.assign(this.run, { x: 0, spread: 0 });
     this.move(this.count);
+  }
+  /** The camera slowly goes along with the people in the ring and always shows both: tell it where they are, for every picture. */
+  watch(places: readonly (readonly [number, number])[], seconds: number): void {
+    const { pair } = this;
+    const k = this.wait ? 1 : 1 - Math.exp(-seconds / 0.7);
+    const middle = (axis: 0 | 1): number => places.reduce((sum, p) => sum + p[axis], 0) / places.length;
+    const [a, b = a] = places as [readonly [number, number], (readonly [number, number])?];
+    pair.x = mix(pair.x, middle(0), k);
+    pair.y = mix(pair.y, middle(1), k);
+    pair.apart = mix(pair.apart, Math.hypot(a[0] - b[0], a[1] - b[1]), k);
   }
   /** The camera slowly rises with people who stand up. */
   rise(hips: number, seconds: number): void {
@@ -170,6 +185,7 @@ export class MainStage {
     this.count = n;
     this.sharper(Math.min(devicePixelRatio, 2));
     if (this.racing) this.track.show(n > 5 ? 6 : n, n <= 5); // a class does not start on the line
+    this.ring.visible = this.layout === LAYOUT.duel && n === 1; // one attempt, which can have two people in it
     this.to = this.best();
     this.started = this.calm.matches ? -Infinity : performance.now();
   }
@@ -179,6 +195,7 @@ export class MainStage {
     const n = this.count;
     if (n > 5) this.gym.cover(9 + this.run.spread, 7.6, this.run.x);
     else if (this.racing) this.gym.cover(3 + this.run.spread, n * LANE + 1, this.run.x);
+    else if (this.ring.visible) this.gym.cover(this.pair.apart + 2.6, 3, this.pair.x);
     else this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 3.4, 2.2);
   }
 
@@ -211,6 +228,11 @@ export class MainStage {
       const width = this.count * this.layout.gap + 1;
       const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), this.layout === LAYOUT.chair ? 5.5 : 7.4);
       return { at: simToWorld(0, 0, 0.7), far, around: -78, above: 11, aside: 0, down: wide ? 0.14 : 0.16 };
+    }
+    if (this.layout === LAYOUT.duel) {
+      return wide
+        ? { at: simToWorld(0, 0, 0.8), far: 5.3, around: -80, above: 5, aside: 0.14 - (this.side * 0.4) / innerWidth, down: 0.02 }
+        : { at: simToWorld(0, 0, 1.1), far: 8.2, around: -80, above: 5, aside: 0, down: 0 };
     }
     if (this.layout === LAYOUT.backs) {
       return wide
@@ -258,6 +280,10 @@ export class MainStage {
       if (this.racing) {
         s.at.x += this.run.x;
         s.far += this.run.spread * 1.1;
+      }
+      if (this.ring.visible) {
+        s.at.add(simToWorld(this.pair.x, this.pair.y, 0));
+        s.far += Math.max(0, this.pair.apart - 1.2);
       }
       if (this.layout === LAYOUT.backs && this.count === 1) s.at.y += 0.3 * (this.risen - 0.7);
       const [w, h] = [innerWidth, innerHeight - this.strip()];

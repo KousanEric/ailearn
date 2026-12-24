@@ -224,6 +224,25 @@ export class NumberCloth {
 }
 
 /** A strip of floor, 34 cm deep, that begins half a metre before the start: 0, 1, 2 ... metres. */
+/** A chalk line, once around: grainy, uneven at the edges, and thinner where the hand moved faster. */
+export function chalk(): Texture {
+  const [w, h] = [4096, 32];
+  const [canvas, c] = paper(w, h);
+  const image = c.createImageData(w, h);
+  const rng = new Rng(77);
+  const waves = Array.from({ length: 9 }, (_, i) => ({ n: 3 + i * i * 2, at: rng.uniform() * 6.28, size: 0.5 / (1 + i * 0.6) }));
+  for (let x = 0; x < w; x++) {
+    const soft = waves.reduce((s, q) => s + q.size * Math.sin((2 * Math.PI * q.n * x) / w + q.at), 0);
+    for (let y = 0; y < h; y++) {
+      const edge = Math.min(1, (Math.min(y, h - 1 - y) + 1 + 1.6 * soft) / 5); // the line is not equally wide everywhere
+      const grain = rng.uniform();
+      const a = Math.max(0, edge) * (0.88 + 0.14 * soft) * (grain < 0.3 ? 0.35 : 0.75 + 0.35 * grain);
+      image.data.set([246, 245, 238, Math.max(0, Math.min(255, 255 * a))], 4 * (y * w + x));
+    }
+  }
+  c.putImageData(image, 0, 0);
+  return finish(canvas, true, false);
+}
 export function metreMarks(length: number): Texture {
   const metre = 256;
   const [canvas, c] = paper(metre * (length + 1), Math.round(metre * 0.34));

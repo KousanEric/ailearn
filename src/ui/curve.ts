@@ -85,11 +85,12 @@ export class Curve {
     const bottom = h - 22;
     const y = (share: number): number => bottom - (bottom - top) * share;
     this.svg.replaceChildren();
-    const add = (tag: string, attrs: Record<string, string | number>, text?: string): void => {
+    const add = (tag: string, attrs: Record<string, string | number>, text?: string): SVGElement => {
       const n = document.createElementNS(NS, tag);
       for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
       if (text !== undefined) n.textContent = text;
       this.svg.append(n);
+      return n;
     };
     const label = { fill: INK2, 'font-size': 12 };
     for (const s of [0, 0.5, 1]) {
@@ -112,10 +113,13 @@ export class Curve {
       add('circle', { cx: this.x(t.generation), cy: y(t.passed / t.of), r: on ? 6 : 4, fill: on ? INK : BLUE, stroke: PAPER, 'stroke-width': 2 });
     }
     for (const e of exams) {
+      // To the right of its point if there is room, otherwise to the left, and never over the percentages.
       const x = this.x(e.generation);
-      // Near the right end there is only room on the left.
-      const flip = x > this.right - 230;
-      add('text', { fill: INK, 'font-size': 12, x: x + (flip ? -10 : 10), y: y(0.5) - 6, ...(flip && { 'text-anchor': 'end' }) }, this.words.exam(e.passed, e.of));
+      const text = add('text', { fill: INK, 'font-size': 12, y: y(0.5) - 6 }, this.words.exam(e.passed, e.of)) as SVGTextElement;
+      const long = text.getComputedTextLength();
+      const most = this.box.clientWidth - 4 - long;
+      const at = x + 10 <= most ? x + 10 : x - 10 - long >= this.left ? x - 10 - long : Math.max(this.left, most);
+      text.setAttribute('x', String(at));
     }
     this.svg.setAttribute('aria-label', this.words.label(trainedTo, tests.at(-1)?.passed ?? 0, tests.at(-1)?.of ?? 20));
   }

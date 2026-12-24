@@ -31,6 +31,9 @@ const RACE: RewardWeights = { alive: 0.5, upright: 0.5, rhythm: 1, step: 1, spee
 // On the spot, the right speed is no speed: standing still must not be worth more than stepping (the lesson of D-049).
 const STEPS: RewardWeights = { ...RACE, speed: 0.5, rhythm: 2, step: 2 };
 const race = (level: LevelId): Task => ({ event: 'race', level, weights: level === 2 ? STEPS : RACE, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
+// Hopping. First only standing, then most points for being in the air, then for getting closer to the marks.
+const HOP: RewardWeights = { alive: 0.2, upright: 0.5, spot: 0.5, air: 1, near: 5, mark: 3, slip: 2, jerk: 0.2, effort: 0.2 };
+const hop = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'duel', level, weights: { ...HOP, ...change }, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
 export const TASKS: Record<EventId, PerLevel<Task>> = {
   chair: {
     1: { event: 'chair', level: 1, weights: { ...CHAIR, feetOff: 0 }, free: false },
@@ -39,6 +42,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   },
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
+  duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3), 4: hop(4) },
 };
 
 export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.02, weightDecay: 0.005, ranking: 'top-half' };

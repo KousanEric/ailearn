@@ -229,7 +229,7 @@ Every AI of the final gets 36 hours instead of 24. In the qualifier one AI neede
 Pure luck never learns anything, and that is its job: it shows what the others would reach without learning. It still practises in every final, but it no longer takes a room away from the five. It is the dashed grey line in every curve and the last line of the new table "Who is ahead?". That table follows the rule written down before the final: first how many AIs of a room have learned it, then how soon. GRPO stopped after the qualifier.
 
 **D-071 The plan for the events with two opponents.**
-The complete description has arrived (`docs/SPEC-pairs.md`). Three things differ from it, agreed on 2026-12-24. The two "personalities" become the five ways of practising, so SAC can meet PPO, and there are no points for being different. The trainer stays the one we have, without Python. Strength is calculated with the Bradley-Terry model instead of Elo, because its result does not depend on the order of the matches; generation 0 always has 1000 points. A graphics card is not needed: physics and small networks run on ordinary processors.
+The complete description has arrived (`docs/SPEC-pairs.md`). Three things differ from it, agreed on 2026-12-23. The two "personalities" become the five ways of practising, so SAC can meet PPO, and there are no points for being different. The trainer stays the one we have, without Python. Strength is calculated with the Bradley-Terry model instead of Elo, because its result does not depend on the order of the matches; generation 0 always has 1000 points. A graphics card is not needed: physics and small networks run on ordinary processors.
 
 **D-072 Back to back: they really need each other, and the links do not throw them up.**
 The control experiments with the brains that learned level 1, each with 100 new starts (`scripts/controls-backs.ts`):
@@ -245,3 +245,20 @@ TD3 and SAC do not get up slowly, they jump: TD3 has all four feet off the floor
 
 **D-073 Training in the cloud can take several sittings.**
 GitHub ends every job after six hours. Until now an AI that needed longer was simply cut off, which is unfair to the ways of practising that compute more. Now every AI has up to four sittings of 320 minutes, and each one goes on from the saved state of the one before. With `"from"` an experiment can also continue the AIs of an earlier run. `two-sittings-check` interrupts a known AI every two minutes: it must become exactly the same brain.
+
+**D-074 A mislabelled sense in the race, kept on purpose.**
+Two of the 78 numbers in the race were meant to be the weight on each foot. The sensor reports forces along the axes of the world, so they really are how hard each foot pushes along the track. The physics, the rules and the tests are not affected, and everybody sees the same numbers, so the comparison is fair. PPO learned all five levels with it. Changing it now would make those brains useless and cost another round of tuning, so it stays, and the code now says what it is. The hopping duel uses the right number.
+
+**D-075 Pilot results: how far up do they get? (2026-12-24)**
+- Three-legged race: both PPO pairs climbed through all five levels, up to 10 m within 15 seconds, after 81 and 84 hours of practice. ES, TD3 and SAC learned to stand (142, 11 and 3.5 hours) and did not learn to step.
+- Back to back: PPO got to level 3 (one light, one heavy) after 20 hours. TD3, SAC and ES learned level 1 much sooner and did not learn level 2 within 24 hours.
+- Chair: SAC also learned level 2 (feet in the air, 97 of 100) and level 3 (two pushes, 83 of 100), after 25 hours in total. ES and PPO did not learn level 2.
+Whoever is quickest at the easy level is not the one who gets furthest. That is why the qualifiers of the other events count levels first ([EXPERIMENT-EVENTS.md](EXPERIMENT-EVENTS.md)). `two-sittings-check` passed: all 18 brains of the interrupted AI are the same as without interruption, byte for byte.
+
+**D-076 The hopping duel, step 1: the ring, the rules and the speed.**
+- *Stance.* Calculated, not drawn: both hands close around the ankle to within half a millimetre, the knee points outwards at hip height, the sole is flat and the centre of mass is above the middle of the foot. Standing like this uses 65% of the strength of the hip muscles, the rest less. Without moving, people stay up for 2 to 3 seconds and fall in different directions.
+- *Strength.* The limits are the same as in the other events. A search over simple movements found a hop that lifts the centre of mass by 13 cm and lands on one foot, so the task does not need superhuman muscles.
+- *Hands.* Each hand is an elastic link that holds 250 N, averaged over a tenth of a second. Standing and hopping need less than 50 N.
+- *What everybody sees.* 74 numbers, all seen from the own hips, with "sideways" counted towards the standing leg. So one brain can stand on either leg and at either end of the ring. Alone, the numbers about the opponent are zero.
+- *Loopholes closed, each with a test:* sliding instead of hopping (more than 10 cm in one contact with the floor, except just after a bump), leaning on each other (separated after 2 seconds), bumping with the head (whoever moves the head into the other one loses), hopping so low that nobody would call it a hop, and flying over a mark without landing on it.
+- *Speed on this laptop, while it was busy:* 12,300 steps a second alone, 7,200 for a duel; the race ran at 5,300 at the same moment.

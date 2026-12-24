@@ -234,6 +234,10 @@ class Skeleton {
     return node;
   }
 
+  /** Where everybody's hips are, seen from above. */
+  get places(): [number, number][] {
+    return this.hips.map((h) => [h.position.x, h.position.y]);
+  }
   /** The middle between their hips, above the floor, in metres. */
   get hipHeight(): number {
     return this.hips.reduce((sum, h) => sum + h.position.z, 0) / this.hips.length;
@@ -300,11 +304,13 @@ export class Crowd {
   private readonly parts: { mesh: InstancedMesh; body: string }[] = [];
   private readonly shared: { cloth: NumberCloth; mesh: InstancedMesh }[] = [];
 
+  private readonly chests: readonly string[];
   /** One rope for everybody who hangs in a sling. */
   private readonly ropes: InstancedMesh | null = null;
 
   /** `numbers`: a different number for everybody, or the same one, which is much cheaper to draw. */
   constructor(event: EventId, info: ModelInfo, bones: Bones, count: number, numbers: 'none' | 'own' | 'same' = 'none') {
+    this.chests = people(info).map((p) => `${p}chest`);
     this.members = Array.from({ length: count }, () => new CrowdMember(event, info));
     if (numbers === 'own') for (const m of this.members) this.root.add(m.wearNumber());
     const add = (body: string, geometry: BufferGeometry, look: MeshStandardMaterial): InstancedMesh => {
@@ -321,8 +327,8 @@ export class Crowd {
       this.shared = clothsFor(info, 256).map(({ body, cloth }) => ({ cloth, mesh: add(body, clothShape(), clothMaterial(cloth)) }));
       this.mark([]);
     }
-    if (event === 'race') {
-      const rope = (this.ropes = new InstancedMesh(new CylinderGeometry(0.004, 0.004, ROPE, 6).translate(0, ROPE / 2, 0), STEEL, 2 * count));
+    if (event === 'race' || event === 'duel') {
+      const rope = (this.ropes = new InstancedMesh(new CylinderGeometry(0.004, 0.004, ROPE, 6).translate(0, ROPE / 2, 0), STEEL, this.chests.length * count));
       rope.frustumCulled = rope.visible = false;
       this.root.add(rope);
     }
@@ -351,7 +357,7 @@ export class Crowd {
     this.members.forEach((s, i) => {
       s.root.updateMatrixWorld(true);
       for (const p of this.parts) p.mesh.setMatrixAt(i, s.world(p.body));
-      if (ropes?.visible) ['a_chest', 'b_chest'].forEach((chest, who) => ropes.setMatrixAt(2 * i + who, s.above(chest)));
+      if (ropes?.visible) this.chests.forEach((chest, who) => ropes.setMatrixAt(this.chests.length * i + who, s.above(chest)));
     });
     if (ropes?.visible) ropes.instanceMatrix.needsUpdate = true;
     for (const p of this.parts) p.mesh.instanceMatrix.needsUpdate = true;

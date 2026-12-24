@@ -6,19 +6,22 @@ import { backsModelXml } from './backsModel.ts';
 import { ChairAttempts } from './chairAttempt.ts';
 import { chairModelXml } from './chairModel.ts';
 import { LEVELS, type LevelId, PUSH, type PerLevel, RULES, levelAt } from './judge.ts';
+import { DUEL_BRAIN, HopAttempts } from './duelAttempt.ts';
+import { DUEL_RULES, HOP_LEVELS, HOP_RULES } from './duelJudge.ts';
+import { RING, duelModelXml } from './duelModel.ts';
 import { type BrainShape, SITTING_BRAIN } from './policy.ts';
 import { RACE_BRAIN, RaceAttempts } from './raceAttempt.ts';
 import { RACE_LEVELS, RACE_RULES } from './raceJudge.ts';
 import { raceModelXml } from './raceModel.ts';
 
-export const EVENT_IDS = ['chair', 'backs', 'race'] as const;
+export const EVENT_IDS = ['chair', 'backs', 'race', 'duel'] as const;
 export type EventId = (typeof EVENT_IDS)[number];
 
-export type Unit = 'seconds' | 'steps' | 'metres';
+export type Unit = 'seconds' | 'steps' | 'metres' | 'marks';
 interface EventInfo {
   brain: BrainShape;
   open: OpenEvent;
-  /** What has to be reached at every level: seconds, or steps or metres where `unit` says so. */
+  /** What has to be reached at every level: seconds, or whatever `unit` says. */
   goal: PerLevel<number>;
   unit?: PerLevel<Unit>;
   /** Everything that decides what an attempt is worth, as text. */
@@ -43,6 +46,14 @@ export const EVENTS: Record<EventId, EventInfo> = {
     goal: { 1: RACE_LEVELS[1].goal, 2: RACE_LEVELS[2].goal, 3: RACE_LEVELS[3].goal, 4: RACE_LEVELS[4].goal, 5: RACE_LEVELS[5].goal },
     unit: { 1: 'seconds', 2: 'steps', 3: 'metres', 4: 'metres', 5: 'metres' },
     rulebook: (level) => raceModelXml() + JSON.stringify([RACE_RULES, RACE_LEVELS[level]]),
+  },
+  // The basics, alone. The duels themselves are not an attempt with a goal: see duelAttempt.ts.
+  duel: {
+    brain: DUEL_BRAIN,
+    open: (mj) => new HopAttempts(mj),
+    goal: { 1: HOP_LEVELS[1].goal, 2: HOP_LEVELS[2].goal, 3: HOP_LEVELS[3].goal, 4: HOP_LEVELS[4].goal },
+    unit: { 1: 'seconds', 2: 'seconds', 3: 'marks', 4: 'marks' },
+    rulebook: (level) => duelModelXml(['l']) + JSON.stringify([RING, DUEL_RULES, HOP_RULES, levelAt(HOP_LEVELS, level)]),
   },
 };
 /** What results are counted in. */

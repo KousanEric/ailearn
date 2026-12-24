@@ -207,7 +207,7 @@ async function main(): Promise<void> {
   let last = 0;
   let drawn = 0;
   function draw(now: number): void {
-    const tested = status.ais.filter((a) => a.tests.length).length;
+    const tested = seats.filter((s) => aiOf(s.name)?.tests.length).length;
     if (still && seats.filter((s) => s.next || s.view).length < tested) return void setTimeout(() => draw(performance.now()), 300);
     if (!still || ++drawn < 3) requestAnimationFrame(draw);
     if (!still && now - last < 31) return; // 30 pictures a second, to leave the processor to the training

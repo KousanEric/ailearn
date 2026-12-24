@@ -229,6 +229,7 @@ export class Player {
         metres[k] = who.metres;
       });
       if (cast.event === 'race') this.stage.follow(metres, dt);
+      else if (cast.event === 'duel' && !group) this.stage.watch(cast.figure.places, dt);
       else if (cast.event === 'backs' && !group) this.stage.rise(cast.figure.hipHeight, dt);
       group?.update();
       // The last pose stays until the next attempt is ready.
