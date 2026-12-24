@@ -182,3 +182,24 @@ We run the whole final again (`chair-final-human`). **Only the muscles are diffe
 - The first final stays public and is reported next to it. If an answer is different in the two, we say so.
 - The five finalists were chosen in a qualifier with the old muscles. We do not repeat it. GRPO might have done better with the new ones; we cannot know.
 - When we wrote this, we knew the results of the first final, so H1 to H5 are no longer blind guesses. We do not change them.
+
+### Ten AIs in every room instead of five
+
+*Written on 2026-12-24, before any AI of the second final had begun to practise.*
+
+The first final could not tell the five ways of practising apart, and could not even show for every one of them that it beats pure luck. Inside a room the AIs differ so much that five are too few. So we asked: if the second final turned out like the first one, how often would we see a clear difference? We drew rooms of five and of ten from the results of the first final, 3,000 times each:
+
+| Comparison (last test) | 5 AIs per room | 10 AIs per room |
+|---|---|---|
+| PPO, TD3 or MBPO against pure luck | always | always |
+| ES against pure luck | 32% | 88% |
+| SAC against pure luck | 33% | 88% |
+| one way of learning against another (H2 to H5) | 3% or less | 8% or less |
+
+By hours until learned, ten AIs see a clear difference between PPO and SAC in 18% of cases, and in all the other comparisons of H2 to H5 in 2% or less.
+
+- **What changes:** the numbers 6 to 10 join the numbers 1 to 5 in every room, also in the control group (`chair-final-human-more`). That makes 60 AIs.
+- **The rule for ten against ten: at least 79 of the 100 pairs.** By chance alone that happens in 2.9% of cases. The old rule, 23 of 25, happens in 3.2%, so the new one is no easier. (78 pairs would be 3.6%.) `src/train/compare.ts` counts all possible orders to find this number.
+- **No result before the end.** Everybody can watch the AIs practise, but the page gives no answer to H1 to H5 until all AIs that belong to the question have finished. Whoever looks earlier and stops when the result is nice will find something by chance.
+- **If the time is too short:** if not all 60 have finished on 10 January 2027, only the numbers 1 to 5 count, with the old rule. The date decides that, not the results.
+- **What we do not expect:** a ranking. The table shows that even with ten AIs most differences between the five ways would probably stay unclear. "We could not find a difference" is then our answer, and an honest one.

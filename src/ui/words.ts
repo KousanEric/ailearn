@@ -407,7 +407,7 @@ export const EN = {
     longer: (a: string, b: string, won: number, of: number) => `Partly. Neither room clearly learned it sooner, but "${a}" got further than "${b}" in ${won} of ${of} pairs of AIs.`,
     other: (a: string, b: string, won: number, of: number) => `No, the other way round: "${b}" did better than "${a}" in ${won} of ${of} pairs of AIs.`,
     none: (a: string, b: string) => `No clear difference between "${a}" and "${b}" in this task.`,
-    rule: 'We only say "clearly" if at least 23 of 25 pairs agree. By pure luck that happens in about 3 of 100 cases.',
+    rule: (won: number, of: number) => `We only say "clearly" if at least ${won} of ${of} pairs agree. By pure luck that happens in about 3 of 100 cases.`,
     items: [
       {
         hypothesis: 'H1',
@@ -753,7 +753,7 @@ export const ZH: Words = {
     longer: (a, b, won, of) => `部分是。谁先学会看不出明显差别，但 ${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”成绩更好。`,
     other: (a, b, won, of) => `不是，正好相反：${of} 对 AI 里，有 ${won} 对是“${b}”比“${a}”做得好。`,
     none: (a, b) => `在这个任务里，“${a}”和“${b}”没有明显差别。`,
-    rule: '25 对里至少有 23 对一致，我们才说“明显”。纯靠运气出现这种情况的机会，大约是 100 次里 3 次。',
+    rule: (won, of) => `${of} 对里至少有 ${won} 对一致，我们才说“明显”。纯靠运气出现这种情况的机会，大约是 100 次里 3 次。`,
     items: [
       { hypothesis: 'H1', question: '练习比碰运气强吗？', people: '在体育里，认真练习的多少大约能解释人与人之间 18% 的差别。对一个习惯来说已经很多，但大部分差别另有原因。', sources: [SOURCES.practice], tryIt: '别只数练了几小时。每次练完写下一件事：下次要改哪里。' },
       { hypothesis: 'H2', question: '有人点评每一步，比只看总分强吗？', people: '反馈能帮助学生，而且信息越具体，帮助越大（435 项研究，6.1 万多名学习者）。初学者听到“该怎么改”，比只听到结果学得更好。', sources: [SOURCES.feedback, SOURCES.movement], tryIt: '把自己拍下来，或请朋友看：哪一秒出了错？该怎么改？做得好的那几秒要保留。' },

@@ -19,11 +19,41 @@ export function pairsWon(a: readonly number[], b: readonly number[], better: (x:
   for (const x of a) for (const y of b) won += better(x, y) ? 1 : better(y, x) ? 0 : 0.5;
   return won;
 }
-/** 23 of 25 pairs: with no real difference, 5 against 5 come out this uneven in 3.2% of cases (either way round). */
-export const NEEDED = 23 / 25;
+/**
+ * How strict we are: with no real difference between two rooms, they may look different in at most 8 of 252 cases (3.2%),
+ * either way round. That is what "23 of 25 pairs" means for 5 against 5, the rule the first final began with.
+ */
+const BY_CHANCE = [8, 252] as const;
+/**
+ * The pairs needed to call two rooms different, for rooms of any size: 23 of 25 for 5 against 5, 79 of 100 for 10 against 10.
+ * Counted, not estimated: of all ways to deal the places to the AIs of two equal rooms, how many come out this uneven?
+ * Infinity if there are so few AIs that even winning every pair happens too often by chance.
+ */
+export function needed(n: number, m: number): number {
+  // ways[a][b][u]: orders of a AIs and b AIs in which the first room wins u pairs. The last place belongs to one of the two rooms.
+  const ways: number[][][] = [];
+  for (let a = 0; a <= n; a++) {
+    ways.push([]);
+    for (let b = 0; b <= m; b++) {
+      ways[a]!.push(Array.from({ length: a * b + 1 }, (_, u) => (a && b ? (ways[a - 1]![b]![u - b] ?? 0) + (ways[a]![b - 1]![u] ?? 0) : 1)));
+    }
+  }
+  const count = ways[n]![m]!;
+  const all = count.reduce((s, x) => s + x, 0);
+  let uneven = 0;
+  let won = Infinity;
+  for (let u = n * m; u > (n * m) / 2; u--) {
+    uneven += 2 * count[u]!;
+    if (uneven * BY_CHANCE[1] > all * BY_CHANCE[0]) break; // whole numbers only, so nothing is rounded
+    won = u;
+  }
+  return won;
+}
 export type Verdict = 'first' | 'second' | 'no clear difference';
-export function verdict(won: number, pairs: number): Verdict {
-  return won >= NEEDED * pairs ? 'first' : pairs - won >= NEEDED * pairs ? 'second' : 'no clear difference';
+/** `won`: pairs won by the first room, with n AIs, against the second, with m. */
+export function verdict(won: number, n: number, m: number): Verdict {
+  const enough = needed(n, m);
+  return won >= enough ? 'first' : n * m - won >= enough ? 'second' : 'no clear difference';
 }
 
 /**
@@ -81,8 +111,8 @@ export const PLANNED: readonly { hypothesis: string; first: AlgorithmId; second:
 ];
 
 export function compareRooms(a: RoomSummary, b: RoomSummary): { byHours: number; hours: Verdict; byHold: number; hold: Verdict; pairs: number } {
-  const pairs = a.ais.length * b.ais.length;
+  const [n, m] = [a.ais.length, b.ais.length];
   const byHours = pairsWon(a.ais.map((x) => x.hoursToLearn), b.ais.map((x) => x.hoursToLearn), (x, y) => x < y);
   const byHold = pairsWon(a.ais.map((x) => x.lastHold), b.ais.map((x) => x.lastHold), (x, y) => x > y);
-  return { byHours, hours: verdict(byHours, pairs), byHold, hold: verdict(byHold, pairs), pairs };
+  return { byHours, hours: verdict(byHours, n, m), byHold, hold: verdict(byHold, n, m), pairs: n * m };
 }

@@ -1,21 +1,21 @@
 // "What can people learn from this?" The answers of the AIs are worked out here from the results,
 // by the rules written down in docs/EXPERIMENT.md before the experiment began. No answer is written by hand.
 import type { AlgorithmId } from '../train/algorithms/index.ts';
-import { PLANNED, compareRooms, summarise } from '../train/compare.ts';
+import { PLANNED, compareRooms, needed, summarise } from '../train/compare.ts';
 import type { LiveAi } from '../train/exported.ts';
 import type { Finding, Words } from './words.ts';
 
-/** AIs that every room needs before anything is called a result. */
-const PER_ROOM = 5;
+/** AIs that have to finish in every room before anything is called a result: the second final has ten (docs/EXPERIMENT.md). */
+export const PER_ROOM = 10;
 
 export function answer(hypothesis: Finding['hypothesis'], ais: readonly LiveAi[], w: Words): string {
   const f = w.findings;
   const planned = PLANNED.filter((p) => p.hypothesis === hypothesis);
   const rooms = [...new Set(planned.flatMap((p) => [p.first, p.second]))];
   const of = (id: AlgorithmId): LiveAi[] => ais.filter((a) => a.strategy === id);
-  const done = rooms.reduce((n, id) => n + of(id).filter((a) => a.finished).length, 0);
-  const needed = rooms.length * PER_ROOM;
-  if (done < needed || rooms.some((id) => of(id).length < PER_ROOM)) return f.open(done, needed);
+  // Looking earlier and stopping when the result is nice would make chance findings more likely. So nobody gets to see one before the end.
+  const done = rooms.map((id) => of(id).filter((a) => a.finished).length);
+  if (done.some((n) => n < PER_ROOM)) return f.open(done.reduce((s, n) => s + n, 0), rooms.length * PER_ROOM);
   const results = planned.map(({ first, second }) => ({ first, second, ...compareRooms(summarise(first, of(first)), summarise(second, of(second))) }));
   if (hypothesis === 'H1') return f.luck(results.filter((r) => r.hours === 'first' || (r.hours !== 'second' && r.hold === 'first')).length, results.length);
   const r = results[0]!;
@@ -46,5 +46,5 @@ export function showFindings(box: HTMLElement, ais: readonly LiveAi[], w: Words)
   });
   const grid = make('div', '', 'findings');
   grid.append(...list);
-  box.replaceChildren(make('h2', f.title), make('p', f.intro, 'lead'), grid, make('p', f.rule, 'rule'));
+  box.replaceChildren(make('h2', f.title), make('p', f.intro, 'lead'), grid, make('p', f.rule(needed(PER_ROOM, PER_ROOM), PER_ROOM * PER_ROOM), 'rule'));
 }
