@@ -1,0 +1,58 @@
+# How it works
+
+For anyone who wants to understand the code, or has to explain it. No knowledge of AI is needed.
+
+## 1. One moment (a fiftieth of a second)
+
+1. **Feel.** The program reads 38 numbers from the simulated body: how far the chair is tipped and how fast it is moving, where the centre of gravity is, which feet touch the floor, the angle and speed of 11 joints. The AI does not see a picture. ([chairAttempt.ts](../src/sim/chairAttempt.ts), `observe`)
+2. **Think.** These numbers go through the brain: a small network of 2,731 numbers. At level 1, 6 of its answers are used: how far to bend the waist, hips, knees, ankles, shoulders and elbows. ([policy.ts](../src/sim/policy.ts))
+3. **Move.** The joints pull towards these positions, but never harder than the muscles of a healthy 60 kg person. MuJoCo, a physics engine used in robotics, works out what happens, in 5 small steps. ([chairModel.ts](../src/sim/chairModel.ts))
+4. **Judge.** After every small step the rules are checked. Hands on the chair, a foot hooked around a leg, falling off or tipping past 40° end the attempt. ([judge.ts](../src/sim/judge.ts))
+5. **Score.** Points for tipping the chair and for keeping the weight above the back legs. Minus points for jerky and tiring movements.
+
+Nobody tells the AI how to do it. It only gets the points.
+
+## 2. One attempt
+
+The figure sits down, each time a little differently. The attempt ends after 14 seconds or at the first broken rule. The result is the longest unbroken time at 12° or more. One wobble below the line sets the clock back to zero.
+
+## 3. One round of practice
+
+Practise, learn from it, repeat. This is the only part that differs between the rooms ([src/train/algorithms](../src/train/algorithms)).
+
+| Room | It practises | Then it learns like this |
+|---|---|---|
+| 1 Pure luck | 64 new random brains, one try each | It keeps the best brain so far. Nothing else. |
+| 2 ES | 64 slightly changed copies of its brain, one try each | It moves the brain a little towards the better half of the copies. |
+| 3 GRPO | One brain. From each starting position 8 tries, with small random variations | A try that beat the other 7 makes all its movements more likely; a worse one makes them less likely. |
+| 4 PPO | Exactly like room 3 | A second network, the coach, predicts how many points are still to come. A movement after which things look better than predicted becomes more likely. |
+| 5 SAC | 5 seconds at a time | Everything goes into a notebook (the latest 100 minutes). For every new moment it studies 64 random old ones. Two coaches rate them, and the stricter one counts. |
+
+What an AI "learns" is always the same thing: those 2,731 numbers change a tiny bit.
+
+## 4. The test
+
+After every 15 minutes of practice (simulated time) the AI takes 20 tests from starting positions that are the same for everybody. In tests there are no random variations, and nothing is learned from them. After two tests in a row with at least 16 successes it takes the exam: 100 starting positions nobody has ever used. 80 successes mean "learned".
+
+## 5. Why the comparison is fair
+
+- AI 1 starts with the same brain in every room. So does AI 2, and so on.
+- All rooms get the same body, points, rules and hours of practice.
+- The questions, the numbers of AIs and the rule for "clearly better" were written down before the experiment began: [EXPERIMENT.md](EXPERIMENT.md).
+- Room 1 shows what luck alone can do. A method that does not beat it has taught nothing.
+
+## 6. What makes it repeatable
+
+Computers of different makers can disagree in the last digit of a sine. After a million steps that small difference is a different fall. So the program has its own sine, exponential and random numbers ([det.ts](../src/sim/det.ts)), and the same seed gives the same AI, bit by bit. We checked this between Node.js and Chrome on one computer; other computers still have to be tried.
+
+## 7. Questions we expect
+
+**Is this animation?** No. Pick any earlier brain on the curve and press "Test this brain again" under Advanced: the 20 results are calculated anew and compared with the stored ones.
+
+**Why a chair?** Everybody has tipped a chair at school, everybody knows it is hard to hold, and nobody should try it for 10 seconds. That makes it a good task for a simulation.
+
+**Why not use a ready-made AI library?** The five methods had to share everything except the way of practising. With our own code we know that they do. It also has to run inside a web page.
+
+**Does this prove how people should learn?** No. It shows why a habit can help a learner that has nothing else to rely on. For each question we also say what studies with people found, and where they disagree.
+
+**What went wrong on the way?** Quite a lot, and it is all in [DECISIONS.md](DECISIONS.md). Our favourite: at first the AIs earned a point for every second they stayed in the chair. So they learned to sit perfectly still.

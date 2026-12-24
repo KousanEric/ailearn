@@ -22,7 +22,7 @@ How the rooms differ, in everyday words, and the rules of the experiment, writte
 - The figure on screen, the number on its chest and the success rate always belong to the same saved brain.
 - If an AI has not learned the task, the page says so. Curves are not smoothed and may go down.
 - "Learned" means: at least 80 successes in 100 new starting positions the AI has never seen.
-- Every result can be repeated. The same seed gives exactly the same AI, bit by bit.
+- Every result can be repeated. The same seed gives exactly the same AI, bit by bit (checked between Node.js and Chrome on one computer).
 
 ## Try it
 
@@ -43,6 +43,8 @@ npm test                                                   # all tests
 ```
 
 ## How it works
+
+Step by step, without needing to know anything about AI: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
 ```
 src/sim     the chair, the body, the physics (MuJoCo), the judge
