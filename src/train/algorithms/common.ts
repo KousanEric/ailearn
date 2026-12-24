@@ -32,6 +32,8 @@ export const ACTOR = [OBS_SIZE, HIDDEN, HIDDEN, ACT_SIZE] as const;
 export const WEIGHTS: RewardWeights = LEVEL1.weights;
 /** How much a second of future counts: 0.99 per moment, 50 moments per second. */
 export const GAMMA = 0.99;
+/** Scores per moment are tiny (at most 0.08). All coaches see them ten times larger, or their own small errors would drown them. */
+export const SCALE = 10;
 
 /** AI number k starts with the same brain in every room. */
 export function newMind(runSeed: number): Mind {

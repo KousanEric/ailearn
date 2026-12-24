@@ -1,5 +1,41 @@
 // Small neural networks that can learn from their mistakes. Written from scratch, no library.
-import { tanh } from '../sim/det.ts';
+// The sums themselves run in kernel/kernel.ts, a small WebAssembly program, 8 rows at a time.
+import { KERNEL } from './kernelBytes.ts';
+
+interface Kernel {
+  memory: WebAssembly.Memory;
+  forward(w: number, from: number, to: number, blocks: number, inputs: number, outputs: number, squash: number): void;
+  slopes(g: number, from: number, err: number, blocks: number, inputs: number, outputs: number): void;
+  handBack(w: number, from: number, err: number, back: number, blocks: number, inputs: number, outputs: number, squash: number): void;
+}
+const WIDE = 8; // rows side by side
+const SQUASH = { none: 0, tanh: 1, relu: 2 } as const;
+
+let kernel: Kernel | null = null;
+let numbers = new Float32Array(0);
+let top = 0; // in numbers, not bytes
+let round = 0;
+
+/**
+ * Networks work on one shared desk of memory. An algorithm clears it before it starts to learn;
+ * networks from before that moment can no longer be used (and say so).
+ */
+export function clearDesk(): void {
+  top = 0;
+  round++;
+}
+function take(count: number): number {
+  if (!kernel) {
+    const bytes = Uint8Array.from(atob(KERNEL), (c) => c.charCodeAt(0));
+    kernel = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports as unknown as Kernel;
+  }
+  const at = top;
+  top += (count + 3) & ~3; // vectors of 4 start at multiples of 16 bytes
+  const missing = top * 4 + 1024 - kernel.memory.buffer.byteLength;
+  if (missing > 0) kernel.memory.grow(Math.ceil(missing / 65536));
+  if (numbers.buffer !== kernel.memory.buffer) numbers = new Float32Array(kernel.memory.buffer);
+  return at;
+}
 
 /**
  * Layers of "multiply, add, squash". The last layer is not squashed.
@@ -12,9 +48,14 @@ export class Net {
   /** d(loss)/d(weight), added up by backward(). */
   readonly grads: Float64Array;
   private readonly squash: 'tanh' | 'relu';
-  private values: Float64Array[] = [];
-  private errors: Float64Array[] = [];
-  private rows = 0;
+  private readonly round = round;
+  private readonly w: number;
+  private readonly g: number;
+  private values: number[] = [];
+  private errors: number[] = [];
+  private blocks = 0;
+  private result = new Float64Array(0);
+  private slope = new Float64Array(0);
 
   constructor(sizes: readonly number[], squash: 'tanh' | 'relu', params: Float64Array) {
     if (params.length !== Net.count(sizes)) throw new Error(`expected ${Net.count(sizes)} weights, got ${params.length}`);
@@ -22,6 +63,8 @@ export class Net {
     this.squash = squash;
     this.params = params;
     this.grads = new Float64Array(params.length);
+    this.w = take(params.length);
+    this.g = take(params.length);
   }
   static count(sizes: readonly number[]): number {
     let n = 0;
@@ -29,65 +72,34 @@ export class Net {
     return n;
   }
 
-  /**
-   * `x` holds n rows of inputs. Returns n rows of outputs; the array is reused by the next call.
-   * Four rows are computed side by side, about three times faster than one by one. Missing rows count as zeros.
-   */
+  /** `x` holds n rows of inputs. Returns n rows of outputs; the array is reused by the next call. */
   forward(x: Float64Array, n: number): Float64Array {
+    if (this.round !== round) throw new Error('this network was made before the desk was cleared');
     const last = this.sizes.length - 1;
-    const rows = (n + 3) & ~3;
-    if (rows > this.rows) {
-      this.rows = rows;
-      this.values = this.sizes.map((s) => new Float64Array(s * rows));
-      this.errors = this.sizes.map((s) => new Float64Array(s * rows));
+    const blocks = Math.ceil(n / WIDE);
+    if (blocks > this.blocks) {
+      this.blocks = blocks;
+      this.values = this.sizes.map((s) => take(s * blocks * WIDE));
+      this.errors = this.sizes.map((s) => take(s * blocks * WIDE));
+      this.result = new Float64Array((this.sizes[last] as number) * blocks * WIDE);
+      this.slope = new Float64Array((this.sizes[0] as number) * blocks * WIDE);
     }
-    pad(x, this.values[0] as Float64Array, n * (this.sizes[0] as number), rows * (this.sizes[0] as number));
-    const p = this.params;
-    let start = 0;
+    numbers.set(this.params, this.w);
+    spread(x, n, this.sizes[0] as number, this.values[0] as number, blocks);
+    let start = this.w;
     for (let l = 1; l <= last; l++) {
       const inputs = this.sizes[l - 1] as number;
       const outputs = this.sizes[l] as number;
-      const from = this.values[l - 1] as Float64Array;
-      const to = this.values[l] as Float64Array;
-      for (let b = 0; b < rows; b += 4) {
-        const r0 = b * inputs;
-        const r1 = r0 + inputs;
-        const r2 = r1 + inputs;
-        const r3 = r2 + inputs;
-        let at = start;
-        for (let o = 0; o < outputs; o++, at += inputs + 1) {
-          const bias = p[at + inputs]!;
-          let s0 = bias;
-          let s1 = bias;
-          let s2 = bias;
-          let s3 = bias;
-          for (let i = 0; i < inputs; i++) {
-            const w = p[at + i]!;
-            s0 += w * from[r0 + i]!;
-            s1 += w * from[r1 + i]!;
-            s2 += w * from[r2 + i]!;
-            s3 += w * from[r3 + i]!;
-          }
-          const t = b * outputs + o;
-          to[t] = s0;
-          to[t + outputs] = s1;
-          to[t + 2 * outputs] = s2;
-          to[t + 3 * outputs] = s3;
-        }
-      }
-      const m = rows * outputs;
-      if (l < last) {
-        if (this.squash === 'tanh') for (let i = 0; i < m; i++) to[i] = tanh(to[i]!);
-        else for (let i = 0; i < m; i++) if (!(to[i]! > 0)) to[i] = 0;
-      }
+      kernel!.forward(4 * start, 4 * this.values[l - 1]!, 4 * this.values[l]!, blocks, inputs, outputs, SQUASH[l < last ? this.squash : 'none']);
       start += (inputs + 1) * outputs;
     }
-    return this.values[last] as Float64Array;
+    collect(this.values[last] as number, n, this.sizes[last] as number, this.result);
+    return this.result;
   }
 
   /** The outputs of the latest forward(). */
   get latest(): Float64Array {
-    return this.values[this.sizes.length - 1] as Float64Array;
+    return this.result;
   }
 
   /**
@@ -96,63 +108,38 @@ export class Net {
    */
   backward(dOut: Float64Array, n: number, inputOnly = false): Float64Array {
     const last = this.sizes.length - 1;
-    const rows = (n + 3) & ~3;
-    const p = this.params;
-    const g = this.grads;
-    const width = this.sizes[last] as number;
-    let end = p.length;
-    let err = this.errors[last] as Float64Array;
-    pad(dOut, err, n * width, rows * width);
+    const blocks = Math.ceil(n / WIDE);
+    let end = this.params.length;
+    spread(dOut, n, this.sizes[last] as number, this.errors[last] as number, blocks);
     for (let l = last; l >= 1; l--) {
       const inputs = this.sizes[l - 1] as number;
       const outputs = this.sizes[l] as number;
       const start = end - (inputs + 1) * outputs;
-      const from = this.values[l - 1] as Float64Array;
-      const back = this.errors[l - 1] as Float64Array;
-      back.fill(0, 0, rows * inputs);
-      for (let b = 0; b < rows; b += 4) {
-        const r0 = b * inputs;
-        const r1 = r0 + inputs;
-        const r2 = r1 + inputs;
-        const r3 = r2 + inputs;
-        let at = start;
-        for (let o = 0; o < outputs; o++, at += inputs + 1) {
-          const t = b * outputs + o;
-          const e0 = err[t]!;
-          const e1 = err[t + outputs]!;
-          const e2 = err[t + 2 * outputs]!;
-          const e3 = err[t + 3 * outputs]!;
-          if (e0 === 0 && e1 === 0 && e2 === 0 && e3 === 0) continue;
-          if (!inputOnly) {
-            for (let i = 0; i < inputs; i++) g[at + i]! += e0 * from[r0 + i]! + e1 * from[r1 + i]! + e2 * from[r2 + i]! + e3 * from[r3 + i]!;
-            g[at + inputs]! += e0 + e1 + e2 + e3;
-          }
-          if (l === 1 && !inputOnly) continue; // nobody asks what lies before the first layer
-          for (let i = 0; i < inputs; i++) {
-            const w = p[at + i]!;
-            back[r0 + i]! += e0 * w;
-            back[r1 + i]! += e1 * w;
-            back[r2 + i]! += e2 * w;
-            back[r3 + i]! += e3 * w;
-          }
-        }
-      }
-      if (l > 1) {
-        // The slope of the squashing function of the layer below.
-        const m = rows * inputs;
-        if (this.squash === 'tanh') for (let i = 0; i < m; i++) back[i]! *= 1 - from[i]! * from[i]!;
-        else for (let i = 0; i < m; i++) if (from[i] === 0) back[i] = 0;
-      }
-      err = back;
+      const from = 4 * this.values[l - 1]!;
+      const err = 4 * this.errors[l]!;
+      if (!inputOnly) kernel!.slopes(4 * (this.g + start), from, err, blocks, inputs, outputs);
+      if (l > 1 || inputOnly) kernel!.handBack(4 * (this.w + start), from, err, 4 * this.errors[l - 1]!, blocks, inputs, outputs, SQUASH[l > 1 ? this.squash : 'none']);
       end = start;
     }
-    return err;
+    if (!inputOnly) for (let i = 0; i < this.grads.length; i++) this.grads[i]! += numbers[this.g + i]!;
+    else collect(this.errors[0] as number, n, this.sizes[0] as number, this.slope);
+    return this.slope;
   }
 }
 
-function pad(from: Float64Array, to: Float64Array, used: number, all: number): void {
-  for (let i = 0; i < used; i++) to[i] = from[i]!;
-  for (let i = used; i < all; i++) to[i] = 0;
+/** Rows one after the other -> blocks of 8 rows side by side. Missing rows count as zeros. */
+function spread(x: Float64Array, n: number, width: number, to: number, blocks: number): void {
+  for (let r = 0; r < blocks * WIDE; r++) {
+    let at = to + (r >> 3) * width * WIDE + (r & 7);
+    if (r < n) for (let i = r * width; i < (r + 1) * width; i++, at += WIDE) numbers[at] = x[i]!;
+    else for (let i = 0; i < width; i++, at += WIDE) numbers[at] = 0;
+  }
+}
+function collect(from: number, n: number, width: number, out: Float64Array): void {
+  for (let r = 0; r < n; r++) {
+    let at = from + (r >> 3) * width * WIDE + (r & 7);
+    for (let i = r * width; i < (r + 1) * width; i++, at += WIDE) out[i] = numbers[at]!;
+  }
 }
 
 /** Adam: steps of a steady size, whatever the size of the slopes. Plain arrays, so it can be saved. */

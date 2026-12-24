@@ -5,8 +5,8 @@
 import { Rng, exp, fillNoise, ln, mixSeed, tanh } from '../../sim/det.ts';
 import { ACT_SIZE, HIDDEN, OBS_SIZE, PARAM_COUNT } from '../../sim/policy.ts';
 import { type Explore, LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, type Trace, limitLogSigma } from '../explore.ts';
-import { type AdamState, Net, adamState, adamStep } from '../nn.ts';
-import { type Algorithm, GAMMA, type Mind, WEIGHTS, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights } from './common.ts';
+import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
+import { type Algorithm, GAMMA, type Mind, WEIGHTS, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, SCALE } from './common.ts';
 
 const IN = OBS_SIZE + MOVES;
 const COACH = [IN, 64, 64, 1] as const;
@@ -20,7 +20,6 @@ const RANDOM_START = 5_000; // moments of pure trying before any learning
 const MOMENTS = 250; // practice per round: short, so studying and practising take turns quickly
 export const STUDY = { batch: 64, perMoment: 1 }; // how many old moments per study step, and steps per new moment
 const FOLLOW = 0.005; // how fast the calm copies follow the coaches
-const SCALE = 10; // scores per moment are tiny (at most 0.08)
 const RATE = 3e-4;
 const FIRST_ALPHA = 0.1; // what variety is worth at the beginning; adjusted by itself
 const WANTED_VARIETY = -MOVES;
@@ -238,6 +237,7 @@ export const SAC: Algorithm = {
     mind.moments += fresh;
     noteWhatWasSeen(mind, results);
     if (mind.moments >= RANDOM_START) {
+      clearDesk();
       const study = new Study(mind);
       const rng = new Rng(mixSeed(runSeed, mind.round, 5));
       for (let i = 0; i < fresh * STUDY.perMoment; i++) study.step(rng);

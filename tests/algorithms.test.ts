@@ -4,7 +4,7 @@ import { OBS_SIZE } from '../src/sim/policy.ts';
 import { newNotebook, writeDown } from '../src/train/algorithms/notebook.ts';
 import { GRPO, PPO, judge } from '../src/train/algorithms/twins.ts';
 import { MOVES, type Trace } from '../src/train/explore.ts';
-import { Net } from '../src/train/nn.ts';
+import { Net, clearDesk } from '../src/train/nn.ts';
 
 const random = (n: number, seed: number, reach = 1): Float64Array => {
   const rng = new Rng(seed);
@@ -33,7 +33,7 @@ describe('Net', () => {
       net.backward(slopes(), n);
       const byWeight = Float64Array.from(net.grads);
       const byInput = Float64Array.from(net.backward(slopes(), n, true));
-      const h = 1e-5;
+      const h = 4e-3; // the kernel counts with about 7 digits, so the nudge must not be too small
       const measured = (a: Float64Array, i: number): number => {
         const old = a[i]!;
         a[i] = old + h;
@@ -43,11 +43,26 @@ describe('Net', () => {
         a[i] = old;
         return (up - down) / (2 * h);
       };
-      // The tanh used here is an approximation (error below 1e-4), so its slope is not exact either.
-      for (let i = 0; i < byWeight.length; i += 3) expect(byWeight[i]).toBeCloseTo(measured(net.params, i), 3);
-      for (let i = 0; i < x.length; i++) expect(byInput[i]).toBeCloseTo(measured(x, i), 3);
+      for (let i = 0; i < byWeight.length; i += 3) expect(byWeight[i]).toBeCloseTo(measured(net.params, i), 2);
+      for (let i = 0; i < x.length; i++) expect(byInput[i]).toBeCloseTo(measured(x, i), 2);
     });
   }
+});
+
+describe('the shared desk', () => {
+  it('refuses networks from before it was cleared, instead of mixing up their numbers', () => {
+    const old = new Net([2, 2], 'tanh', random(6, 1));
+    clearDesk();
+    expect(() => old.forward(random(2, 1), 1)).toThrow('cleared');
+  });
+  it('keeps the numbers of many networks apart, also when memory has to grow', () => {
+    clearDesk();
+    const x = random(38 * 5000, 7);
+    const nets = Array.from({ length: 6 }, (_, k) => new Net([38, 64, 64, 1], 'relu', random(Net.count([38, 64, 64, 1]), k)));
+    const small = nets.map((n) => n.forward(x, 3)[1]);
+    for (const n of nets) n.forward(x, 5000);
+    expect(nets.map((n) => n.latest[1])).toEqual(small);
+  });
 });
 
 const attempt = (rewards: number[], failed = false): Trace => ({

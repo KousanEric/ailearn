@@ -8,9 +8,9 @@
 import { Rng, exp, ln, mixSeed, tanh } from '../../sim/det.ts';
 import { ACT_SIZE, OBS_SIZE } from '../../sim/policy.ts';
 import { MOVES, type Trace } from '../explore.ts';
-import { type AdamState, Net, adamState, adamStep } from '../nn.ts';
+import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
 import type { JobResult } from '../rollouts.ts';
-import { ACTOR, type Algorithm, GAMMA, type Mind, WEIGHTS, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, shuffled } from './common.ts';
+import { ACTOR, type Algorithm, GAMMA, type Mind, WEIGHTS, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, shuffled, SCALE } from './common.ts';
 
 const COACH = [OBS_SIZE, 64, 64, 1] as const;
 
@@ -74,7 +74,7 @@ export function judge(id: Judge, traces: readonly Trace[], values: Float64Array 
     let future = 0;
     for (let k = T - 1; k >= 0; k--) {
       const next = k === T - 1 && t.failed ? 0 : values![row + k + 1]!;
-      const surprise = t.rewards[k]! + GAMMA * next - values![row + k]!; // better or worse than the coach expected
+      const surprise = SCALE * t.rewards[k]! + GAMMA * next - values![row + k]!; // better or worse than the coach expected
       future = surprise + GAMMA * LAMBDA * (k === T - 1 ? 0 : future);
       targets[at + k] = future + values![row + k]!;
       praise[at + k] = future;
@@ -129,6 +129,7 @@ function make(id: Judge): Algorithm {
       const mind = m as TwinMind;
       const traces = results.flatMap((r: JobResult) => r.traces);
       const n = traces.reduce((s, t) => s + t.rewards.length, 0);
+      clearDesk();
       const actor = new Net(ACTOR, 'tanh', mind.actor);
       const coach = id === 'ppo' ? new Net(COACH, 'tanh', mind.coach) : null;
       // Everything lived in this round, one row per moment.
