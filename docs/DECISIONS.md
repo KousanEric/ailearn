@@ -166,3 +166,21 @@ Two candidates were added for the chair. TD3 is the careful cousin of SAC. MBPO 
 **D-055 "Whole class": 36 practice tries of one brain at once.**
 The tests show what an AI can do. This view shows how it practises: 36 tries with all the variation that makes them different. Nothing was recorded for it. The brain, the way it varies and the random numbers are known, so the page does the same tries again; `tests/classroom.test.ts` compares them with the tries the AI really learned from, down to the last digit. ES and pure luck show 36 of the 64 brains of the next round. GRPO and PPO show six starts, tried six times each, one start per row. The notebook methods practise only a few tries per round, so their class continues where that round ended. Every checkpoint now also stores how the AI varied its movements; AIs trained before this cannot show a class (except ES and luck, which do not need it). The five best change to an orange cloth when the last one has finished, because only then it is known who they are.
 The page also draws fewer pixels when a computer cannot keep up (below 28 pictures a second).
+
+**D-056 "Back to back" (5A) uses the same trainer, the same algorithms and the same size of brain as the chair.**
+The spec planned Python and a WebSocket for the pair events. The trainer here already runs the same MuJoCo in the browser, on this laptop and on GitHub's computers with identical results, so a second one would only add ways to be different. An event is now a physics model, a judge and one class that plays an attempt (`src/sim/events.ts`). Everything else is shared, and the chair still learns exactly as before: ES, GRPO, SAC and TD3 gave the same files as in the cloud pilot, byte for byte.
+Both people have a brain of their own that sees only its own body, the push in the back, the pull at the elbows and where the partner is. Both brains are copies of the same one, as the spec allows for partners of the same kind. The score is shared.
+
+**D-057 The body for pair events: 23 joints, own file, chair untouched.**
+Same size, weights and strength as in the chair event. Waist, hips, knees and ankles bend a little further, because nobody can sit on the floor with flat feet otherwise. The pelvis is rolled back 22 degrees while sitting, as in real people. For standing up, the brain moves the joints that bend forwards and backwards, left and right alike; the sideways and turning joints hold their position. Later events will use them.
+
+**D-058 Checked before training: it can be done, but only together.**
+A written-down movement gets both up with at most 90 N·m at hips and knees, and the feet hold with a friction of 0.6. With 60% of the strength it fails, and one person alone does not leave the floor (`tests/backs.test.ts`).
+Contact: the exact friction cone with sparse sums runs at 7,200 steps per second on this laptop. A pyramidal cone would be 15% faster, but the feet of two people leaning on each other would creep 14 cm in 6 seconds instead of 0.4 mm.
+
+**D-059 Rules of "back to back" that the spec left open.**
+The attempt also ends when one hip is 25 cm higher than the other (nobody may be pulled up), when a trunk leans more than 60 degrees in any direction, and when an elbow link carries more than 250 N on average over a tenth of a second. Judged by single moments, the first random movements tore the arms apart within 0.1 s, and nothing could be learned from that. Linked shoulders and elbows can only move 15 degrees.
+Points: every reward is multiplied by the height of the lower one of the two, so that sitting together earns nothing (the lesson of D-049).
+
+**D-060 "Back to back": the first tries must not cost more than they earn.**
+In a first trial of half an hour, three AIs found the same way out: a wild kick that ended the attempt at once. Every movement cost points (jerk) and nothing they could do earned any, so failing fast was the best plan. Three changes. Points begin before anybody has left the floor, for the weight that the bottom no longer carries; this is averaged over every physics step, so hopping does not help. Jerk costs less. Being in the attempt earns a little (0.2 per second, against 4.7 for standing). A hard stamp also counted as "passing through the floor" at 1.5 cm; the limit is now 4 cm.

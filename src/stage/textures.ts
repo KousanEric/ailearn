@@ -172,9 +172,11 @@ export class NumberCloth {
   readonly texture: Texture;
   private readonly c: CanvasRenderingContext2D;
   private shown = '';
+  private readonly look: 'plain' | 'solid' | 'border';
   private readonly color: string;
   private readonly size: number;
-  constructor(color = '#1F4E79', size = 512) {
+  constructor(look: 'plain' | 'solid' | 'border' = 'plain', color = '#1F4E79', size = 512) {
+    this.look = look;
     this.color = color;
     this.size = size;
     const [canvas, c] = paper(size, Math.round((size * 18) / 20));
@@ -187,9 +189,9 @@ export class NumberCloth {
   write(text: string, again = false): void {
     if (text === this.shown && text && !again) return;
     this.shown = text;
-    const { c, size } = this;
+    const { c, size, look } = this;
     const h = c.canvas.height;
-    c.fillStyle = '#F4F1E8';
+    c.fillStyle = look === 'solid' ? this.color : '#F4F1E8';
     c.fillRect(0, 0, size, h);
     c.strokeStyle = 'rgba(120,110,90,0.10)'; // weave
     c.lineWidth = 1;
@@ -201,13 +203,19 @@ export class NumberCloth {
       c.lineTo(size, i);
       c.stroke();
     }
-    c.fillStyle = this.color;
+    if (look === 'border') {
+      c.strokeStyle = this.color;
+      c.lineWidth = size * 0.12;
+      c.strokeRect(0, 0, size, h);
+    }
+    c.fillStyle = look === 'solid' ? '#F4F1E8' : this.color;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     let px = h * 0.72;
     c.font = `600 ${px}px "Barlow Semi Condensed", system-ui, sans-serif`;
     const wide = c.measureText(text).width;
-    if (wide > size * 0.8) px *= (size * 0.8) / wide;
+    const room = size * (look === 'border' ? 0.74 : 0.8);
+    if (wide > room) px *= room / wide;
     c.font = `600 ${px}px "Barlow Semi Condensed", system-ui, sans-serif`;
     c.fillText(text, size / 2, h * 0.54);
     this.texture.needsUpdate = true;

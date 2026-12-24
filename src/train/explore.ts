@@ -1,6 +1,6 @@
 // Trying things out: the brain's own movement, varied a little at every moment.
 // Without variation an AI would do the same thing forever and could never find anything better.
-import type { Actor, Witness } from '../sim/chairAttempt.ts';
+import type { Actor, Witness } from '../sim/attempt.ts';
 import { Rng, exp, fillNoise, tanh } from '../sim/det.ts';
 import { ACT_SIZE, HIDDEN, OBS_SIZE, type ObsNorm, Policy } from '../sim/policy.ts';
 

@@ -1,5 +1,5 @@
 // What is known about one training run, built only from the rows its trainer really wrote.
-import type { RewardParts } from '../sim/chairAttempt.ts';
+import type { RewardParts } from '../sim/attempt.ts';
 import { PASS_EXAM, type Row, simHours } from './learner.ts';
 
 export interface TestPoint {

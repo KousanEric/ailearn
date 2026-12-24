@@ -1,70 +1,13 @@
 // One attempt: the brain looks 50 times a second, the physics and the judge run 250 times a second.
 import { JOINTS, SENSOR_NAMES, SENSOR_STRIDE, STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
-import type { ChairSim } from './chairSim.ts';
-import { type FailReason, Judge, type Level, type Measurement, RULES } from './judge.ts';
+import type { MainModule } from '@mujoco/mujoco';
+import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type RewardParts, noteSeen } from './attempt.ts';
+import { ChairSim } from './chairSim.ts';
+import { Judge, LEVELS, type Measurement, RULES } from './judge.ts';
 import { ACT_SIZE, OBS_SIZE, actionToTargets } from './policy.ts';
 import { Pushes } from './pushes.ts';
 
-/** Weight of every part of the score, per second of simulated time. */
-export interface RewardWeights {
-  alive: number;
-  lift: number;
-  balance: number;
-  feetOff: number;
-  jerk: number;
-  effort: number;
-}
-export const REWARD_PARTS = ['alive', 'lift', 'balance', 'feetOff', 'jerk', 'effort'] as const;
-export type RewardParts = Record<(typeof REWARD_PARTS)[number], number>;
-
-export interface AttemptResult {
-  seed: number;
-  score: number;
-  parts: RewardParts;
-  seconds: number; // longest valid hold
-  success: boolean;
-  failed: FailReason | null;
-  duration: number; // simulated seconds until the end
-  physicsSteps: number;
-  maxTiltSin: number;
-  /** Deepest overlap between the person and anything else, metres. */
-  maxOverlap: number;
-  /** Seconds with front legs up, and with both feet off the floor. */
-  legsUpTime: number;
-  feetOffTime: number;
-  /** Average share of the total weight carried by the feet while the front legs were up. */
-  feetLoad: number;
-  /** When somebody pushed (seconds into the attempt) and how hard (newtons, plus is forwards). */
-  pushes: Pushes['given'];
-  /** 30 fps states, only when recording. */
-  frames: Float32Array[];
-}
-
-/** Anything that looks at the situation and answers with 11 numbers between -1 and 1. */
-export interface Actor {
-  act(obs: Float64Array): Float64Array;
-}
-
-/** Hears about every moment of an attempt. Used by the algorithms that learn from single movements. */
-export interface Witness {
-  /** Score earned by the latest movement. */
-  reward(value: number): void;
-  /** The situation at the end. `failed` is false if only the time was up. */
-  end(obs: Float64Array, failed: boolean): void;
-}
-
-export interface AttemptOptions {
-  level: Level;
-  weights: RewardWeights;
-  /** Allow different movements left and right. */
-  free?: boolean;
-  record?: boolean;
-  /** Adds up observations for normalisation: [sum..., sum of squares..., count]. */
-  obsStats?: Float64Array;
-  witness?: Witness;
-  /** End as soon as the goal is reached (tests), or play to the time limit (training). */
-  stopOnSuccess?: boolean;
-}
+const REWARD_PARTS = ['alive', 'lift', 'balance', 'feetOff', 'jerk', 'effort'] as const;
 
 const at = (name: string): number => {
   const i = SENSOR_NAMES.indexOf(name);
@@ -127,8 +70,9 @@ class Views {
   }
 }
 
-export class ChairAttempts {
-  private readonly sim: ChairSim;
+export class ChairAttempts implements EventSim {
+  readonly people = 1;
+  readonly sim: ChairSim;
   private readonly v: Views;
   private readonly footGeoms: number[];
   private readonly footSize: number[][];
@@ -137,8 +81,9 @@ export class ChairAttempts {
   private readonly lastAction = new Float64Array(ACT_SIZE);
   private lastCom: [number, number] = [0, 0];
 
-  constructor(sim: ChairSim, geomId: (name: string) => number) {
-    this.sim = sim;
+  constructor(mj: MainModule) {
+    const sim = (this.sim = new ChairSim(mj));
+    const geomId = (name: string): number => mj.mj_name2id(sim.model, mj.mjtObj.mjOBJ_GEOM.value, name);
     this.v = new Views(sim);
     this.footGeoms = [geomId('foot_l'), geomId('foot_r')];
     const size = sim.model.geom_size as Float64Array;
@@ -210,9 +155,12 @@ export class ChairAttempts {
     return o;
   }
 
-  run(policy: Actor, seed: number, opt: AttemptOptions): AttemptResult {
+  run([policy]: readonly Actor[], seed: number, opt: AttemptOptions): AttemptResult {
+    if (!policy) throw new Error('nobody on the chair');
     const { sim, v, targets, lastAction } = this;
-    const { level, weights: w } = opt;
+    const level = LEVELS[opt.level];
+    const w = opt.weights as Record<(typeof REWARD_PARTS)[number], number>;
+    const witness = opt.witnesses?.[0];
     const before = sim.totalSteps;
     sim.reset(seed);
     v.refresh();
@@ -228,7 +176,7 @@ export class ChairAttempts {
       overlap: 0,
       topSpeed: 0,
     };
-    const parts: RewardParts = { alive: 0, lift: 0, balance: 0, feetOff: 0, jerk: 0, effort: 0 };
+    const parts = { alive: 0, lift: 0, balance: 0, feetOff: 0, jerk: 0, effort: 0 } satisfies RewardParts;
     const frames: Float32Array[] = [];
     lastAction.fill(0);
     const c = sim.bodyChair;
@@ -247,15 +195,7 @@ export class ChairAttempts {
     if (opt.record) frames.push(sim.qposCopy());
     for (let i = 0; i < limit && alive; i++) {
       const obs = this.observe();
-      const stats = opt.obsStats;
-      if (stats) {
-        for (let k = 0; k < OBS_SIZE; k++) {
-          const x = obs[k] as number;
-          stats[k] = (stats[k] as number) + x;
-          stats[OBS_SIZE + k] = (stats[OBS_SIZE + k] as number) + x * x;
-        }
-        stats[2 * OBS_SIZE] = (stats[2 * OBS_SIZE] as number) + 1;
-      }
+      if (opt.obsStats) noteSeen(opt.obsStats, obs);
       const a = policy.act(obs);
       actionToTargets(a, opt.free ?? false, targets);
       sim.setTargets(targets);
@@ -277,7 +217,7 @@ export class ChairAttempts {
         if (opt.record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
       }
       if (!alive) {
-        opt.witness?.reward(0);
+        witness?.reward(0);
         break;
       }
       // Score. "lift" grows until the chair is a little past the goal, so that it does not settle right on the line.
@@ -304,14 +244,14 @@ export class ChairAttempts {
       }
       parts.jerk -= (w.jerk * jerk * CONTROL_DT) / used;
       parts.effort -= (w.effort * effort * CONTROL_DT) / 11;
-      if (opt.witness) {
+      if (witness) {
         const now = total();
-        opt.witness.reward(now - scored);
+        witness.reward(now - scored);
         scored = now;
       }
       if (judge.success && opt.stopOnSuccess) break;
     }
-    opt.witness?.end(alive ? this.observe() : this.obs, !alive);
+    witness?.end(alive ? this.observe() : this.obs, !alive);
     let score = 0;
     for (const name of REWARD_PARTS) score += parts[name];
     return {
@@ -323,11 +263,15 @@ export class ChairAttempts {
       failed: judge.failed,
       duration: steps * TIMESTEP,
       physicsSteps: sim.totalSteps - before,
-      maxTiltSin,
       maxOverlap,
-      legsUpTime: legsUp * TIMESTEP,
-      feetOffTime: feetOff * TIMESTEP,
-      feetLoad: legsUp > 0 ? feetForce / legsUp / TOTAL_WEIGHT : 0,
+      facts: {
+        maxTiltSin,
+        /** Seconds with front legs up, and with both feet off the floor. */
+        legsUpTime: legsUp * TIMESTEP,
+        feetOffTime: feetOff * TIMESTEP,
+        /** Average share of the total weight carried by the feet while the front legs were up. */
+        feetLoad: legsUp > 0 ? feetForce / legsUp / TOTAL_WEIGHT : 0,
+      },
       pushes: pushes?.given ?? [],
       frames,
     };

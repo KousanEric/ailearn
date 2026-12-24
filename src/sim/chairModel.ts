@@ -89,15 +89,15 @@ export const SIT_POSE: Record<JointName, number> = {
 export const SIT_LEAN = 6;
 
 const f = (v: number): string => (Math.abs(v) < 1e-12 ? '0' : v.toFixed(6).replace(/\.?0+$/, ''));
-const vec = (...v: number[]): string => v.map(f).join(' ');
+export const vec = (...v: number[]): string => v.map(f).join(' ');
 
 /** Explicit inertia from Winter's centre-of-mass and gyration tables (limb hangs along -z). */
-function limbInertial(mass: number, length: number, com: number, gyration: number): string {
+export function limbInertial(mass: number, length: number, com: number, gyration: number): string {
   const along = mass * (gyration * length) ** 2;
   return `<inertial pos="${vec(0, 0, -com * length)}" mass="${f(mass)}" diaginertia="${vec(along, along, along * 0.12)}"/>`;
 }
 
-function boxInertial(pos: string, mass: number, x: number, y: number, z: number): string {
+export function boxInertial(pos: string, mass: number, x: number, y: number, z: number): string {
   const k = mass / 12;
   return `<inertial pos="${pos}" mass="${f(mass)}" diaginertia="${vec(k * (y * y + z * z), k * (x * x + z * z), k * (x * x + y * y))}"/>`;
 }

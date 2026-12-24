@@ -1,0 +1,74 @@
+// What all events have in common: some people, each with a brain, try something once.
+import type { MainModule, MjModel } from '@mujoco/mujoco';
+import type { LevelId } from './judge.ts';
+
+/** Weight of every part of the score, per second of simulated time. Every event has its own parts. */
+export type RewardWeights = Readonly<Record<string, number>>;
+export type RewardParts = Record<string, number>;
+
+export interface AttemptResult {
+  seed: number;
+  score: number;
+  parts: RewardParts;
+  seconds: number; // longest valid hold
+  success: boolean;
+  failed: string | null;
+  duration: number; // simulated seconds until the end
+  physicsSteps: number;
+  /** Deepest overlap between a person and anything else, metres. */
+  maxOverlap: number;
+  /** When somebody pushed (seconds into the attempt) and how hard (newtons, plus is forwards). */
+  pushes: { at: number; force: number }[];
+  /** Numbers worth knowing that only this event has. */
+  facts: Record<string, number>;
+  /** 30 fps states, only when recording. */
+  frames: Float32Array[];
+}
+
+/** Anything that looks at the situation and answers with 11 numbers between -1 and 1. */
+export interface Actor {
+  act(obs: Float64Array): Float64Array;
+}
+
+/** Hears about every moment of an attempt. Used by the algorithms that learn from single movements. */
+export interface Witness {
+  /** Score earned by the latest movement. */
+  reward(value: number): void;
+  /** The situation at the end. `failed` is false if only the time was up. */
+  end(obs: Float64Array, failed: boolean): void;
+}
+
+export interface AttemptOptions {
+  level: LevelId;
+  weights: RewardWeights;
+  /** Allow different movements left and right. */
+  free?: boolean;
+  record?: boolean;
+  /** Adds up observations for normalisation: [sum..., sum of squares..., count]. */
+  obsStats?: Float64Array;
+  /** One for every person. */
+  witnesses?: readonly Witness[];
+  /** End as soon as the goal is reached (tests), or play to the time limit (training). */
+  stopOnSuccess?: boolean;
+}
+
+/** One event in its own physics world. */
+export interface EventSim {
+  /** Everybody has a brain of their own, or the same one. */
+  readonly people: number;
+  readonly sim: { readonly model: MjModel; reset(seed: number): void; qposCopy(): Float32Array };
+  /** One actor for every person. */
+  run(actors: readonly Actor[], seed: number, opt: AttemptOptions): AttemptResult;
+}
+export type OpenEvent = (mj: MainModule) => EventSim;
+
+/** Adds one observation to the sums. */
+export function noteSeen(stats: Float64Array, obs: Float64Array): void {
+  const n = obs.length;
+  for (let k = 0; k < n; k++) {
+    const x = obs[k] as number;
+    stats[k] = (stats[k] as number) + x;
+    stats[n + k] = (stats[n + k] as number) + x * x;
+  }
+  stats[2 * n] = (stats[2 * n] as number) + 1;
+}

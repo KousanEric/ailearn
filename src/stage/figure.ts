@@ -144,10 +144,15 @@ function chair(info: ModelInfo): Piece[] {
   return out;
 }
 
+/** The names of everybody's body parts begin with one of these. A person alone has no prefix. */
+const people = (info: ModelInfo): string[] => ['', 'a_', 'b_'].filter((p) => info.bodies.some((b) => b.name === `${p}pelvis`));
+
 const pieces = (info: ModelInfo, bones: Bones, close: boolean): Piece[] => [
-  ...[...bones].map(([body, geometry]) => ({ body, kind: 'bone' as const, geometry })),
-  ...chair(info),
-  ...(close ? hardware() : []),
+  ...people(info).flatMap((p) => [
+    ...[...bones].map(([body, geometry]) => ({ body: p + body, kind: 'bone' as const, geometry })),
+    ...(close ? hardware().map((x) => ({ ...x, body: p + x.body })) : []),
+  ]),
+  ...(info.bodies.some((b) => b.name === 'chair') ? chair(info) : []),
 ];
 
 /** The cloth number on the chest, 20 x 18 cm, held by four pins. It always shows the generation on screen. */
@@ -214,26 +219,30 @@ class Skeleton {
     const axis = new Vector3();
     for (const [i, body] of this.info.bodies.entries()) {
       const node = this.nodes[i];
-      const j = body.joint;
-      if (!node || !j) continue;
-      const at = j.qposAdr;
-      if (j.kind === 'free') {
+      const [first] = body.joints;
+      if (!node || !first) continue;
+      if (first.kind === 'free') {
+        const at = first.qposAdr;
         node.position.set(lerp(a, b, at, mix), lerp(a, b, at + 1, mix), lerp(a, b, at + 2, mix));
         readQuat(this.q0, a, at + 3);
         readQuat(this.q1, b, at + 3);
         node.quaternion.copy(this.q0).slerp(this.q1, mix);
-      } else {
-        readQuat(node.quaternion, body.quat);
-        this.turn.setFromAxisAngle(axis.fromArray(j.axis), lerp(a, b, at, mix));
-        node.quaternion.multiply(this.turn);
+        continue;
       }
+      readQuat(node.quaternion, body.quat);
+      for (const j of body.joints) node.quaternion.multiply(this.turn.setFromAxisAngle(axis.fromArray(j.axis), lerp(a, b, j.qposAdr, mix)));
     }
   }
 }
 
-/** One visible person and chair. */
+/** Partners can be told apart: the first one wears a solid cloth, the second one a white cloth with a border. */
+const clothsFor = (info: ModelInfo, size?: number): { body: string; cloth: NumberCloth }[] =>
+  people(info).map((p, i, all) => ({ body: `${p}chest`, cloth: new NumberCloth(all.length === 1 ? 'plain' : i === 0 ? 'solid' : 'border', undefined, size) }));
+const clothMaterial = (cloth: NumberCloth): MeshStandardMaterial => new MeshStandardMaterial({ map: cloth.texture, roughness: 0.95, side: DoubleSide });
+
+/** Everybody who takes part in one attempt, seen from close by. */
 export class Figure extends Skeleton {
-  private readonly cloth = new NumberCloth();
+  private readonly cloths: ReturnType<typeof clothsFor>;
   constructor(info: ModelInfo, bones: Bones) {
     super(info);
     const add = (body: string, mesh: Mesh): void => {
@@ -242,12 +251,15 @@ export class Figure extends Skeleton {
       this.node(body).add(mesh);
     };
     for (const p of pieces(info, bones, true)) add(p.body, new Mesh(p.geometry, material(p.kind)));
-    add('chest', new Mesh(clothShape(), new MeshStandardMaterial({ map: this.cloth.texture, roughness: 0.95, side: DoubleSide })));
-    add('chest', new Mesh(safetyPins(), BRASS));
+    this.cloths = clothsFor(info);
+    for (const { body, cloth } of this.cloths) {
+      add(body, new Mesh(clothShape(), clothMaterial(cloth)));
+      add(body, new Mesh(safetyPins(), BRASS));
+    }
   }
   /** The number on the chest: the generation this figure belongs to. */
   set number(text: string) {
-    this.cloth.write(text);
+    for (const c of this.cloths) c.cloth.write(text);
   }
 }
 
@@ -256,7 +268,7 @@ export class Crowd {
   readonly root = new Group();
   readonly members: CrowdMember[];
   private readonly parts: { mesh: InstancedMesh; body: string }[] = [];
-  private readonly shared: { cloth: NumberCloth; mesh: InstancedMesh } | null = null;
+  private readonly shared: { cloth: NumberCloth; mesh: InstancedMesh }[] = [];
 
   /** `numbers`: a different number for everybody, or the same one, which is much cheaper to draw. */
   constructor(info: ModelInfo, bones: Bones, count: number, numbers: 'none' | 'own' | 'same' = 'none') {
@@ -273,22 +285,21 @@ export class Crowd {
     };
     for (const { body, kind, geometry } of pieces(info, bones, false)) add(body, geometry, material(kind));
     if (numbers === 'same') {
-      const cloth = new NumberCloth(undefined, 256);
-      this.shared = { cloth, mesh: add('chest', clothShape(), new MeshStandardMaterial({ map: cloth.texture, roughness: 0.95, side: DoubleSide })) };
+      this.shared = clothsFor(info, 256).map(({ body, cloth }) => ({ cloth, mesh: add(body, clothShape(), clothMaterial(cloth)) }));
       this.mark([]);
     }
   }
 
   /** The same number for the whole class. */
   set number(text: string) {
-    this.shared?.cloth.write(text);
+    for (const s of this.shared) s.cloth.write(text);
   }
   /** These members wear a coloured cloth instead of a white one. */
   mark(chosen: readonly number[]): void {
-    if (!this.shared) return;
-    const { mesh } = this.shared;
-    this.members.forEach((_, i) => mesh.setColorAt(i, chosen.includes(i) ? MARKED : PLAIN));
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (const { mesh } of this.shared) {
+      this.members.forEach((_, i) => mesh.setColorAt(i, chosen.includes(i) ? MARKED : PLAIN));
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
   }
 
   /** Call after posing the members. */
@@ -302,17 +313,19 @@ export class Crowd {
 }
 
 export class CrowdMember extends Skeleton {
-  private cloth: NumberCloth | null = null;
+  private cloths: ReturnType<typeof clothsFor> = [];
   /** Everything else is drawn for the whole crowd at once, but every number is a different piece of cloth. */
   wearNumber(): Group {
-    this.cloth = new NumberCloth(undefined, 256);
-    const mesh = new Mesh(clothShape(), new MeshStandardMaterial({ map: this.cloth.texture, roughness: 0.95, side: DoubleSide }));
-    mesh.castShadow = mesh.receiveShadow = true;
-    this.node('chest').add(mesh);
+    this.cloths = clothsFor(this.info, 256);
+    for (const { body, cloth } of this.cloths) {
+      const mesh = new Mesh(clothShape(), clothMaterial(cloth));
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.node(body).add(mesh);
+    }
     return this.root;
   }
   set number(text: string) {
-    this.cloth?.write(text);
+    for (const c of this.cloths) c.cloth.write(text);
   }
   world(body: string): Matrix4 {
     return this.node(body).matrixWorld;

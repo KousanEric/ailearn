@@ -1,12 +1,18 @@
 // A plain-data description of the model, so the stage can draw it without MuJoCo.
 import type { MainModule, MjModel } from '@mujoco/mujoco';
 
+export interface JointInfo {
+  kind: 'free' | 'hinge';
+  qposAdr: number;
+  axis: number[];
+}
 export interface BodyInfo {
   name: string;
   parent: number;
   pos: number[];
   quat: number[]; // w x y z, as in MuJoCo
-  joint: null | { kind: 'free' | 'hinge'; qposAdr: number; axis: number[] };
+  /** In the order in which they turn the body. All of them turn it around its own origin. */
+  joints: JointInfo[];
 }
 export interface GeomInfo {
   name: string;
@@ -33,18 +39,17 @@ export function describeModel(mj: MainModule, model: MjModel): ModelInfo {
   ]);
   const bodies: BodyInfo[] = [];
   for (let b = 0; b < model.nbody; b++) {
-    let joint: BodyInfo['joint'] = null;
-    if (at(model.body_jntnum, b) > 0) {
-      const j = at(model.body_jntadr, b);
+    const joints = Array.from({ length: at(model.body_jntnum, b) }, (_, k): JointInfo => {
+      const j = at(model.body_jntadr, b) + k;
       const free = at(model.jnt_type, j) === mj.mjtJoint.mjJNT_FREE.value;
-      joint = { kind: free ? 'free' : 'hinge', qposAdr: at(model.jnt_qposadr, j), axis: slice(model.jnt_axis, j, 3) };
-    }
+      return { kind: free ? 'free' : 'hinge', qposAdr: at(model.jnt_qposadr, j), axis: slice(model.jnt_axis, j, 3) };
+    });
     bodies.push({
       name: mj.mj_id2name(model, mj.mjtObj.mjOBJ_BODY.value, b),
       parent: at(model.body_parentid, b),
       pos: slice(model.body_pos, b, 3),
       quat: slice(model.body_quat, b, 4),
-      joint,
+      joints,
     });
   }
   const geoms: GeomInfo[] = [];

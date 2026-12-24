@@ -1,6 +1,7 @@
 // Trains one AI in the background of the page. It has its own clock: it does not wait for the screen,
 // so a hidden tab keeps learning. The learning itself is in src/train/learner.ts, shared with the Node trainer.
-import { worldHash } from '../train/config.ts';
+import type { EventId } from '../sim/events.ts';
+import { TASKS, worldHash } from '../train/config.ts';
 import { Paused, dispatch } from '../train/dispatch.ts';
 import { type ExportedCheckpoint, encodeFloats, storeExplore } from '../train/exported.ts';
 import { Learner, type Row } from '../train/learner.ts';
@@ -10,7 +11,7 @@ import { ALGORITHMS, type AlgorithmId } from '../train/algorithms/index.ts';
 import type { FromRollout } from './rollout.worker.ts';
 
 export type ToTrainer =
-  | { type: 'open'; strategy: AlgorithmId; seed: number }
+  | { type: 'open'; event: EventId; strategy: AlgorithmId; seed: number }
   | { type: 'start'; workers: number }
   | { type: 'pause' }
   | { type: 'restart' }
@@ -48,13 +49,13 @@ class Pool {
 }
 
 const pool = new Pool();
-let run: { id: string; strategy: AlgorithmId; seed: number; store: Store; learner: Learner } | null = null;
+let run: { id: string; store: Store; learner: Learner } | null = null;
 let wanted = false; // should training be going on?
 let workers = 2;
 let loop: Promise<void> | null = null;
 
-async function open(strategy: AlgorithmId, seed: number): Promise<void> {
-  const id = `chair1-${strategy}-s${seed}-${worldHash(1)}`;
+async function open(event: EventId, strategy: AlgorithmId, seed: number): Promise<void> {
+  const id = `${event}1-${strategy}-s${seed}-${worldHash(event, 1)}`;
   // Two tabs must not train the same AI: they would overwrite each other. The lock ends with this worker.
   try {
     await new Promise<void>((done, fail) => {
@@ -65,9 +66,9 @@ async function open(strategy: AlgorithmId, seed: number): Promise<void> {
   }
   const store = await openStore();
   const { snapshot, rows } = await store.load(id);
-  const learner = new Learner(ALGORITHMS[strategy], seed, Infinity, snapshot ?? undefined);
+  const learner = new Learner(ALGORITHMS[strategy], seed, Infinity, snapshot ?? undefined, TASKS[event][1]);
   learner.finished = rows.some((r) => r.type === 'end');
-  run = { id, strategy, seed, store, learner };
+  run = { id, store, learner };
   post({ type: 'opened', rows, permanent: store.permanent });
   post({ type: 'state', state: learner.finished ? 'finished' : 'ready' });
 }
@@ -130,7 +131,7 @@ async function stop(): Promise<void> {
 self.onmessage = async (e: MessageEvent<ToTrainer>): Promise<void> => {
   const m = e.data;
   try {
-    if (m.type === 'open') await open(m.strategy, m.seed);
+    if (m.type === 'open') await open(m.event, m.strategy, m.seed);
     else if (m.type === 'start') {
       workers = m.workers;
       start();
@@ -138,7 +139,8 @@ self.onmessage = async (e: MessageEvent<ToTrainer>): Promise<void> => {
     else if (run && m.type === 'restart') {
       await stop();
       await run.store.clear(run.id);
-      run.learner = new Learner(ALGORITHMS[run.strategy], run.seed);
+      const { algorithm, seed, task } = run.learner;
+      run.learner = new Learner(algorithm, seed, Infinity, undefined, task);
       post({ type: 'opened', rows: [], permanent: run.store.permanent });
       post({ type: 'state', state: 'ready' });
     } else if (run && m.type === 'checkpoint') {

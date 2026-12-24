@@ -84,7 +84,7 @@ describe('the twins', () => {
     expect(c[0]).toBeLessThan(0);
   });
   it('practise in exactly the same way: only the judging is different', () => {
-    expect(PPO.plan(PPO.start(3), 3, TASKS[1])).toEqual(GRPO.plan(GRPO.start(3), 3, TASKS[1]));
+    expect(PPO.plan(PPO.start(3), 3, TASKS.chair[1])).toEqual(GRPO.plan(GRPO.start(3), 3, TASKS.chair[1]));
   });
   it('PPO praises what beats the prediction, and expects nothing after a fall', () => {
     const predictions = Float64Array.of(1, 1, 1, 9);

@@ -19,6 +19,6 @@ const list: ExportedRunInfo[] = names.map((name) => {
   const text = JSON.stringify(run);
   writeFileSync(`public/runs/${name}.json`, text);
   console.log(`${name}: ${(text.length / 1024).toFixed(0)} kB`);
-  return { name, strategy: run.config.strategy, seed: run.config.runSeed, level: run.config.level };
+  return { name, event: run.config.event, strategy: run.config.strategy, seed: run.config.runSeed, level: run.config.level };
 });
 writeFileSync('public/runs/index.json', JSON.stringify(list));

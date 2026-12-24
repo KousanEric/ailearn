@@ -12,6 +12,7 @@ import { EN } from './ui/words.ts';
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const player = new Player(new MainStage(186), chooseBrain);
+player.open('chair');
 player.onShow = () => drawNumbers();
 player.onError = (message) => (el('detail').textContent = message);
 const curve = new Curve(el('curve'), (g) => {
@@ -51,7 +52,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
   const r = await fetch(`/live-data/brain/${run.name}/${generation}`);
   if (!r.ok) throw new Error(`generation ${generation} is not available`);
   const { config, checkpoint } = (await r.json()) as { config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
-  if (config.world !== worldHash(config.level)) throw new Error('this run used different physics or rules');
+  if (config.world !== worldHash(config.event, config.level)) throw new Error('this run used different physics or rules');
   return [{ run: run.name, config, checkpoint }];
 }
 
@@ -59,7 +60,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
 function milestone(r: LiveAi): string {
   const m = milestones(r).at(-1);
   const stuck = stuckFor(r);
-  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m, 1) : EN.noMilestone}`;
+  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m, EN.events.chair, 1) : EN.events.chair.notYet}`;
 }
 
 function drawNumbers(): void {

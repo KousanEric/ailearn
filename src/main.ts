@@ -1,4 +1,5 @@
 // The main page: watch an AI learn, in this browser or in a run trained before.
+import { EVENT_IDS, type EventId } from './sim/events.ts';
 import type { LevelId } from './sim/judge.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
@@ -9,10 +10,11 @@ import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
 import { AdvancedPanel, type Settings } from './ui/advanced.ts';
 import { Curve } from './ui/curve.ts';
 import { type Brain, Player } from './ui/player.ts';
-import { EN, ZH, type Words } from './ui/words.ts';
+import { EN, type EventWords, ZH, type Words } from './ui/words.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const goButton = el<HTMLButtonElement>('go');
+const eventPick = el<HTMLSelectElement>('event-pick');
 const sourcePick = el<HTMLSelectElement>('source');
 const strategyPick = el<HTMLSelectElement>('strategy');
 const levelPick = el<HTMLSelectElement>('level');
@@ -21,6 +23,7 @@ const levelPick = el<HTMLSelectElement>('level');
 const MOST_WORKERS = Math.min(16, Math.max(2, navigator.hardwareConcurrency || 2));
 
 interface Choice extends Settings {
+  event: EventId;
   kind: Source['kind'];
   strategy: AlgorithmId;
   seed: number;
@@ -61,7 +64,7 @@ const memory = {
   },
 };
 
-const choice: Choice = { kind: 'browser', strategy: 'ppo', seed: 1, level: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
+const choice: Choice = { event: 'chair', kind: 'browser', strategy: 'ppo', seed: 1, level: 1, lang: 'en', workers: Math.max(2, MOST_WORKERS - 2), savePower: false, slow: false, ...memory.read() };
 choice.workers = Math.min(MOST_WORKERS, choice.workers);
 let words: Words = choice.lang === 'zh' ? ZH : EN;
 let recorded: ExportedRunInfo[] = [];
@@ -89,7 +92,8 @@ player.onError = (message) => {
 };
 
 const wayName = (id: AlgorithmId): string => `${words.ways[id].name} (${words.ways[id].short})`;
-const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.config.runSeed}-${s.config.level}`;
+const eventWords = (): EventWords => words.events[choice.event];
+const runName = (s: Source): string => `${s.kind}-${s.config.event}-${s.config.strategy}-${s.config.runSeed}-${s.config.level}`;
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
 
@@ -109,6 +113,8 @@ async function chooseBrain(): Promise<Brain[] | null> {
   return list.map((c) => ({ run: runName(from), config: from.config, checkpoint: c as ExportedCheckpoint }));
 }
 
+const ofEvent = (): ExportedRunInfo[] => recorded.filter((r) => r.event === choice.event);
+
 function pick(generation: number | null): void {
   picked = generation === newest() ? null : generation;
   const wanted = picked ?? newest();
@@ -123,18 +129,21 @@ async function openSource(change: Partial<Choice> = {}, carryOn = false): Promis
   source = null;
   picked = null;
   problem = '';
-  player.clear();
+  player.open(choice.event);
+  // Not every event has been trained before.
+  if (choice.kind === 'recorded' && !ofEvent().length) choice.kind = 'browser';
+  buildControls();
   update();
   try {
     let next: Source;
     if (choice.kind === 'recorded') {
       // As close to the wish as possible: the same way of practising first, then the level, then the same AI.
       const fit = (r: ExportedRunInfo): number => (r.strategy === choice.strategy ? 4 : 0) + (r.level === choice.level ? 2 : 0) + (r.seed === choice.seed ? 1 : 0);
-      const run = recorded.reduce<ExportedRunInfo | undefined>((a, b) => (!a || fit(b) > fit(a) ? b : a), undefined);
+      const run = ofEvent().reduce<ExportedRunInfo | undefined>((a, b) => (!a || fit(b) > fit(a) ? b : a), undefined);
       if (!run) throw new Error('No pre-trained runs were published with this page.');
       Object.assign(choice, { strategy: run.strategy, seed: run.seed, level: run.level });
       next = await RecordedSource.load(run.name);
-    } else next = new BrowserSource(choice.strategy, choice.seed);
+    } else next = new BrowserSource(choice.event, choice.strategy, choice.seed);
     if (mine !== opening) return next.close();
     source = next;
   } catch (e) {
@@ -176,7 +185,7 @@ function buildControls(): void {
   document.title = words.title;
   const level = source?.config.level ?? 1;
   curve.words = words.curve;
-  el('event').textContent = `${words.title} · ${words.event(level)}`;
+  el('event').textContent = `${words.title} · ${words.atLevel(eventWords().name, level)}`;
   el('safety').textContent = words.safety;
   el('advanced').textContent = words.advanced;
   el('language').textContent = words.other;
@@ -186,14 +195,18 @@ function buildControls(): void {
   el('view-row').textContent = words.viewRow;
   el('view-class').textContent = words.viewClass;
   writeFloor();
-  sourcePick.replaceChildren(new Option(words.here, 'browser'), ...(recorded.length ? [new Option(words.recorded, 'recorded')] : []));
+  eventPick.replaceChildren(...EVENT_IDS.map((e) => new Option(words.events[e].name, e)));
+  eventPick.value = choice.event;
+  eventPick.title = words.eventPick;
+  const before = ofEvent();
+  sourcePick.replaceChildren(new Option(words.here, 'browser'), ...(before.length ? [new Option(words.recorded, 'recorded')] : []));
   sourcePick.value = choice.kind;
-  sourcePick.hidden = recorded.length === 0;
-  const offered = choice.kind === 'recorded' ? ALGORITHM_IDS.filter((s) => recorded.some((r) => r.strategy === s)) : ALGORITHM_IDS;
+  sourcePick.hidden = before.length === 0;
+  const offered = choice.kind === 'recorded' ? ALGORITHM_IDS.filter((s) => before.some((r) => r.strategy === s)) : ALGORITHM_IDS;
   strategyPick.replaceChildren(...offered.map((s) => new Option(wayName(s), s)));
   strategyPick.value = choice.strategy;
-  const levels = [...new Set(recorded.filter((r) => r.strategy === choice.strategy).map((r) => r.level))].sort();
-  levelPick.replaceChildren(...levels.map((l) => new Option(words.levels[l].name, String(l))));
+  const levels = [...new Set(before.filter((r) => r.strategy === choice.strategy).map((r) => r.level))].sort();
+  levelPick.replaceChildren(...levels.map((l) => new Option(eventWords().levels[l].name, String(l))));
   levelPick.value = String(level);
   levelPick.hidden = choice.kind !== 'recorded' || levels.length < 2;
   strategyPick.title = `${words.ways[choice.strategy].sentence} ${words.ways[choice.strategy].differs}`;
@@ -249,7 +262,7 @@ function update(): void {
   const c: ExportedCheckpoint | undefined = mine?.checkpoint;
   el('generation').textContent = c ? words.generation(c.generation) : untouched ? words.notStarted : state === 'training' ? words.testingFirst : problem || state === 'busy' || state === 'failed' ? '' : words.loading;
   el('rate').textContent = c ? words.success(percent(c)) : '';
-  el('result').textContent = c ? words.result(c.median, words.levels[level].goal) : '';
+  el('result').textContent = c ? eventWords().result(c.median, eventWords().levels[level].goal) : '';
   const isReplay = c !== undefined && last !== undefined && c.generation !== last;
   el('where').textContent =
     problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');
@@ -266,15 +279,16 @@ function update(): void {
   const marks = h ? milestones(h) : [];
   const stuck = h ? stuckFor(h) : 0;
   const story = marks.at(-1);
+  const tale = story ? words.milestone(story, eventWords(), level) : eventWords().notYet;
   el('milestone').textContent =
-    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${story ? words.milestone(story, level) : words.noMilestone}` : story ? words.milestone(story, level) : words.noMilestone;
+    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${tale}` : tale;
   curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation) });
 
   for (const v of ['one', 'row', 'class'] as const) el(`view-${v}`).setAttribute('aria-pressed', String(view === v));
   el('view-class').hidden = !!mine && !hasClass(mine.config, mine.checkpoint);
   const many = player.lineup.length > 1;
   document.body.classList.toggle('row-view', many);
-  if (mine && many) el('result').textContent = player.lineup.length > 5 ? words.classHint[classKind[mine.config.strategy]] : words.rowHint;
+  if (mine && many) el('result').textContent = player.isClass ? words.classHint[classKind[mine.config.strategy]](player.lineup.length) : words.rowHint;
 
   goButton.hidden = source?.kind === 'recorded';
   goButton.textContent = training() ? words.pause : untouched || !source ? words.start : words.resume;
@@ -297,6 +311,7 @@ async function exportRun(kind: 'json' | 'csv'): Promise<void> {
 goButton.onclick = toggle;
 el('newest').onclick = () => pick(null);
 for (const v of ['one', 'row', 'class'] as const) el(`view-${v}`).onclick = () => setView(v);
+eventPick.onchange = () => void openSource({ event: eventPick.value as EventId });
 sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
 levelPick.onchange = () => void openSource({ level: Number(levelPick.value) as LevelId });
 strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as AlgorithmId });
@@ -341,8 +356,7 @@ requestAnimationFrame(draw);
 recorded = await RecordedSource.list();
 // Came here from a room: ?watch=ppo-s3
 const wanted = recorded.find((r) => r.name === new URLSearchParams(location.search).get('watch'));
-if (wanted) Object.assign(choice, { kind: 'recorded', strategy: wanted.strategy, seed: wanted.seed, level: wanted.level });
+if (wanted) Object.assign(choice, { event: wanted.event, kind: 'recorded', strategy: wanted.strategy, seed: wanted.seed, level: wanted.level });
 // First visit: show something that has already learned, if there is any. Its label says pre-trained.
-else if (!memory.read().kind && recorded[0]) Object.assign(choice, { kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed, level: recorded[0].level });
-if (choice.kind === 'recorded' && !recorded.length) choice.kind = 'browser';
+else if (!memory.read().kind && recorded[0]) Object.assign(choice, { event: recorded[0].event, kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed, level: recorded[0].level });
 await openSource({}, choice.kind === 'browser' && memory.training);

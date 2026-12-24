@@ -1,6 +1,6 @@
 // One AI that practises, learns and is tested. Pure logic: no files, no browser, no threads.
 // The Node trainer and the browser trainer both use this, so they learn in exactly the same way.
-import { type AttemptResult, REWARD_PARTS, type RewardParts } from '../sim/chairAttempt.ts';
+import type { AttemptResult, RewardParts } from '../sim/attempt.ts';
 import { TIMESTEP } from '../sim/chairModel.ts';
 import { type Algorithm, type Mind } from './algorithms/common.ts';
 import { TASKS, type Task } from './config.ts';
@@ -50,7 +50,8 @@ export interface TestRow {
   best: number;
   seconds: number[];
   failed: Record<string, number>;
-  feetLoad: number;
+  /** Averages of what only this event measures. */
+  facts: Record<string, number>;
   attempts: number;
   simHours: number;
 }
@@ -71,6 +72,8 @@ export type Row = GenerationRow | TestRow | ExamRow | EndRow;
 
 const chunk = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+const averages = (rows: readonly Record<string, number>[]): Record<string, number> =>
+  Object.fromEntries(Object.keys(rows[0] ?? {}).map((n) => [n, +mean(rows.map((r) => r[n] as number)).toFixed(4)]));
 export const median = (xs: readonly number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
   const h = s.length >> 1;
@@ -94,7 +97,7 @@ export class Learner {
   private s: Snapshot;
 
   /** `budget`: practice in physics steps after which it stops, learned or not. */
-  constructor(algorithm: Algorithm, seed: number, budget = Infinity, from?: Snapshot, task = TASKS[1]) {
+  constructor(algorithm: Algorithm, seed: number, budget = Infinity, from?: Snapshot, task = TASKS.chair[1]) {
     this.algorithm = algorithm;
     this.seed = seed;
     this.budget = budget;
@@ -134,7 +137,7 @@ export class Learner {
       simSteps: c.simSteps,
       mean: mean(scores),
       max: Math.max(...scores),
-      parts: Object.fromEntries(REWARD_PARTS.map((n) => [n, +mean(results.map((r) => r.parts[n])).toFixed(4)])) as RewardParts,
+      parts: averages(results.map((r) => r.parts)),
       bestSeconds: Math.max(...results.map((r) => r.seconds)),
     };
   }
@@ -173,7 +176,7 @@ export class Learner {
         best: c.best,
         seconds: seconds.map((x) => +x.toFixed(3)),
         failed,
-        feetLoad: mean(tests.map((r) => r.feetLoad)),
+        facts: averages(tests.map((r) => r.facts)),
         attempts: c.attempts,
         simHours: hours,
       },

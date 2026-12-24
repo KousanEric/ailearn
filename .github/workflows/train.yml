@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       name: ${{ steps.read.outputs.name }}
+      event: ${{ steps.read.outputs.event }}
       rooms: ${{ steps.read.outputs.rooms }}
       seeds: ${{ steps.read.outputs.seeds }}
       hours: ${{ steps.read.outputs.hours }}
@@ -30,6 +31,7 @@ jobs:
           echo "name=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
           for key in rooms seeds hours; do echo "$key=$(jq -ce ".$key" "$file")" >> "$GITHUB_OUTPUT"; done
           echo "climb=$(jq -c '.climb // 1' "$file")" >> "$GITHUB_OUTPUT"
+          echo "event=$(jq -r '.event // "chair"' "$file")" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   train:
@@ -44,6 +46,7 @@ jobs:
         room: ${{ fromJSON(needs.plan.outputs.rooms) }}
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     env:
+      EVENT: ${{ needs.plan.outputs.event }}
       ROOM: ${{ matrix.room }}
       SEED: ${{ matrix.seed }}
       HOURS: ${{ needs.plan.outputs.hours }}
@@ -63,7 +66,7 @@ jobs:
         run: |
           scripts/cloud-live.sh &
           show=$!
-          timeout 320m env -u TOKEN node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --threads 1 || [ $? -eq 124 ]
+          timeout 320m env -u TOKEN node scripts/rooms.ts --event "$EVENT" --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --threads 1 || [ $? -eq 124 ]
           kill $show
           scripts/cloud-live.sh once
       - run: lscpu | grep 'Model name' > "runs/cloud/$ROOM-s$SEED/computer.txt"

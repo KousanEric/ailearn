@@ -1,5 +1,6 @@
 // Where the page gets a training run from. The page does not know or care which one it is,
 // except for the label: training in this browser, or trained before.
+import type { EventId } from '../sim/events.ts';
 import type { FromTrainer, ToTrainer, TrainerState } from '../workers/trainer.worker.ts';
 import { TEST_EVERY } from './learner.ts';
 import { TASKS, worldHash } from './config.ts';
@@ -26,8 +27,8 @@ export interface Source {
   close(): void;
 }
 
-function configOf(strategy: AlgorithmId, runSeed: number): ExportedRun['config'] {
-  return { level: 1, weights: TASKS[1].weights, testEvery: TEST_EVERY, runSeed, world: worldHash(1), strategy, budget: null };
+function configOf(event: EventId, strategy: AlgorithmId, runSeed: number): ExportedRun['config'] {
+  return { event, level: 1, weights: TASKS[event][1].weights, testEvery: TEST_EVERY, runSeed, world: worldHash(event, 1), strategy, budget: null };
 }
 
 /** Real training, in workers of this very page. */
@@ -43,8 +44,8 @@ export class BrowserSource implements Source {
   private readonly waiting = new Map<number, (c: ExportedCheckpoint[]) => void>();
   private asked = 0;
 
-  constructor(strategy: AlgorithmId, seed: number) {
-    this.config = configOf(strategy, seed);
+  constructor(event: EventId, strategy: AlgorithmId, seed: number) {
+    this.config = configOf(event, strategy, seed);
     this.worker.onerror = (e) => this.failed(e.message || 'training could not start');
     this.worker.onmessage = (e: MessageEvent<FromTrainer>) => {
       const m = e.data;
@@ -63,7 +64,7 @@ export class BrowserSource implements Source {
       } else for (const row of m.rows) addRow(this.history, row);
       this.onChange();
     };
-    this.send({ type: 'open', strategy, seed });
+    this.send({ type: 'open', event, strategy, seed });
   }
   private failed(message: string): void {
     this.state = 'failed';
@@ -84,8 +85,8 @@ export class BrowserSource implements Source {
     return (await this.ask({ type: 'checkpoint', generation }))[0];
   }
   async exportRun(): Promise<ExportedRun> {
-    const { strategy, runSeed } = this.config;
-    return { name: `${strategy}-s${runSeed}`, config: this.config, checkpoints: await this.ask({ type: 'checkpoints' }), exams: this.history.exams };
+    const { event, strategy, runSeed } = this.config;
+    return { name: `${event}-${strategy}-s${runSeed}`, config: this.config, checkpoints: await this.ask({ type: 'checkpoints' }), exams: this.history.exams };
   }
   start(workers: number): void {
     this.send({ type: 'start', workers });
@@ -111,9 +112,9 @@ export class RecordedSource implements Source {
   private readonly run: ExportedRun;
 
   constructor(run: ExportedRun) {
-    if (run.config.world !== worldHash(run.config.level)) throw new Error('This run was trained with different physics or rules.');
+    if (run.config.world !== worldHash(run.config.event, run.config.level)) throw new Error('This run was trained with different physics or rules.');
     this.run = run;
-    for (const c of run.checkpoints) addRow(this.history, { ...c, type: 'test', seconds: c.seconds ?? [], failed: {}, feetLoad: 0 });
+    for (const c of run.checkpoints) addRow(this.history, { ...c, type: 'test', seconds: c.seconds ?? [], failed: {}, facts: {} });
     const last = run.checkpoints.at(-1);
     const learned = run.exams.find((e) => e.passed >= PASS_EXAM);
     Object.assign(this.history, {

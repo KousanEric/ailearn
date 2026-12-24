@@ -1,6 +1,7 @@
 import type { Explore } from './explore.ts';
 import type { History } from './history.ts';
-import type { RewardWeights } from '../sim/chairAttempt.ts';
+import type { RewardWeights } from '../sim/attempt.ts';
+import type { EventId } from '../sim/events.ts';
 import type { LevelId } from '../sim/judge.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 
@@ -25,7 +26,7 @@ export type StoredExplore = Exclude<Explore, { kind: 'own' }> | { kind: 'own'; h
 export interface ExportedRun {
   name: string;
   /** budget: physics steps this AI may practise, or null for no limit. */
-  config: { level: LevelId; weights: RewardWeights; testEvery: number; runSeed: number; world: string; strategy: AlgorithmId; budget: number | null };
+  config: { event: EventId; level: LevelId; weights: RewardWeights; testEvery: number; runSeed: number; world: string; strategy: AlgorithmId; budget: number | null };
   checkpoints: ExportedCheckpoint[];
   exams: { generation: number; passed: number; of: number }[];
 }
@@ -33,6 +34,7 @@ export interface ExportedRun {
 /** One line of public/runs/index.json. */
 export interface ExportedRunInfo {
   name: string;
+  event: EventId;
   strategy: AlgorithmId;
   seed: number;
   level: LevelId;

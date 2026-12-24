@@ -1,0 +1,7 @@
+{
+  "why": "First try of the second event, back to back: can it be learned with these rules and points, and by whom?",
+  "event": "backs",
+  "rooms": ["es", "ppo", "sac", "td3", "mbpo"],
+  "seeds": [101],
+  "hours": 12
+}

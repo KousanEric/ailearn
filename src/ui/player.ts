@@ -1,10 +1,11 @@
 // Plays one stored brain after another. Every attempt is simulated just now, from a start not shown before.
 // The checkpoint and the movement always travel together, so a page cannot show one with the numbers of another.
-import type { AttemptResult } from '../sim/chairAttempt.ts';
+import type { AttemptResult } from '../sim/attempt.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
 import { Crowd, Figure } from '../stage/figure.ts';
 import type { MainStage } from '../stage/mainStage.ts';
-import { CLASS, hasClass } from '../train/classroom.ts';
+import type { EventId } from '../sim/events.ts';
+import { classSize, hasClass } from '../train/classroom.ts';
 import type { ExportedCheckpoint, ExportedRun } from '../train/exported.ts';
 import type { FromReplay, ToReplay } from '../workers/replay.worker.ts';
 import type { Words } from './words.ts';
@@ -21,6 +22,18 @@ export interface Retest {
   generation: number;
   passed: number;
   same: boolean | null;
+}
+
+/** Everything on the stage that belongs to one event. */
+interface Cast {
+  info: ModelInfo;
+  /** How they sit before anything has been learned. */
+  sitting: Float32Array;
+  figure: Figure;
+  row: Crowd | null;
+  crowd: Crowd | null;
+  /** Attempts in the class. */
+  size: number;
 }
 
 export class Player {
@@ -41,13 +54,10 @@ export class Player {
   private readonly choose: () => Promise<Brain[] | null>;
   private readonly worker = new Worker(new URL('../workers/replay.worker.ts', import.meta.url), { type: 'module' });
   private readonly retests = new Map<number, (m: Extract<FromReplay, { type: 'retested' }>) => void>();
-  private figure: Figure | null = null;
-  private row: Crowd | null = null;
-  private crowd: Crowd | null = null;
+  private event: EventId = 'chair';
+  private readonly casts = new Map<EventId, Cast>();
   /** The five best of the class, once they are known. */
   private marked: number[] = [];
-  private info: ModelInfo | null = null;
-  private sitting: Float32Array | null = null;
   private pending: { ask: number; brains: Brain[] | null; wholeClass: boolean } | null = null;
   private asked = 0;
   private seed = 0;
@@ -61,30 +71,48 @@ export class Player {
     this.worker.onmessage = (e: MessageEvent<FromReplay>) => void this.receive(e.data).catch((x: unknown) => this.onError(String(x)));
   }
 
-  /** Has the physics engine started, so there is a figure to look at? */
+  private get cast(): Cast | undefined {
+    return this.casts.get(this.event);
+  }
+  /** Has the physics engine started, so there is somebody to look at? */
   get ready(): boolean {
-    return this.figure !== null;
+    return this.cast !== undefined;
+  }
+  /** Go to another event. Nobody is shown until the next attempt. */
+  open(event: EventId): void {
+    if (event !== this.event) for (const c of this.casts.values()) for (const x of [c.figure, c.row, c.crowd]) if (x) x.root.visible = false;
+    this.event = event;
+    this.stage.event = event;
+    this.clear();
+    if (!this.cast) this.send({ type: 'world', event });
   }
 
+  /** Is a whole class on screen? */
+  get isClass(): boolean {
+    return this.lineup.length > 5;
+  }
   /** Is an attempt being simulated right now? */
   get waiting(): boolean {
     return this.pending !== null;
   }
 
   private async receive(m: FromReplay): Promise<void> {
-    if (m.type === 'ready') {
-      this.info = m.info;
-      this.figure = new Figure(m.info, await this.stage.bones);
-      this.sitting = m.sitting;
-      this.figure.pose(m.sitting, m.sitting, 0);
-      if (this.showing) this.figure.number = String(this.showing.checkpoint.generation);
-      this.stage.scene.add(this.figure.root);
-      this.onReady();
+    if (m.type === 'world') {
+      const bones = await this.stage.bones;
+      if (this.casts.has(m.event)) return;
+      const figure = new Figure(m.info, bones);
+      this.casts.set(m.event, { info: m.info, sitting: m.sitting, figure, row: null, crowd: null, size: classSize(m.event) });
+      figure.pose(m.sitting, m.sitting, 0);
+      figure.root.visible = m.event === this.event;
+      if (this.showing) figure.number = String(this.showing.checkpoint.generation);
+      this.stage.scene.add(figure.root);
+      if (m.event === this.event) this.onReady();
     } else if (m.type === 'attempts') {
       const { pending } = this;
-      if (m.ask !== pending?.ask || !pending.brains) return; // something else was chosen meanwhile
-      if (pending.wholeClass) await this.makeClass();
-      else if (pending.brains.length > 1 && this.row?.members.length !== pending.brains.length) await this.makeRow(pending.brains.length);
+      const { cast } = this;
+      if (m.ask !== pending?.ask || !pending.brains || !cast) return; // something else was chosen meanwhile
+      if (pending.wholeClass) await this.makeClass(cast);
+      else if (pending.brains.length > 1 && cast.row?.members.length !== pending.brains.length) await this.makeRow(cast, pending.brains.length);
       if (this.pending !== pending) return;
       const newest = pending.brains.at(-1) as Brain;
       this.lineup = m.results.map((result, i) => ({ checkpoint: (pending.brains?.[i] ?? newest).checkpoint, result }));
@@ -92,8 +120,8 @@ export class Player {
       this.pending = null;
       this.time = 0;
       this.marked = [];
-      this.crowd?.mark([]);
-      const wearers = pending.wholeClass ? [this.crowd] : this.lineup.length > 1 ? (this.row?.members ?? []) : [this.figure];
+      cast.crowd?.mark([]);
+      const wearers = pending.wholeClass ? [cast.crowd] : this.lineup.length > 1 ? (cast.row?.members ?? []) : [cast.figure];
       wearers.forEach((w, i) => w && (w.number = String(this.lineup[i]?.checkpoint.generation)));
       this.show(this.lineup.length);
       this.onShow();
@@ -103,26 +131,28 @@ export class Player {
     } else this.onError(m.message);
   }
 
-  private async makeRow(count: number): Promise<void> {
+  private async makeRow(cast: Cast, count: number): Promise<void> {
     const bones = await this.stage.crowdBones();
-    if (!this.info) return;
-    if (this.row) this.stage.scene.remove(this.row.root);
-    this.row = new Crowd(this.info, bones, count, 'own');
-    this.row.members.forEach((m, i) => m.root.position.copy(this.stage.placeInRow(i, count)));
-    this.stage.scene.add(this.row.root);
+    if (cast.row) this.stage.scene.remove(cast.row.root);
+    cast.row = new Crowd(cast.info, bones, count, 'own');
+    cast.row.members.forEach((m, i) => m.root.position.copy(this.stage.placeInRow(i, count)));
+    this.stage.scene.add(cast.row.root);
   }
-  private async makeClass(): Promise<void> {
+  private async makeClass(cast: Cast): Promise<void> {
     const bones = await this.stage.crowdBones();
-    if (!this.info || this.crowd) return;
-    this.crowd = new Crowd(this.info, bones, CLASS, 'same');
-    this.crowd.members.forEach((m, i) => m.root.position.copy(this.stage.placeInClass(i)));
-    this.stage.scene.add(this.crowd.root);
+    if (cast.crowd) return;
+    cast.crowd = new Crowd(cast.info, bones, cast.size, 'same');
+    cast.crowd.members.forEach((m, i) => m.root.position.copy(this.stage.placeInClass(i)));
+    this.stage.scene.add(cast.crowd.root);
   }
   /** One big figure, a row of them, or the whole class. */
   private show(count: number): void {
-    if (this.figure) this.figure.root.visible = count < 2;
-    if (this.row) this.row.root.visible = count > 1 && count < CLASS;
-    if (this.crowd) this.crowd.root.visible = count === CLASS;
+    const { cast } = this;
+    if (cast) {
+      cast.figure.root.visible = count < 2;
+      if (cast.row) cast.row.root.visible = count > 1 && count < cast.size;
+      if (cast.crowd) cast.crowd.root.visible = count === cast.size;
+    }
     this.stage.people = Math.max(1, count);
     if (count < 2) this.stage.write([]);
   }
@@ -158,9 +188,10 @@ export class Player {
     this.lineup = [];
     this.pending = null;
     this.show(1);
-    if (!this.figure || !this.sitting) return;
-    this.figure.pose(this.sitting, this.sitting, 0);
-    this.figure.number = '';
+    if (!this.cast) return;
+    const { figure, sitting } = this.cast;
+    figure.pose(sitting, sitting, 0);
+    figure.number = '';
   }
 
   /** The 20 tests again, compared with the results stored when this brain was first tested. */
@@ -180,33 +211,34 @@ export class Player {
   draw(now: number): void {
     const dt = Math.min(0.25, (now - this.last) / 1000);
     this.last = now;
-    if (this.showing && this.figure) {
+    const { cast } = this;
+    if (this.showing && cast) {
       this.time += dt * this.speed;
-      const group = this.lineup.length === CLASS ? this.crowd : this.lineup.length > 1 ? this.row : null;
+      const group = this.isClass ? cast.crowd : this.lineup.length > 1 ? cast.row : null;
       this.lineup.forEach(({ result: { frames } }, k) => {
         const f = Math.min(frames.length - 1, this.time * 30);
         const i = Math.floor(f);
         const a = frames[i] as Float32Array;
-        (group ? group.members[k] : this.figure)?.pose(a, frames[i + 1] ?? a, f - i);
+        (group ? group.members[k] : cast.figure)?.pose(a, frames[i + 1] ?? a, f - i);
       });
       group?.update();
       // The last pose stays until the next attempt is ready.
       const longest = Math.max(...this.lineup.map((p) => p.result.duration));
       // The class is over: now the best five are known.
-      if (group && group === this.crowd && this.time > longest && !this.marked.length) {
+      if (group && this.isClass && this.time > longest && !this.marked.length) {
         this.marked = bestFive(this.lineup.map((p) => p.result.score));
         group.mark(this.marked);
       }
-      if (this.time > longest + (group === this.crowd && group ? 4 : 1.5) * this.speed && !this.pending) void this.next();
+      if (this.time > longest + (this.isClass ? 4 : 1.5) * this.speed && !this.pending) void this.next();
     }
     this.stage.render();
   }
 
   sentence(w: Words): string {
     if (!this.showing) return '';
-    if (this.lineup.length === CLASS) {
+    if (this.isClass) {
       const best = Math.max(...this.lineup.map((p) => p.result.seconds));
-      return this.marked.length ? w.classOver(best) : w.classNow(this.lineup.filter((p) => this.time < p.result.duration).length, CLASS);
+      return this.marked.length ? w.classOver(best) : w.classNow(this.lineup.filter((p) => this.time < p.result.duration).length, this.lineup.length);
     }
     const { duration, success, seconds, failed, pushes } = this.showing.result;
     // The word stays for a second; the push itself lasts a tenth of one.

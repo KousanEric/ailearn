@@ -47,15 +47,15 @@ interface TwinMind extends Mind {
 }
 
 /** How good was every single movement? This is the only difference between the twins. */
-export function judge(id: Judge, traces: readonly Trace[], values: Float64Array | null): { praise: Float64Array; targets: Float64Array } {
+export function judge(id: Judge, traces: readonly Trace[], values: Float64Array | null, size = TRIES): { praise: Float64Array; targets: Float64Array } {
   const n = traces.reduce((s, t) => s + t.rewards.length, 0);
   const praise = new Float64Array(n);
   const targets = new Float64Array(n);
   let at = 0;
   if (id === 'grpo') {
-    // Whole tries against the others from the same start, TRIES in a row.
-    for (let g = 0; g < traces.length; g += TRIES) {
-      const group = traces.slice(g, g + TRIES);
+    // Whole tries against the others from the same start. They come one after another.
+    for (let g = 0; g < traces.length; g += size) {
+      const group = traces.slice(g, g + size);
       const scores = group.map((t) => t.rewards.reduce((s, r) => s + r, 0));
       const mean = scores.reduce((s, x) => s + x, 0) / group.length;
       const spread = Math.sqrt(scores.reduce((s, x) => s + (x - mean) ** 2, 0) / group.length);
@@ -147,7 +147,7 @@ function make(id: Judge): Algorithm {
         row += T + 1;
       }
       const values = coach && withEnds ? Float64Array.from(coach.forward(withEnds, n + traces.length).subarray(0, n + traces.length)) : null;
-      const { praise, targets } = judge(id, traces, values);
+      const { praise, targets } = judge(id, traces, values, results[0]!.traces.length);
       const before = new Float64Array(n);
       likelihood(actor.forward(x, n), did, mind.logSigma, n, before);
 

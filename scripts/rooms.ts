@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import loadMujoco from '@mujoco/mujoco';
-import { ChairSim } from '../src/sim/chairSim.ts';
+import { EVENTS, type EventId } from '../src/sim/events.ts';
 import { describeModel } from '../src/sim/modelInfo.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from '../src/train/algorithms/index.ts';
 import { type AiSpec, aiName } from './trainee.ts';
@@ -13,6 +13,7 @@ import { type AiSpec, aiName } from './trainee.ts';
 const { values: arg } = parseArgs({
   options: {
     root: { type: 'string', default: 'runs/rooms' },
+    event: { type: 'string', default: 'chair' },
     rooms: { type: 'string', default: ALGORITHM_IDS.join(',') },
     'per-room': { type: 'string', default: '5' },
     'first-seed': { type: 'string', default: '1' },
@@ -23,9 +24,8 @@ const { values: arg } = parseArgs({
 });
 mkdirSync(arg.root, { recursive: true });
 const mj = await loadMujoco();
-const sim = new ChairSim(mj);
-writeFileSync(`${arg.root}/model.json`, JSON.stringify(describeModel(mj, sim.model)));
-sim.dispose();
+const event = arg.event as EventId;
+writeFileSync(`${arg.root}/model.json`, JSON.stringify(describeModel(mj, EVENTS[event].open(mj).sim.model)));
 
 interface Ai extends AiSpec {
   simSteps: number;
@@ -36,7 +36,7 @@ const budget = Math.round((Number(arg.hours) * 3600) / 0.004);
 const first = Number(arg['first-seed']);
 const ais: Ai[] = [];
 for (let seed = first; seed < first + Number(arg['per-room']); seed++) {
-  for (const id of arg.rooms.split(',')) ais.push({ root: arg.root, algorithm: id as AlgorithmId, seed, budget, level: 1, simSteps: -1, finished: false, busy: false });
+  for (const id of arg.rooms.split(',')) ais.push({ root: arg.root, event, algorithm: id as AlgorithmId, seed, budget, level: 1, simSteps: -1, finished: false, busy: false });
 }
 
 /** Each thread keeps taking whichever AI has practised least, so all rooms move forward together. */
@@ -51,7 +51,7 @@ async function keepBusy(): Promise<void> {
     const { root, algorithm, seed, level } = ai;
     thread.removeAllListeners('error');
     const result = answer<{ note: string | null; simSteps: number; finished: boolean; learned: boolean }>();
-    thread.postMessage({ root, algorithm, seed, budget, level } satisfies AiSpec);
+    thread.postMessage({ root, event, algorithm, seed, budget, level } satisfies AiSpec);
     const { note, simSteps, finished, learned } = await result;
     Object.assign(ai, { simSteps, finished, busy: false });
     if (note) console.log(note);

@@ -1,5 +1,6 @@
 // One figure in the gym, seen from close by, or a row of them. Only draws; never influences the training.
 import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
+import type { EventId } from '../sim/events.ts';
 import { type Bones, loadBones } from './bones.ts';
 import { simToWorld } from './coords.ts';
 import { Gym, setLook } from './gym.ts';
@@ -16,9 +17,11 @@ interface Shot {
   down: number;
 }
 const RAD = Math.PI / 180;
-const GAP = 1.45; // metres between two figures in a row
-/** The class: 6 rows of 6. Metres between neighbours, along the wall and away from it. */
-const DESK = [1.3, 1.12] as const;
+/** Metres between attempts that are shown next to each other. The class has 6 rows. */
+const LAYOUT = {
+  chair: { gap: 1.45, inRow: 6, along: 1.3, away: 1.12 },
+  backs: { gap: 1.95, inRow: 3, along: 2.2, away: 1.12 },
+} as const satisfies Record<EventId, object>;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export class MainStage {
@@ -33,6 +36,7 @@ export class MainStage {
   private readonly strip: () => number;
   private side = 0;
   private count = 1;
+  private layout: (typeof LAYOUT)[EventId] = LAYOUT.chair;
   private from: Shot;
   private to: Shot;
   private started = -Infinity;
@@ -74,11 +78,18 @@ export class MainStage {
     return (this.rowBones ??= loadBones('crowd'));
   }
   placeInRow(i: number, count: number): Vector3 {
-    return simToWorld((i - (count - 1) / 2) * GAP - 0.15, 0, 0);
+    return simToWorld((i - (count - 1) / 2) * this.layout.gap - (this.layout === LAYOUT.chair ? 0.15 : 0), 0, 0);
   }
   /** Rows run along the wall, the first one in front. */
   placeInClass(i: number): Vector3 {
-    return simToWorld(((i % 6) - 2.5) * DESK[0], (Math.floor(i / 6) - 2.5) * DESK[1], 0);
+    const { inRow, along, away } = this.layout;
+    return simToWorld(((i % inRow) - (inRow - 1) / 2) * along, (Math.floor(i / inRow) - 2.5) * away, 0);
+  }
+  /** Two people need more room than one. */
+  set event(event: EventId) {
+    if (this.layout === LAYOUT[event]) return;
+    this.layout = LAYOUT[event];
+    this.move(this.count);
   }
   /** Two lines on the floor in front of every figure of the row. An empty list removes them. */
   write(lines: readonly (readonly [string, string])[]): void {
@@ -114,13 +125,15 @@ export class MainStage {
   }
   /** How many figures there are. The camera takes 0.8 seconds to move to its new place. */
   set people(n: number) {
-    if (n === this.count) return;
+    if (n !== this.count) this.move(n);
+  }
+  private move(n: number): void {
     this.from = this.now();
     Object.assign(this.drag, { around: 0, above: 0, zoom: 1 });
     this.count = n;
     this.sharper(Math.min(devicePixelRatio, 2));
     if (n > 5) this.gym.cover(9, 7.4);
-    else this.gym.cover(n > 1 ? n * GAP + 1 : 3.4, 2.2);
+    else this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 3.4, 2.2);
     this.to = this.best();
     this.started = this.calm.matches ? -Infinity : performance.now();
   }
@@ -141,9 +154,14 @@ export class MainStage {
     const aspect = innerWidth / height;
     if (this.count > 5) return { at: simToWorld(0, -0.2, 0.55), far: Math.max(9.4 / (2 * Math.tan(15 * RAD) * aspect), 12.4), around: -76, above: 23, aside: 0, down: wide ? 0.075 : 0.19 };
     if (this.count > 1) {
-      const width = this.count * GAP + 1;
+      const width = this.count * this.layout.gap + 1;
       const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), 5.5);
       return { at: simToWorld(0, 0, 0.7), far, around: -78, above: 11, aside: 0, down: wide ? 0.14 : 0.16 };
+    }
+    if (this.layout === LAYOUT.backs) {
+      return wide
+        ? { at: simToWorld(0, 0, 0.76), far: 4.9, around: -76, above: 3.5, aside: 0.17 - (this.side * 0.4) / innerWidth, down: 0 }
+        : { at: simToWorld(0, 0, 1.1), far: 6.2, around: -76, above: 3, aside: 0, down: 0 };
     }
     return wide
       ? { at: simToWorld(0.12, 0, 0.8), far: 4.36, around: -54.5, above: 2.4, aside: 0.18 - (this.side * 0.4) / innerWidth, down: 0 }

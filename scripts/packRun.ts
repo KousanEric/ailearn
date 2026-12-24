@@ -23,7 +23,8 @@ function readLog(name: string): any[] {
       }
     });
 }
-export const readConfig = (name: string): ExportedRun['config'] => JSON.parse(readFileSync(`${ROOT}/${name}/config.json`, 'utf8'));
+export const readConfig = (name: string): ExportedRun['config'] =>
+  ({ event: 'chair', ...JSON.parse(readFileSync(`${ROOT}/${name}/config.json`, 'utf8')) }); // the first runs did not say which event
 
 export function packCheckpoint(name: string, generation: number): ExportedCheckpoint {
   const r = readLog(name).find((x) => x.type === 'test' && x.generation === generation);

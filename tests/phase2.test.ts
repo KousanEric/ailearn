@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { EVENT_IDS } from '../src/sim/events.ts';
 import { LEVELS } from '../src/sim/judge.ts';
+import { TASKS } from '../src/train/config.ts';
 import { Paused, dispatch } from '../src/train/dispatch.ts';
 import { decodeFloats, encodeFloats } from '../src/train/exported.ts';
 import { type TestPoint, addRow, emptyHistory, milestones, stuckFor } from '../src/train/history.ts';
@@ -9,7 +11,7 @@ import type { Job, JobResult } from '../src/train/rollouts.ts';
 import { MemoryStore } from '../src/train/store.ts';
 import { ALGORITHMS, ALGORITHM_IDS } from '../src/train/algorithms/index.ts';
 import { OBS_SIZE } from '../src/sim/policy.ts';
-import type { AttemptResult } from '../src/sim/chairAttempt.ts';
+import type { AttemptResult } from '../src/sim/attempt.ts';
 import { EN, ZH } from '../src/ui/words.ts';
 
 const point = (generation: number, passed: number, best: number): TestPoint => ({ generation, passed, of: 20, median: 0, best, simHours: 0 });
@@ -22,7 +24,7 @@ function fakeRun(hold: (seed: number) => number): RunJobs {
   const attempt = (seed: number, score: number): AttemptResult => {
     const seconds = hold(seed);
     return { seed, score, seconds, success: seconds >= LEVELS[1].holdSeconds, failed: null, physicsSteps: Math.ceil(TEST_EVERY / 640), // a test after every 10 rounds of 64
-      parts: { alive: score, lift: 0, balance: 0, feetOff: 0, jerk: 0, effort: 0 }, frames: [], duration: seconds, feetLoad: 0, maxTiltSin: 0, legsUpTime: 0, feetOffTime: 0 } as unknown as AttemptResult;
+      parts: { alive: score, lift: 0, balance: 0, feetOff: 0, jerk: 0, effort: 0 }, frames: [], duration: seconds, facts: {} } as unknown as AttemptResult;
   };
   return async (list) =>
     list.map((job, id) =>
@@ -138,7 +140,10 @@ describe('words', () => {
   it('has English and Chinese for every strategy and every way to fail', () => {
     for (const id of ALGORITHM_IDS) expect(ZH.ways[id].name).toMatch(/[\u4e00-\u9fff]/);
     expect(Object.keys(ZH.why)).toEqual(Object.keys(EN.why));
-    const judge = readFileSync('src/sim/judge.ts', 'utf8');
-    for (const reason of Object.keys(EN.why)) expect(judge).toContain(`'${reason}'`);
+    const rules = ['judge', 'backsJudge'].map((f) => readFileSync(`src/sim/${f}.ts`, 'utf8')).join();
+    const reasons = Array.from(rules.matchAll(/this\.failed = '([\w-]+)'/g), (m) => m[1]);
+    expect(new Set(Object.keys(EN.why))).toEqual(new Set(reasons));
+    for (const e of EVENT_IDS) for (const p of Object.keys(TASKS[e][3].weights)) expect(Object.keys(EN.partNames)).toContain(p);
+    expect(Object.keys(ZH.partNames).sort()).toEqual(Object.keys(EN.partNames).sort());
   });
 });

@@ -54,7 +54,7 @@ function copyTask(job: Omit<Job, 'id'>, id: number): JobResult {
 const PERFECT = 5 * 0.08;
 const tested = (m: { params: Float32Array; norm: Job['norm'] }): number => {
   const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
-  const r = copyTask({ level: 1, weights: {} as Job['weights'], free: false, params: m.params, norm: m.norm, kind: { test: { seeds } } }, 0).results;
+  const r = copyTask({ event: 'chair', level: 1, weights: {} as Job['weights'], free: false, params: m.params, norm: m.norm, kind: { test: { seeds } } }, 0).results;
   return r.reduce((s, x) => s + x.score, 0) / r.length;
 };
 
@@ -66,7 +66,7 @@ describe('every way of learning really learns', () => {
       const a = ALGORITHMS[id];
       const mind = a.start(1);
       const go = (m: typeof mind, k: number): void => {
-        for (let i = 0; i < k; i++) a.learn(m, 1, a.plan(m, 1, TASKS[1]).map(copyTask));
+        for (let i = 0; i < k; i++) a.learn(m, 1, a.plan(m, 1, TASKS.chair[1]).map(copyTask));
       };
       go(mind, 1); // from here on the brain sees all inputs in a similar size
       const before = PERFECT - tested(mind);

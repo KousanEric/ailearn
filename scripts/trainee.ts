@@ -2,6 +2,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { deserialize, serialize } from 'node:v8';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
+import type { EventId } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import { TASKS, worldHash } from '../src/train/config.ts';
 import { encodeFloats, storeExplore } from '../src/train/exported.ts';
@@ -20,6 +21,7 @@ const busy = (): number => {
 
 export interface AiSpec {
   root: string;
+  event: EventId;
   algorithm: AlgorithmId;
   seed: number;
   /** Physics steps it may practise at this level. */
@@ -36,26 +38,27 @@ export class Trainee {
   private thinking = 0; // seconds of processor time for practising and learning, tests and forced rests not included
 
   constructor(spec: AiSpec) {
-    const { algorithm, seed, budget, level } = spec;
+    const { event, algorithm, seed, budget, level } = spec;
+    const task = TASKS[event][level];
     this.name = aiName(spec);
     this.dir = `${spec.root}/${this.name}`;
     mkdirSync(this.dir, { recursive: true });
-    const config = JSON.stringify({ runSeed: seed, level, world: worldHash(level), strategy: algorithm, weights: TASKS[level].weights, testEvery: TEST_EVERY, budget }, null, 2);
+    const config = JSON.stringify({ event, runSeed: seed, level, world: worldHash(event, level), strategy: algorithm, weights: task.weights, testEvery: TEST_EVERY, budget }, null, 2);
     if (!existsSync(`${this.dir}/state.bin`)) {
       writeFileSync(`${this.dir}/config.json`, config);
       writeFileSync(`${this.dir}/log.jsonl`, '');
-      if (level === 1) this.learner = new Learner(ALGORITHMS[algorithm], seed, budget);
+      if (level === 1) this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, undefined, task);
       else {
         // It goes on with everything it had when it learned the level below.
         const below = deserialize(readFileSync(`${spec.root}/${aiName({ ...spec, level: (level - 1) as LevelId })}/state.bin`)) as Snapshot;
-        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind), TASKS[level]);
+        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind), task);
       }
       return;
     }
     if (readFileSync(`${this.dir}/config.json`, 'utf8') !== config) throw new Error(`${this.name} was trained with other settings`);
     const saved = deserialize(readFileSync(`${this.dir}/state.bin`)) as Snapshot & { thinking: number };
     this.thinking = saved.thinking;
-    this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, { mind: saved.mind, counters: saved.counters }, TASKS[level]);
+    this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, { mind: saved.mind, counters: saved.counters }, task);
     // Drop log lines from after the saved moment: that work is done again.
     const g = saved.mind.round;
     const rows = readFileSync(`${this.dir}/log.jsonl`, 'utf8')
