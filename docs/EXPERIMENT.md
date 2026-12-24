@@ -45,7 +45,7 @@ Rooms 3 and 4 differ in one thing only. All other neighbours differ in several, 
 ## What is the same in every room
 
 - The body, the chair, the physics and the judge.
-- The score for every moment (still going, chair tipped, balance, no jerky movements, little effort).
+- The score for every moment (chair tipped, balance, no jerky movements, little effort). Just sitting there earns almost nothing.
 - The size and shape of the brain (2,731 numbers). Coaches and notebooks are aids for practice: they are taken away for every test.
 - The first brain: AI 1 starts with the same brain in every room, and so do AI 2 to AI 5.
 - The amount of practice, counted in simulated hours. Computing time is measured too, but reported separately.
@@ -87,6 +87,8 @@ Every algorithm starts from the settings its inventors or common textbooks recom
 | 3 (room 4 only) | The coach's own small errors were as large as the scores it had to judge | it sees the scores ten times larger, as the coaches in room 5 always did |
 
 Room 4 has used its three rounds. Its settings are final.
+
+One more change concerns the task itself and is the same for all rooms. At first, every second in the chair earned a point, tipped or not. Sitting still for the whole attempt was then worth more than any tip shorter than about 4 seconds, and all four learning methods settled for sitting still. Now there are no points for just staying in the chair. People fall into the same trap when a reward pays for something other than the goal; a classic essay on it is Steven Kerr's "On the folly of rewarding A, while hoping for B" (1975, [reprinted 1995](https://doi.org/10.5465/ame.1995.9503133466)).
 
 ## What people may learn from it
 

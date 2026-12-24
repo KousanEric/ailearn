@@ -13,7 +13,8 @@ export interface TrainConfig {
 
 export const LEVEL1: TrainConfig = {
   es: { pairs: 32, sigma: 0.05, learningRate: 0.02, weightDecay: 0.005, ranking: 'top-half' },
-  weights: { alive: 1, lift: 2, balance: 1, feetOff: 0, jerk: 1, effort: 0.2 },
+  // alive is 0 on purpose: with 1 point per second, sitting still was worth more than any tip of under 4 seconds (D-049).
+  weights: { alive: 0, lift: 2, balance: 1, feetOff: 0, jerk: 1, effort: 0.2 },
   testEvery: 10,
 };
 

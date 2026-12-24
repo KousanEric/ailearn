@@ -134,4 +134,15 @@ A moment is worth at most 0.08 points. The coach's own errors were about as larg
 **D-047 "Then and now": one AI at up to five stages of its training, side by side.**
 All five start from the same position at the same moment and are simulated just now. The floor in front of each figure says which generation it is and how well that generation did in its 20 tests. On phones there are three.
 
-**D-048 The battery guard.** This laptop runs on a 30 W charger and needs up to 61 W, so long training empties the battery although it is plugged in. `scripts/guard.ts` freezes the trainer below 20% and wakes it above 40%.
+**D-048 The battery guard.** This laptop runs on a 30 W charger and needs up to 61 W, so long training empties the battery although it is plugged in. `scripts/guard.ts` freezes the trainer below a chosen charge and wakes it above a higher one, after a pause of at least ten minutes. The battery is old and its reading can drop from 24% to 2% at once, so the limits are now 35% and 60%.
+
+**D-049 No more points for just staying in the chair. All five rooms, same change.**
+In the pilot every method ended up sitting still for the full 14 seconds. The scoring was to blame, not the methods:
+
+| | Old score |
+|---|---|
+| Sitting still for 14 s | about 15 (14 for staying in the game, 2 for balance, minus 1 for small movements) |
+| Tipped | about 4 per second at most |
+
+So a tip only paid off if it lasted about 4 seconds. A beginner's first tips last about 1 second, and every one of them was punished. All methods learned the same lesson: do not risk anything. Now staying in the game is worth 0 points. Sitting still is worth about 1 to 2, and a tip pays off after about half a second. Falling still costs all the points that could have followed.
+This changes the task, not a method, so the settings of all rooms stay as they were. The pilot starts again from zero (runs/pilot-c); the old one is kept in runs/pilot-b.
