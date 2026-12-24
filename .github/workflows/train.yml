@@ -1,4 +1,4 @@
-# Trains the AIs on GitHub's computers, one job for each AI.
+# Trains the AIs on GitHub's computers. The work for one AI is in one-ai.yml.
 # It starts when a new file in experiments/ is pushed: what is going to be tried is public before it begins.
 # At the end every log and every tested brain is stored in the branch results/<name of the file>.
 name: Train
@@ -18,6 +18,8 @@ jobs:
       seeds: ${{ steps.read.outputs.seeds }}
       hours: ${{ steps.read.outputs.hours }}
       climb: ${{ steps.read.outputs.climb }}
+      minutes: ${{ steps.read.outputs.minutes }}
+      from: ${{ steps.read.outputs.from }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,50 +33,33 @@ jobs:
           echo "name=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
           for key in rooms seeds hours; do echo "$key=$(jq -ce ".$key" "$file")" >> "$GITHUB_OUTPUT"; done
           echo "climb=$(jq -c '.climb // 1' "$file")" >> "$GITHUB_OUTPUT"
+          # Half an hour less than GitHub allows for a job, so that everything can still be saved.
+          echo "minutes=$(jq -c '.minutes // 320' "$file")" >> "$GITHUB_OUTPUT"
+          # "from" is the number of an earlier run: its AIs go on practising, with the same rooms, seeds and hours.
+          echo "from=$(jq -r '.from // ""' "$file")" >> "$GITHUB_OUTPUT"
           echo "event=$(jq -r '.event // "chair"' "$file")" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   train:
     needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
     permissions:
       contents: write # to show how far it is
+      actions: read # to fetch the saved state of the sitting before
     strategy:
       fail-fast: false
       matrix:
         room: ${{ fromJSON(needs.plan.outputs.rooms) }}
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
-    env:
-      EVENT: ${{ needs.plan.outputs.event }}
-      ROOM: ${{ matrix.room }}
-      SEED: ${{ matrix.seed }}
-      HOURS: ${{ needs.plan.outputs.hours }}
-      CLIMB: ${{ needs.plan.outputs.climb }}
-      NAME: ${{ needs.plan.outputs.name }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26.15.0
-      - run: npm ci
-      # Stops half an hour before the time limit, so that what has been learned so far can still be saved.
-      - env:
-          TOKEN: ${{ github.token }}
-        run: |
-          scripts/cloud-live.sh &
-          show=$!
-          timeout 320m env -u TOKEN node scripts/rooms.ts --event "$EVENT" --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --threads 1 --helpers 4 || [ $? -eq 124 ]
-          kill $show
-          scripts/cloud-live.sh once
-      - run: lscpu | grep 'Model name' > "runs/cloud/$ROOM-s$SEED/computer.txt"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ${{ matrix.room }}-s${{ matrix.seed }}
-          path: runs/cloud
+    uses: ./.github/workflows/one-ai.yml
+    with:
+      name: ${{ needs.plan.outputs.name }}
+      event: ${{ needs.plan.outputs.event }}
+      room: ${{ matrix.room }}
+      seed: ${{ matrix.seed }}
+      hours: ${{ needs.plan.outputs.hours }}
+      climb: ${{ needs.plan.outputs.climb }}
+      minutes: ${{ needs.plan.outputs.minutes }}
+      from: ${{ needs.plan.outputs.from }}
 
   store:
     needs: [plan, train]

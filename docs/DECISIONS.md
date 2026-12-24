@@ -230,3 +230,18 @@ Pure luck never learns anything, and that is its job: it shows what the others w
 
 **D-071 The plan for the events with two opponents.**
 The complete description has arrived (`docs/SPEC-pairs.md`). Three things differ from it, agreed on 2026-12-24. The two "personalities" become the five ways of practising, so SAC can meet PPO, and there are no points for being different. The trainer stays the one we have, without Python. Strength is calculated with the Bradley-Terry model instead of Elo, because its result does not depend on the order of the matches; generation 0 always has 1000 points. A graphics card is not needed: physics and small networks run on ordinary processors.
+
+**D-072 Back to back: they really need each other, and the links do not throw them up.**
+The control experiments with the brains that learned level 1, each with 100 new starts (`scripts/controls-backs.ts`):
+| AI | with a partner | links without a spring | partner taken away |
+| --- | --- | --- | --- |
+| TD3 | 100 | 100 | 0 |
+| SAC | 100 | 100 | 0 |
+| ES | 100 | 98 | 0 |
+| PPO | 86 | 93 | 0 |
+
+Without a partner nobody kept the bottom off the floor for longer than 0.11 s, although the brain was told that a partner is there and rises with it.
+TD3 and SAC do not get up slowly, they jump: TD3 has all four feet off the floor for up to 0.4 s. That is allowed at level 1, and it is real: the muscles did about 1800 J of work, the two bodies gained 1000 J. Levels 2 and 3 ask for three seconds of standing, so a jump is not enough there.
+
+**D-073 Training in the cloud can take several sittings.**
+GitHub ends every job after six hours. Until now an AI that needed longer was simply cut off, which is unfair to the ways of practising that compute more. Now every AI has up to four sittings of 320 minutes, and each one goes on from the saved state of the one before. With `"from"` an experiment can also continue the AIs of an earlier run. `two-sittings-check` interrupts a known AI every two minutes: it must become exactly the same brain.

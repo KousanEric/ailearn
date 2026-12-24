@@ -1,5 +1,5 @@
 #!/bin/bash
-# Used by .github/workflows/train.yml: shows how far this AI is, every five minutes, in a branch of its own.
+# Used by .github/actions/practise: shows how far this AI is, every five minutes, in a branch of its own.
 # With the word "once" it shows it right now and ends.
 # The branch is always overwritten and is deleted when the results are stored.
 set -u

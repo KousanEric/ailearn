@@ -1,0 +1,105 @@
+# Called by train.yml, once for each AI. GitHub ends every job after six hours, so an AI that needs longer
+# gets up to four sittings. Each one goes on exactly where the one before stopped.
+name: One AI
+on:
+  workflow_call:
+    inputs:
+      name: { type: string, required: true }
+      event: { type: string, required: true }
+      room: { type: string, required: true }
+      seed: { type: number, required: true }
+      hours: { type: string, required: true }
+      climb: { type: string, required: true }
+      minutes: { type: string, required: true }
+      from: { type: string, required: true }
+jobs:
+  sitting-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.practise.outputs.done }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: practise
+        uses: ./.github/actions/practise
+        with:
+          name: ${{ inputs.name }}
+          event: ${{ inputs.event }}
+          room: ${{ inputs.room }}
+          seed: ${{ inputs.seed }}
+          hours: ${{ inputs.hours }}
+          climb: ${{ inputs.climb }}
+          minutes: ${{ inputs.minutes }}
+          from: ${{ inputs.from }}
+          token: ${{ github.token }}
+  sitting-2:
+    needs: sitting-1
+    if: needs.sitting-1.outputs.done == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.practise.outputs.done }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: practise
+        uses: ./.github/actions/practise
+        with:
+          name: ${{ inputs.name }}
+          event: ${{ inputs.event }}
+          room: ${{ inputs.room }}
+          seed: ${{ inputs.seed }}
+          hours: ${{ inputs.hours }}
+          climb: ${{ inputs.climb }}
+          minutes: ${{ inputs.minutes }}
+          from: ${{ github.run_id }}
+          token: ${{ github.token }}
+  sitting-3:
+    needs: sitting-2
+    if: needs.sitting-2.outputs.done == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.practise.outputs.done }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: practise
+        uses: ./.github/actions/practise
+        with:
+          name: ${{ inputs.name }}
+          event: ${{ inputs.event }}
+          room: ${{ inputs.room }}
+          seed: ${{ inputs.seed }}
+          hours: ${{ inputs.hours }}
+          climb: ${{ inputs.climb }}
+          minutes: ${{ inputs.minutes }}
+          from: ${{ github.run_id }}
+          token: ${{ github.token }}
+  sitting-4:
+    needs: sitting-3
+    if: needs.sitting-3.outputs.done == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.practise.outputs.done }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: practise
+        uses: ./.github/actions/practise
+        with:
+          name: ${{ inputs.name }}
+          event: ${{ inputs.event }}
+          room: ${{ inputs.room }}
+          seed: ${{ inputs.seed }}
+          hours: ${{ inputs.hours }}
+          climb: ${{ inputs.climb }}
+          minutes: ${{ inputs.minutes }}
+          from: ${{ github.run_id }}
+          token: ${{ github.token }}

@@ -1,0 +1,63 @@
+# One sitting of practice for one AI. It stops in time to save everything, and the next sitting goes on from there.
+name: Practise
+description: Lets one AI practise until it is done or the time is up
+inputs:
+  name: { description: The experiment, required: true }
+  event: { description: What is practised, required: true }
+  room: { description: The way of practising, required: true }
+  seed: { description: The number of the AI, required: true }
+  hours: { description: Simulated hours for each level, required: true }
+  climb: { description: The highest level, required: true }
+  minutes: { description: Real minutes for this sitting, required: true }
+  from: { description: The run whose saved state is continued. Empty means from the beginning, default: '' }
+  token: { description: For showing the progress and for fetching the saved state, required: true }
+outputs:
+  done: { description: Whether this AI is finished, value: '${{ steps.practise.outputs.done }}' }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26.15.0
+    - run: npm ci
+      shell: bash
+    - if: inputs.from != ''
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ inputs.room }}-s${{ inputs.seed }}
+        path: runs/cloud
+        run-id: ${{ inputs.from }}
+        github-token: ${{ inputs.token }}
+    - id: practise
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+        EVENT: ${{ inputs.event }}
+        ROOM: ${{ inputs.room }}
+        SEED: ${{ inputs.seed }}
+        HOURS: ${{ inputs.hours }}
+        CLIMB: ${{ inputs.climb }}
+        MINUTES: ${{ inputs.minutes }}
+        TOKEN: ${{ inputs.token }}
+      run: |
+        scripts/cloud-live.sh &
+        show=$!
+        code=0
+        timeout "${MINUTES}m" env -u TOKEN node scripts/rooms.ts --event "$EVENT" --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --threads 1 --helpers 4 || code=$?
+        kill $show
+        scripts/cloud-live.sh once
+        case $code in
+          0) echo "done=true" >> "$GITHUB_OUTPUT" ;;
+          124) echo "done=false" >> "$GITHUB_OUTPUT" ;;
+          *) exit $code ;;
+        esac
+    - run: lscpu | grep 'Model name' >> "runs/cloud/$DIR/computer.txt"
+      shell: bash
+      env:
+        DIR: ${{ inputs.room }}-s${{ inputs.seed }}
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: ${{ inputs.room }}-s${{ inputs.seed }}
+        path: runs/cloud
+        overwrite: true

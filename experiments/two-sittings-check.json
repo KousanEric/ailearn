@@ -1,0 +1,8 @@
+{
+  "why": "Not an experiment, a check of the training computers: the same AI as ppo-s101 of race-pilot-2, but interrupted every two minutes. Every stored brain must be the same, byte for byte.",
+  "event": "race",
+  "rooms": ["ppo"],
+  "seeds": [101],
+  "hours": 5,
+  "minutes": 2
+}
