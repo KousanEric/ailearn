@@ -1,4 +1,6 @@
 // What is known about one AI that fights against its own past, built only from the matches its trainer really wrote down.
+import type { How } from '../sim/attempt.ts';
+import type { BattleId } from '../sim/battles.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 import { type OfficialRow, type PractiseRow, meetingsOf } from './duellist.ts';
 import { simHours } from './learner.ts';
@@ -11,11 +13,12 @@ export interface DuelTest {
   winRate: number;
   against: OfficialRow['against'];
   /** Its victories, by how they were won. */
-  wins: { knocked: number; dodged: number; alone: number };
+  wins: Record<How, number>;
 }
 /** Something that happened for the first time in an official match. */
 export interface First {
-  kind: 'knocked-beginner' | 'dodged';
+  /** The first two in the hopping duel, the last two on the log. */
+  kind: 'knocked-beginner' | 'dodged' | 'beat-beginner' | 'stopped';
   generation: number;
   opponent: number;
   /** The same two brains, the same seed and the same places give the same match again. */
@@ -24,6 +27,7 @@ export interface First {
 }
 export interface DuelAi {
   name: string; // "<strategy>-s<number>-duel"
+  event: BattleId;
   strategy: AlgorithmId;
   number: number;
   world: string;
@@ -45,7 +49,7 @@ export interface DuelStatus {
 }
 
 type Row = PractiseRow | OfficialRow;
-export function duelAi(id: Pick<DuelAi, 'name' | 'strategy' | 'number' | 'world' | 'budgetHours'>, rows: readonly Row[], now?: PractiseRow): DuelAi {
+export function duelAi(id: Pick<DuelAi, 'name' | 'event' | 'strategy' | 'number' | 'world' | 'budgetHours'>, rows: readonly Row[], now?: PractiseRow): DuelAi {
   const official = rows.filter((r) => r.type === 'official');
   const last = official.at(-1);
   const ahead = now && last && now.generation > last.generation ? now : null;
@@ -57,22 +61,28 @@ export function duelAi(id: Pick<DuelAi, 'name' | 'strategy' | 'number' | 'world'
     hours,
     finished: !!last && last.simHours >= id.budgetHours - 1e-9,
     tests: official.map(({ generation, simHours: h, winRate, against, matches }) => {
-      const wins = { knocked: 0, dodged: 0, alone: 0 };
+      const wins: DuelTest['wins'] = { knocked: 0, dodged: 0, stopped: 0, alone: 0 };
       for (const m of matches) if (m.points === 1 && m.how) wins[m.how]++;
       return { generation, simHours: h, winRate, against, wins };
     }),
-    firsts: firsts(official),
+    firsts: firsts(official, id.event),
   };
 }
 
-function firsts(rows: readonly OfficialRow[]): First[] {
+function firsts(rows: readonly OfficialRow[], event: BattleId): First[] {
   const out: First[] = [];
   const add = (kind: First['kind'], r: OfficialRow, m: OfficialRow['matches'][number] | undefined): void => {
     if (m && !out.some((f) => f.kind === kind)) out.push({ kind, generation: r.generation, opponent: m.opponent, seed: m.seed, place: m.place });
   };
   for (const r of rows) {
-    add('knocked-beginner', r, r.matches.find((m) => m.opponent === 0 && m.points === 1 && m.how === 'knocked'));
-    add('dodged', r, r.matches.find((m) => m.points === 1 && m.how === 'dodged'));
+    const won = r.matches.filter((m) => m.points === 1);
+    if (event === 'duel') {
+      add('knocked-beginner', r, won.find((m) => m.opponent === 0 && m.how === 'knocked'));
+      add('dodged', r, won.find((m) => m.how === 'dodged'));
+    } else {
+      add('beat-beginner', r, won.find((m) => m.opponent === 0));
+      add('stopped', r, won.find((m) => m.how === 'stopped'));
+    }
   }
   return out;
 }

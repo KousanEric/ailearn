@@ -2,7 +2,7 @@
 import type { MainModule } from '@mujoco/mujoco';
 import type { AttemptOptions, AttemptResult, EventSim, RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
-import { DuelAttempts } from '../sim/duelAttempt.ts';
+import { BATTLES, type BattleId, isBattle } from '../sim/battles.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
 import type { LevelId } from '../sim/judge.ts';
 import { type ObsNorm, Policy } from '../sim/policy.ts';
@@ -50,7 +50,7 @@ export interface JobResult {
 export class RolloutWorker {
   private readonly mj: MainModule;
   private readonly worlds = new Map<EventId, EventSim>();
-  private duels: DuelAttempts | null = null;
+  private readonly battles = new Map<BattleId, EventSim>();
 
   constructor(mj: MainModule) {
     this.mj = mj;
@@ -61,10 +61,17 @@ export class RolloutWorker {
     this.worlds.set(id, world);
     return world;
   }
+  /** The same for matches. */
+  private battle(id: EventId): EventSim {
+    if (!isBattle(id)) throw new Error(`nobody fights in ${id}`);
+    const world = this.battles.get(id) ?? BATTLES[id].open(this.mj);
+    this.battles.set(id, world);
+    return world;
+  }
 
   run(job: Job): JobResult {
     const { level, weights, free, help = 0, norm, params, record = false } = job;
-    const world = job.opponents ? (this.duels ??= new DuelAttempts(this.mj)) : this.world(job.event);
+    const world = job.opponents ? this.battle(job.event) : this.world(job.event);
     const { brain } = world;
     const opponents = job.opponents?.map((o) => new Policy(o.params, o.norm, brain));
     const against = (seed: number): Pick<AttemptOptions, 'opponent'> => (opponents ? { opponent: opponents[opponentFor(seed, opponents.length)]! } : {});

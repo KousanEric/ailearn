@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import loadMujoco from '@mujoco/mujoco';
+import { isBattle } from '../src/sim/battles.ts';
 import { EVENTS, type EventId } from '../src/sim/events.ts';
 import { describeModel } from '../src/sim/modelInfo.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from '../src/train/algorithms/index.ts';
@@ -37,7 +38,7 @@ interface Ai extends AiSpec {
 }
 const steps = (hours: string): number => Math.round((Number(hours) * 3600) / 0.004);
 const budget = steps(arg.hours);
-if (Number(arg.duels) > 0 && event !== 'duel') throw new Error('only the hopping duel has matches');
+if (Number(arg.duels) > 0 && !isBattle(event)) throw new Error('only the hopping duel and log rolling have matches');
 const first = Number(arg['first-seed']);
 const ais: Ai[] = [];
 for (let seed = first; seed < first + Number(arg['per-room']); seed++) {

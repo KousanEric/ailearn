@@ -1,0 +1,39 @@
+// The two events in which one AI fights another: what is different between them, for everything that works with both.
+import type { MainModule } from '@mujoco/mujoco';
+import type { Actor, EventSim, How } from './attempt.ts';
+import { DuelAttempts, Duels, GOAL_SENSES, OPPONENT_SENSES } from './duelAttempt.ts';
+import type { EventId } from './events.ts';
+import { ROLL_OPPONENT_SENSES } from './rollAttempt.ts';
+import { RollDuelAttempts, RollDuels } from './rollDuel.ts';
+
+export const BATTLE_IDS = ['duel', 'roll'] as const satisfies readonly EventId[];
+export type BattleId = (typeof BATTLE_IDS)[number];
+export const isBattle = (event: string): event is BattleId => BATTLE_IDS.some((x) => x === event);
+
+/** From the first of these senses up to the one after the last. */
+type Senses = readonly [number, number];
+/** Where two people meet. The same people and the same seed give the same match again. */
+export interface Arena {
+  match(actors: readonly [Actor, Actor], seed: number, record?: boolean): {
+    /** 0 = A, 1 = B, null = a draw. */
+    winner: 0 | 1 | null;
+    seconds: number;
+    how: How | null;
+    losses: readonly (string | null)[];
+    /** The simulation went wrong: the match does not count. */
+    void: string | null;
+    frames: Float32Array[];
+  };
+}
+interface Battle {
+  arena(mj: MainModule): Arena;
+  /** A match, seen by the one who learns. */
+  open(mj: MainModule): EventSim;
+  opponentSenses: Senses;
+  /** Senses that tell where to go, which at the first levels of the basics mean nothing yet, and the level that gives them a meaning. */
+  goal?: { senses: Senses; from: number };
+}
+export const BATTLES: Record<BattleId, Battle> = {
+  duel: { arena: (mj) => new Duels(mj), open: (mj) => new DuelAttempts(mj), opponentSenses: OPPONENT_SENSES, goal: { senses: GOAL_SENSES, from: 3 } },
+  roll: { arena: (mj) => new RollDuels(mj), open: (mj) => new RollDuelAttempts(mj), opponentSenses: ROLL_OPPONENT_SENSES },
+};

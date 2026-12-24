@@ -1,4 +1,4 @@
-// Log rolling: one attempt at the basics, alone, and one match of two. Everybody looks 50 times a second,
+// Log rolling: one attempt at the basics, alone. Matches of two are in rollDuel.ts. Everybody looks 50 times a second,
 // the physics and the judge run 250 times a second. The brain sees the same 92 numbers in both.
 import type { MainModule } from '@mujoco/mujoco';
 import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type RewardParts, noteSeen } from './attempt.ts';
@@ -7,22 +7,25 @@ import { Rng, mixSeed } from './det.ts';
 import { levelAt } from './judge.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import type { BrainShape } from './policy.ts';
-import { type LogState, ROLL_LEVELS, ROLL_PRACTICE as P, RollDuelJudge, RollJudge, type RollLevel, type RollVerdict, type Roller, roller } from './rollJudge.ts';
+import { type LogState, ROLL_LEVELS, ROLL_PRACTICE as P, RollJudge, type RollLevel, type Roller, roller } from './rollJudge.ts';
 import { INNER, LOG, LOG_TOP, type Place, SENSOR, rollSensor } from './rollModel.ts';
 import { type LogKind, ROLL_MOVES, RollSim } from './rollSim.ts';
 
-const CONTROL_DT = STEPS_PER_ACTION * TIMESTEP;
+export const CONTROL_DT = STEPS_PER_ACTION * TIMESTEP;
 const ONE_WEIGHT = 60 * 9.81;
-const TORQUE_LIMIT = PERSON_JOINTS.map((j) => Math.max(j.neg, j.pos));
+export const TORQUE_LIMIT = PERSON_JOINTS.map((j) => Math.max(j.neg, j.pos));
 const FOOT_MIDDLE = LEN.foot * 0.24;
 const HALF_SOLE = 0.045;
 /** At level 1 the log is locked: its speed (sense 79) and how quickly it gets faster (80) count as varying by 1 rad/s and 2 rad/s² from the beginning. */
 export const ROLL_BRAIN: BrainShape = { obs: 92, hidden: 64, act: ROLL_MOVES, moves: ROLL_MOVES, first: 0.1, vary: 0.3, least: { 79: 1, 80: 2 } };
 
-const bell = (x: number): number => 1 / (1 + x * x);
+export const bell = (x: number): number => 1 / (1 + x * x);
+
+/** The senses that are about the opponent: the first one, and the one after the last. All zero for somebody who is alone. */
+export const ROLL_OPPONENT_SENSES = [82, 91] as const;
 
 /** Reads the world: for the judge, and for everybody's own eyes. */
-class Senses {
+export class Senses {
   readonly people: readonly Roller[];
   readonly log: LogState = { speed: 0, depth: 0, topSpeed: 0 };
   private readonly sim: RollSim;
@@ -93,6 +96,16 @@ class Senses {
       if (!(a <= top)) top = a; // NaN gets through on purpose
     }
     log.topSpeed = top;
+  }
+  /**
+   * How hard the feet of one person turn the log, N·m. Plus: forwards. Pressure points at the axis and turns nothing,
+   * so this is all friction under the soles.
+   */
+  twist(w: number): number {
+    const s = this.sensors;
+    let sum = 0;
+    for (const f of this.at[w]!.feet) if (s[f]! > 0) sum += (s[f + SENSOR.pos + 2]! - LOG.height) * s[f + SENSOR.force]! - s[f + SENSOR.pos]! * s[f + SENSOR.force + 2]!;
+    return sum;
   }
   /** Call once before anybody looks: how quickly the log is getting faster, rad/s². */
   feel(): void {
@@ -271,65 +284,5 @@ export class RollAttempts implements EventSim {
       facts: { help, steps: judge.watch.steps, turned, fastest, work },
       frames,
     };
-  }
-}
-
-export interface RollMatch extends RollVerdict {
-  seed: number;
-  physicsSteps: number;
-  steps: [number, number];
-  /** How often the log changed its direction, and its highest speed. */
-  turns: number;
-  fastest: number;
-  maxDepth: number;
-  /** 30 fps states of everything, only when recording, and the speed of the log at the same moments. */
-  frames: Float32Array[];
-  speeds: number[];
-}
-/** Two people on the same log. A stands in place 0. */
-export class RollDuels {
-  readonly sim: RollSim;
-  readonly senses: Senses;
-  readonly last = [new Float64Array(ROLL_MOVES), new Float64Array(ROLL_MOVES)];
-
-  constructor(mj: MainModule) {
-    this.sim = new RollSim(mj, [0, 1]);
-    this.senses = new Senses(this.sim);
-  }
-
-  match(actors: readonly [Actor, Actor], seed: number, record = false): RollMatch {
-    const { sim, senses, last } = this;
-    const before = sim.totalSteps;
-    sim.reset(seed);
-    senses.begin();
-    const judge = new RollDuelJudge();
-    const people = senses.people as readonly [Roller, Roller];
-    const frames: Float32Array[] = record ? [sim.qposCopy()] : [];
-    const speeds: number[] = record ? [sim.speed] : [];
-    for (const l of last) l.fill(0);
-    let [steps, fastest, maxDepth, going] = [0, 0, 0, true];
-    while (going) {
-      // Both look before either of them moves.
-      if (steps % STEPS_PER_ACTION === 0) {
-        senses.feel();
-        const seen = last.map((l, w) => senses.look(w, l, 0));
-        actors.forEach((actor, w) => {
-          const a = actor.act(seen[w]!);
-          for (let k = 0; k < ROLL_MOVES; k++) last[w]![k] = a[k]!;
-          sim.move(w, a);
-        });
-      }
-      sim.stepOnce();
-      senses.measure();
-      steps++;
-      going = judge.step(people, senses.log);
-      fastest = Math.max(fastest, Math.abs(senses.log.speed));
-      maxDepth = Math.max(maxDepth, senses.log.depth);
-      if (record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) {
-        frames.push(sim.qposCopy());
-        speeds.push(sim.speed);
-      }
-    }
-    return { ...judge.verdict!, seed, physicsSteps: sim.totalSteps - before, steps: [judge.watch[0].steps, judge.watch[1].steps], turns: judge.turns, fastest, maxDepth, frames, speeds };
   }
 }

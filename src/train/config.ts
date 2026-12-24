@@ -3,7 +3,9 @@ import type { RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
 import type { LevelId, PerLevel } from '../sim/judge.ts';
+import type { BattleId } from '../sim/battles.ts';
 import type { DuelWeights } from '../sim/duelAttempt.ts';
+import type { RollDuelWeights } from '../sim/rollDuel.ts';
 import type { EsConfig } from './es.ts';
 import type { Fighter } from './rollouts.ts';
 
@@ -69,11 +71,14 @@ export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.0
  * after `guideHours` only the result counts.
  */
 export const DUEL = { win: 1, draw: 0.1, guide: { upright: 0.02, closer: 0.1, slip: 0.2, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
-export function duelTask(hours: number, opponents: readonly Fighter[]): Task {
-  const left = Math.max(0, 1 - hours / DUEL.guideHours);
-  const { upright, closer, slip, jerk, effort } = DUEL.guide;
-  const weights: DuelWeights = { win: DUEL.win, draw: DUEL.draw, upright: left * upright, closer: left * closer, slip: left * slip, jerk: left * jerk, effort: left * effort };
-  return { event: 'duel', level: 4, weights, free: true, opponents };
+/** The same on the log, where nobody has to get closer. `top`: the weight above the highest line. */
+export const ROLL_DUEL = { win: 1, draw: 0.1, guide: { upright: 0.02, top: 0.02, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
+export const BATTLE_SETTINGS = { duel: DUEL, roll: ROLL_DUEL } as const satisfies Record<BattleId, object>;
+export function duelTask(hours: number, opponents: readonly Fighter[], event: BattleId = 'duel'): Task {
+  const { win, draw, guide, guideHours } = BATTLE_SETTINGS[event];
+  const left = Math.max(0, 1 - hours / guideHours);
+  const weights = { win, draw, ...Object.fromEntries(Object.entries(guide).map(([k, x]) => [k, left * x])) } as DuelWeights | RollDuelWeights;
+  return { event, level: 4, weights, free: true, opponents };
 }
 
 /** Fingerprint of the physics and the rules. A brain may only be shown in the world it was trained in. */

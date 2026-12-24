@@ -1,7 +1,8 @@
 import loadMujoco from '@mujoco/mujoco';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { Rng } from '../src/sim/det.ts';
-import { DUEL_BRAIN, Duels, placeFor } from '../src/sim/duelAttempt.ts';
+import { placeFor } from '../src/sim/attempt.ts';
+import { DUEL_BRAIN, Duels } from '../src/sim/duelAttempt.ts';
 import { Policy } from '../src/sim/policy.ts';
 import { ALGORITHMS } from '../src/train/algorithms/index.ts';
 import { BEGINNER, GROUP_SEEDS, LEAGUE_SEEDS, MATCHES, type Played, type Room, closeToLeader, leagueStrength, pairs, playRoom, score, starts, table } from '../src/train/league.ts';

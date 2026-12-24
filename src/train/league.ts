@@ -1,13 +1,13 @@
-// The league of the hopping duel. Every two players have a room of their own, and a table shows who is the best.
+// The league of the hopping duel and of log rolling. Every two players have a room of their own, and a table shows who is the best.
 // Five players make ten pairs, and so ten rooms.
 // Practice is something different: there an AI only meets its own past. Here the brains learn nothing any more.
-import type { Duels, How } from '../sim/duelAttempt.ts';
-import { placeFor } from '../sim/duelAttempt.ts';
+import { type How, placeFor } from '../sim/attempt.ts';
+import type { Arena, BattleId } from '../sim/battles.ts';
 import type { Policy } from '../sim/policy.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 import { type Meeting, type Strength, strengths } from './strength.ts';
 
-/** Matches in every room, half of them from each side of the ring. One match alone would mostly show who was lucky. */
+/** Matches in every room, half of them from each side. One match alone would mostly show who was lucky. */
 export const MATCHES = 100;
 /** Starts that nobody has met in practice (top bit set), in an official test (3,000,000) or in an exam. */
 export const LEAGUE_SEEDS = 4_000_000;
@@ -42,7 +42,9 @@ export interface Room {
   matches: Played[];
 }
 export interface League {
-  /** true: nobody has practised a duel yet. They only know how to stand and hop. */
+  /** Missing in leagues from before log rolling had one: the hopping duel. */
+  event?: BattleId;
+  /** true: nobody has practised a match yet. They only know the basics. */
   basics: boolean;
   players: Player[];
   rooms: Room[];
@@ -57,10 +59,10 @@ export const pairs = (names: readonly string[]): [string, string][] => names.fla
 export const starts = (first = LEAGUE_SEEDS): number[] => Array.from({ length: MATCHES }, (_, i) => first + i);
 
 /** All matches of one room. The same brains and the same seeds give the same room again, here and in the browser. */
-export function playRoom(duels: Duels, [a, b]: readonly [string, string], brains: readonly [Policy, Policy], seeds: readonly number[]): Room {
+export function playRoom(arena: Arena, [a, b]: readonly [string, string], brains: readonly [Policy, Policy], seeds: readonly number[]): Room {
   const matches = seeds.map((seed): Played => {
     const place = placeFor(seed); // where a begins
-    const m = duels.match(place === 0 ? brains : [brains[1], brains[0]], seed);
+    const m = arena.match(place === 0 ? brains : [brains[1], brains[0]], seed);
     return { seed, winner: m.winner === null ? null : m.winner === place ? 'a' : 'b', seconds: +m.seconds.toFixed(3), how: m.how, lost: [m.losses[place] ?? null, m.losses[1 - place] ?? null], void: m.void !== null };
   });
   return { a, b, matches };

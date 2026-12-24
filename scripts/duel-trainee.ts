@@ -2,9 +2,10 @@
 // It takes everything it knows from the highest level of the basics, in the same folder of runs.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deserialize, serialize } from 'node:v8';
+import { isBattle } from '../src/sim/battles.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import { ALGORITHMS } from '../src/train/algorithms/index.ts';
-import { DUEL, worldHash } from '../src/train/config.ts';
+import { BATTLE_SETTINGS, worldHash } from '../src/train/config.ts';
 import { DUEL_TEST_EVERY, type DuelSnapshot, Duellist, MATCHES, type OfficialRow, type PractiseRow, beginner } from '../src/train/duellist.ts';
 import { encodeFloats } from '../src/train/exported.ts';
 import { type RunJobs, type Snapshot, graduated } from '../src/train/learner.ts';
@@ -21,23 +22,24 @@ export class DuelTrainee {
 
   constructor(spec: AiSpec) {
     const { event, algorithm, seed, budget, level } = spec;
+    if (!isBattle(event)) throw new Error(`nobody fights in ${event}`);
     this.name = duelName(spec);
     this.dir = `${spec.root}/${this.name}`;
     mkdirSync(this.dir, { recursive: true });
-    const config = JSON.stringify({ event, runSeed: seed, level, world: worldHash(event, level), strategy: algorithm, duel: DUEL, matches: MATCHES, testEvery: DUEL_TEST_EVERY, budget }, null, 2);
+    const config = JSON.stringify({ event, runSeed: seed, level, world: worldHash(event, level), strategy: algorithm, duel: BATTLE_SETTINGS[event], matches: MATCHES, testEvery: DUEL_TEST_EVERY, budget }, null, 2);
     const way = ALGORITHMS[algorithm];
     if (!existsSync(`${this.dir}/state.bin`)) {
       const basics = deserialize(readFileSync(`${spec.root}/${aiName(spec)}/state.bin`)) as Snapshot;
       writeFileSync(`${this.dir}/config.json`, config);
       writeFileSync(`${this.dir}/log.jsonl`, '');
-      this.duellist = new Duellist(way, seed, budget, { beginner: beginner(), mind: graduated(way, basics.mind).mind });
-      this.keep(0, beginner());
+      this.duellist = new Duellist(way, seed, budget, { beginner: beginner(event), mind: graduated(way, basics.mind).mind }, event);
+      this.keep(0, beginner(event));
       return;
     }
     if (readFileSync(`${this.dir}/config.json`, 'utf8') !== config) throw new Error(`${this.name} was trained with other settings`);
     const { thinking, ...saved } = deserialize(readFileSync(`${this.dir}/state.bin`)) as DuelSnapshot & { thinking: number };
     this.thinking = thinking;
-    this.duellist = new Duellist(way, seed, budget, saved);
+    this.duellist = new Duellist(way, seed, budget, saved, event);
     // Drop log lines from after the saved moment: that work is done again.
     const lines = readFileSync(`${this.dir}/log.jsonl`, 'utf8').split('\n').filter(Boolean);
     const newest = saved.saved.at(-1)!.generation;

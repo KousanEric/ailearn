@@ -1,4 +1,5 @@
 // How the pages say things, in English and Chinese. One place, so every page uses the same plain words.
+import type { How } from '../sim/attempt.ts';
 import type { EventId, Unit } from '../sim/events.ts';
 import type { LevelId, PerLevel } from '../sim/judge.ts';
 import type { Milestone } from '../train/history.ts';
@@ -184,7 +185,7 @@ export const EN = {
     won: (who: string, s: number, why: string, how: string) => `${who} wins after ${s.toFixed(1)} s. The other one: ${why}. ${how}`,
     draw: (s: number, bothOut: boolean) => (bothOut ? `Draw after ${s.toFixed(1)} s: both were out at the same moment.` : `Draw: nobody won in ${s.toFixed(0)} s.`),
     void: 'This match does not count: the simulation went wrong.',
-    how: { knocked: 'They had touched less than a second before.', dodged: 'The opponent had charged and missed.', alone: 'Nobody had touched them.' },
+    how: { knocked: 'They had touched less than a second before.', dodged: 'The opponent had charged and missed.', stopped: 'The winner had stopped the log all of a sudden.', alone: 'Nobody did anything to make them lose.' },
     replay: '0.5× replay',
     blue: 'Blue',
     white: 'White',
@@ -198,10 +199,10 @@ export const EN = {
     tableHint: 'How often the generation on the left has beaten the one above, in ten official matches or more. Empty: they have not met.',
     circle: (a: number, b: number, c: number) => `A circle: generation ${a} beats ${b}, ${b} beats ${c}, and ${c} beats ${a}.`,
     noCircle: 'No circles: no three generations of which each beats the next.',
-    firsts: { 'knocked-beginner': (g: number) => `Generation ${g} knocks generation 0 over for the first time.`, dodged: (g: number) => `Generation ${g} dodges a charge for the first time.` },
+    firsts: { 'knocked-beginner': (g: number) => `Generation ${g} knocks generation 0 over for the first time.`, dodged: (g: number) => `Generation ${g} dodges a charge for the first time.`, 'beat-beginner': (g: number) => `Generation ${g} beats generation 0 for the first time.`, stopped: (g: number) => `Generation ${g} wins with a sudden stop for the first time.` },
     watch: 'Watch it',
-    noFirsts: 'It has not knocked anybody over yet.',
-    howWon: (k: number, d: number, a: number) => `Its last victories: ${k} after a bump, ${d} by dodging, ${a} because the opponent lost balance alone.`,
+    noFirsts: 'Nothing special has happened in its official matches yet.',
+    howWon: { duel: (n: Record<How, number>) => `Its last victories: ${n.knocked} after a bump, ${n.dodged} by dodging, ${n.alone} because the opponent lost balance alone.`, roll: (n: Record<How, number>) => `Its last victories: ${n.stopped} with a sudden stop, ${n.alone} because the opponent lost balance alone.` },
     practice: (n: number, h: number) => `${whole(n)} matches, about ${h.toFixed(1)} hours of practice`,
     live: 'Training live',
     over: 'Training finished',
@@ -610,7 +611,7 @@ export const ZH: Words = {
     won: (who, s, why, how) => `${who} 在 ${s.toFixed(1)} 秒后获胜。对方：${why}。${how}`,
     draw: (s, bothOut) => (bothOut ? `${s.toFixed(1)} 秒，两人几乎同时出局，平局。` : `${s.toFixed(0)} 秒内没有分出胜负，平局。`),
     void: '这一局作废：模拟出错。',
-    how: { knocked: '出局前 1 秒内两人碰撞过。', dodged: '对方冲过来，扑了个空。', alone: '没有人碰到对方。' },
+    how: { knocked: '出局前 1 秒内两人碰撞过。', dodged: '对方冲过来，扑了个空。', stopped: '胜者突然刹住了滚木。', alone: '输的一方是自己失误的。' },
     replay: '0.5× 回放',
     blue: '蓝布',
     white: '白布',
@@ -624,10 +625,10 @@ export const ZH: Words = {
     tableHint: '左边这一代赢上面那一代的比例，至少 10 局正式比赛。空格表示没有交过手。',
     circle: (a, b, c) => `循环相克：第 ${a} 代胜第 ${b} 代，第 ${b} 代胜第 ${c} 代，第 ${c} 代又胜第 ${a} 代。`,
     noCircle: '没有发现循环相克。',
-    firsts: { 'knocked-beginner': (g) => `第 ${g} 代第一次撞倒第 0 代。`, dodged: (g) => `第 ${g} 代第一次躲开冲撞。` },
+    firsts: { 'knocked-beginner': (g) => `第 ${g} 代第一次撞倒第 0 代。`, dodged: (g) => `第 ${g} 代第一次躲开冲撞。`, 'beat-beginner': (g) => `第 ${g} 代第一次赢了第 0 代。`, stopped: (g) => `第 ${g} 代第一次用急停取胜。` },
     watch: '看这一局',
-    noFirsts: '还没有撞倒过谁。',
-    howWon: (k, d, a) => `最近一次测试的胜局：碰撞后获胜 ${k} 局，躲开获胜 ${d} 局，对方自己失去平衡 ${a} 局。`,
+    noFirsts: '它的正式比赛里还没有出现特别的时刻。',
+    howWon: { duel: (n) => `最近一次测试的胜局：碰撞后获胜 ${n.knocked} 局，躲开获胜 ${n.dodged} 局，对方自己失去平衡 ${n.alone} 局。`, roll: (n) => `最近一次测试的胜局：急停获胜 ${n.stopped} 局，对方自己失去平衡 ${n.alone} 局。` },
     practice: (n, h) => `${whole(n)} 局，约 ${h.toFixed(1)} 小时练习`,
     live: '正在训练',
     over: '训练结束',

@@ -65,4 +65,4 @@ test('then practice, the next test meets both earlier selves, and it ends when t
   expect(second.practised).toBeGreaterThan(0);
   expect(JSON.parse(readFileSync(`${dir}/view.json`, 'utf8')).matches).toHaveLength(2);
   expect(new DuelTrainee(spec).duellist.finished).toBe(true);
-});
+}, 180_000); // real practice and two real tests: 30 s, and longer on a busy laptop

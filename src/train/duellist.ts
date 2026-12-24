@@ -1,9 +1,10 @@
 // One AI that has learned the basics and now fights against its own past.
 // Nobody can ever have "learned" a duel, because the opponent gets better too. What counts is how many matches it wins
 // against its earlier selves, and the strength that all official matches together give (strength.ts).
-import type { AttemptResult } from '../sim/attempt.ts';
+import type { AttemptResult, How } from '../sim/attempt.ts';
+import { BATTLES, type BattleId } from '../sim/battles.ts';
 import { Rng, mixSeed } from '../sim/det.ts';
-import { DUEL_BRAIN, type How, OPPONENT_SENSES } from '../sim/duelAttempt.ts';
+import { EVENTS } from '../sim/events.ts';
 import { ALGORITHMS, type Algorithm, type Mind } from './algorithms/index.ts';
 import { duelTask } from './config.ts';
 import { type RunJobs, chunk, simHours } from './learner.ts';
@@ -11,7 +12,7 @@ import { meetOpponents } from './meetOpponents.ts';
 import type { Fighter, Job } from './rollouts.ts';
 import { type Meeting, pickOpponent, testOpponents } from './strength.ts';
 
-/** Practice between two official tests, in physics steps: one simulated hour. A test is up to 100 matches of 20 seconds. */
+/** Practice between two official tests, in physics steps: one simulated hour. A test is up to 100 matches of 20 seconds, on the log 30. */
 export const DUEL_TEST_EVERY = 900_000;
 /** Different opponents in one round of practice. */
 const OPPONENTS = 8;
@@ -78,8 +79,8 @@ export interface Shown extends MatchRow {
  * Generation 0: a brain that has never practised anything. It is the same one for every AI, because untrained brains are
  * not all equally weak (they win between 44% and 57% against each other), and it is the 1000 points of everybody.
  */
-export function beginner(): Fighter {
-  const { params, norm } = ALGORITHMS.ppo.start(0, DUEL_BRAIN);
+export function beginner(event: BattleId = 'duel'): Fighter {
+  const { params, norm } = ALGORITHMS.ppo.start(0, EVENTS[event].brain);
   return { params, norm };
 }
 const clone = (generation: number, { params, norm }: Fighter): Saved => ({ generation, params: Float32Array.from(params), norm: { mean: Float32Array.from(norm.mean), scale: Float32Array.from(norm.scale) } });
@@ -87,16 +88,18 @@ const clone = (generation: number, { params, norm }: Fighter): Saved => ({ gener
 export class Duellist {
   readonly algorithm: Algorithm;
   readonly seed: number;
+  readonly event: BattleId;
   private readonly budget: number;
   private s: DuelSnapshot;
   finished = false;
 
   /** `beginner`: generation 0, see beginner(). `mind`: what it knows after the basics. */
-  constructor(algorithm: Algorithm, seed: number, budget: number, from: DuelSnapshot | { beginner: Fighter; mind: Mind }) {
+  constructor(algorithm: Algorithm, seed: number, budget: number, from: DuelSnapshot | { beginner: Fighter; mind: Mind }, event: BattleId = 'duel') {
+    this.event = event;
     this.algorithm = algorithm;
     this.seed = seed;
     this.budget = budget;
-    this.s = 'saved' in from ? from : { mind: meetOpponents(from.mind, OPPONENT_SENSES), saved: [clone(0, from.beginner)], counters: { matches: 0, simSteps: 0, nextTest: 0 } };
+    this.s = 'saved' in from ? from : { mind: meetOpponents(from.mind, BATTLES[event].opponentSenses), saved: [clone(0, from.beginner)], counters: { matches: 0, simSteps: 0, nextTest: 0 } };
     // It ends with an official test, never in between.
     this.finished = this.s.counters.simSteps >= budget && this.s.saved.at(-1)!.generation === this.s.mind.round;
   }
@@ -117,7 +120,7 @@ export class Duellist {
     const { mind, saved, counters: c } = s;
     const rng = new Rng(mixSeed(seed, mind.round, 37));
     const opponents = Array.from({ length: OPPONENTS }, () => saved[pickOpponent(saved.length, rng)]!);
-    const done = await run(algorithm.plan(mind, seed, duelTask(simHours(c.simSteps), opponents)));
+    const done = await run(algorithm.plan(mind, seed, duelTask(simHours(c.simSteps), opponents, this.event)));
     const results = done.flatMap((r) => r.results);
     algorithm.learn(mind, seed, done);
     c.matches += results.length;
@@ -128,7 +131,7 @@ export class Duellist {
   private async test(run: RunJobs, show: boolean): Promise<{ row: OfficialRow; shown: Shown[] }> {
     const { mind, saved, counters: c } = this.s;
     const chosen = testOpponents(saved.length).map((i) => saved[i]!);
-    const task = duelTask(Infinity, []);
+    const task = duelTask(Infinity, [], this.event);
     const seeds = Array.from({ length: MATCHES }, (_, i) => MATCH_SEEDS + i);
     // The first match against the beginner and the first one against the newest earlier self can be looked at.
     const jobs: Omit<Job, 'id'>[] = chosen.flatMap((opponent, o) =>

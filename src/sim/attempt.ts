@@ -24,10 +24,20 @@ export interface AttemptResult {
   /** Numbers worth knowing that only this event has. */
   facts: Record<string, number>;
   /** Only in a duel: the learner's place (0 = A, 1 = B), how the winner won, and why the other one lost. */
-  match?: { place: 0 | 1; how: 'knocked' | 'dodged' | 'alone' | null; other: string | null };
+  match?: { place: 0 | 1; how: How | null; other: string | null };
   /** 30 fps states, only when recording. */
   frames: Float32Array[];
 }
+
+/**
+ * How a match was won.
+ * Hopping duel: `knocked`: the two touched less than a second before the loser lost. `dodged`: the loser charged, missed,
+ * and lost less than a second later. Log rolling: `stopped`: the winner stopped the log so suddenly that the other one fell.
+ * `alone`: the loser simply lost.
+ */
+export type How = 'knocked' | 'dodged' | 'stopped' | 'alone';
+/** The place of the one who learns: 0 = A, 1 = B. Of every two neighbouring seeds one gives each. */
+export const placeFor = (seed: number): 0 | 1 => (seed & 1) as 0 | 1;
 
 /** Anything that looks at the situation and answers with a few numbers between -1 and 1. */
 export interface Actor {

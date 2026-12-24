@@ -1,6 +1,6 @@
 // The matches of the hopping duel: any stored brain against any other one, simulated here and now.
 import type { Match } from './sim/duelAttempt.ts';
-import { placeFor } from './sim/duelAttempt.ts';
+import { placeFor } from './sim/attempt.ts';
 import { Figure } from './stage/figure.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { AlgorithmId } from './train/algorithms/index.ts';
@@ -217,7 +217,7 @@ function drawTable(ai: DuelAi): void {
   const [round] = circles(ai);
   el('circles').textContent = round ? w.circle(...round) : w.noCircle;
   const wins = ai.tests.at(-1)?.wins;
-  el('howwon').textContent = wins ? w.howWon(wins.knocked, wins.dodged, wins.alone) : '';
+  el('howwon').textContent = wins ? w.howWon[ai.event](wins) : '';
 }
 
 /** Seconds since the match on screen began, in the time of the page. */

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { circles, duelAi, shareAgainst, strengthOf } from '../src/train/duelHistory.ts';
 import type { MatchRow, OfficialRow, PractiseRow } from '../src/train/duellist.ts';
 
-const id = { name: 'ppo-s1-duel', strategy: 'ppo', number: 1, world: 'x', budgetHours: 3 } as const;
+const id = { name: 'ppo-s1-duel', event: 'duel', strategy: 'ppo', number: 1, world: 'x', budgetHours: 3 } as const;
 /** `won` of ten against every opponent. */
 const row = (generation: number, simHours: number, met: Record<number, number>, how: MatchRow['how'] = 'alone'): OfficialRow => {
   const against = Object.entries(met).map(([g, won]) => ({ generation: Number(g), won, drawn: 0, matches: 10 }));
@@ -20,7 +20,11 @@ describe('the story of one AI in its duels', () => {
     const ai = duelAi(id, rows, now);
     expect([ai.generation, ai.practised, ai.hours, ai.finished]).toEqual([750, 260, 2.5, false]);
     expect(duelAi(id, [...rows, row(800, 3.001, { 0: 10 })], now).finished).toBe(true);
-    expect(ai.tests[1]!.wins).toEqual({ knocked: 15, dodged: 0, alone: 0 });
+    expect(ai.tests[1]!.wins).toEqual({ knocked: 15, dodged: 0, stopped: 0, alone: 0 });
+  });
+  test('on the log other things are worth telling', () => {
+    const log = [row(500, 0, { 0: 0 }), row(600, 1, { 0: 9, 500: 6 }), row(700, 2, { 0: 10, 600: 8 }, 'stopped')];
+    expect(duelAi({ ...id, event: 'roll' }, log).firsts.map((f) => [f.kind, f.generation])).toEqual([['beat-beginner', 600], ['stopped', 700]]);
   });
   test('first times come from real official matches', () => {
     expect(duelAi(id, rows).firsts).toEqual([

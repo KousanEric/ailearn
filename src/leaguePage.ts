@@ -1,7 +1,7 @@
 // The league of the hopping duel: a table of who is the best, and a room for every two AIs.
 // Every match on this page is simulated here and now, from the same brains and the same starts as the ones that count.
 import type { Match } from './sim/duelAttempt.ts';
-import { placeFor } from './sim/duelAttempt.ts';
+import { placeFor } from './sim/attempt.ts';
 import { loadBones } from './stage/bones.ts';
 import { LeagueStage } from './stage/leagueStage.ts';
 import { BEGINNER, type League, type Player, type Room, closeToLeader, leagueStrength, score, table } from './train/league.ts';

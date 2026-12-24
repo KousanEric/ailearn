@@ -1,7 +1,7 @@
 // The hopping duel: one attempt at the basics, alone, and one match of two. Everybody looks 50 times a second,
 // the physics and the judge run 250 times a second. The brain sees the same 74 numbers in both.
 import type { MainModule } from '@mujoco/mujoco';
-import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type RewardParts, noteSeen } from './attempt.ts';
+import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type How, type RewardParts, noteSeen, placeFor } from './attempt.ts';
 import { LEN, STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
 import { Rng, mixSeed, onCircle } from './det.ts';
 import { DUEL_RULES, DuelJudge, HOP_LEVELS, HOP_RULES as H, HopJudge, type Hopper, type Surroundings, type Verdict, hopper } from './duelJudge.ts';
@@ -342,11 +342,7 @@ export class HopAttempts implements EventSim {
   }
 }
 
-/**
- * How a match was won. knocked: the two touched less than a second before the loser lost. dodged: the loser charged,
- * missed, and lost less than a second later. alone: the loser simply lost, or broke the rule about heads.
- */
-export type How = 'knocked' | 'dodged' | 'alone';
+/** When exactly a match was won by a dodge. Breaking the rule about heads is always losing alone. */
 export const HOW = {
   /** A charge: the standing foot came this much closer to where the other one stood, within `within` seconds. Falling over is not a charge. */
   charge: 0.5, // m
@@ -529,5 +525,3 @@ export class DuelAttempts implements EventSim {
     };
   }
 }
-/** The place of the one who learns: 0 = A, 1 = B. Of every two neighbouring seeds one gives each. */
-export const placeFor = (seed: number): 0 | 1 => (seed & 1) as 0 | 1;
