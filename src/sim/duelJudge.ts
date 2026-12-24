@@ -68,6 +68,8 @@ export class Watch {
   hops = 0;
   hopping = 0;
   allHops = 0;
+  /** The longest row of hops without stopping. */
+  mostHops = 0;
   lost: Loss | null = null;
 
   /** The stronger pull on one of the hands, averaged over the last moments. */
@@ -82,7 +84,7 @@ export class Watch {
     this.since = touching ? 0 : this.since + TIMESTEP;
     if (h.down) {
       if (this.air >= R.hopTime - 1e-9 && this.top >= R.hopHeight) {
-        this.hops++;
+        this.mostHops = Math.max(this.mostHops, ++this.hops);
         this.allHops++;
         this.floor = 0;
       }

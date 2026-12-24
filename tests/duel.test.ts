@@ -141,6 +141,12 @@ describe('the physics', async () => {
       expect(r.facts['maxGrip']).toBeLessThan(0.5 * DUEL_RULES.maxGrip);
     }
   });
+  test('hops in a row: a rest begins a new row, and the longest one is kept', () => {
+    expect(alone(2, 11, hopping).watch.mostHops).toBeGreaterThanOrEqual(21);
+    const rested = alone(2, 12, (t) => (t > 4 && t < 5 ? {} : hopping(t))).watch;
+    expect(rested.mostHops).toBeGreaterThanOrEqual(13);
+    expect(rested.allHops).toBeGreaterThan(rested.mostHops);
+  });
   test('human muscles are strong enough to hop', () => {
     // Crouch, stretch hip, knee and ankle, pull the foot up, land. Found by a search over such movements.
     let n = 0;

@@ -330,8 +330,8 @@ export class HopAttempts implements EventSim {
       physicsSteps: sim.totalSteps - before,
       maxOverlap,
       pushes: given,
-      /** hops: how many real ones. row: seconds of hopping without a break at the end. */
-      facts: { help, hops: judge.watch.allHops, row: judge.watch.hopping, marks: judge.marks, work, maxGrip },
+      /** hops: how many real ones. row: seconds of hopping without a break at the end. streak: most hops without a break. */
+      facts: { help, hops: judge.watch.allHops, row: judge.watch.hopping, streak: judge.watch.mostHops, marks: judge.marks, work, maxGrip },
       frames,
     };
   }
