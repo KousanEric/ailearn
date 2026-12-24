@@ -2,7 +2,7 @@
 // so a hidden tab keeps learning. The learning itself is in src/train/learner.ts, shared with the Node trainer.
 import { worldHash } from '../train/config.ts';
 import { Paused, dispatch } from '../train/dispatch.ts';
-import { type ExportedCheckpoint, encodeFloats } from '../train/exported.ts';
+import { type ExportedCheckpoint, encodeFloats, storeExplore } from '../train/exported.ts';
 import { Learner, type Row } from '../train/learner.ts';
 import type { Job, JobResult } from '../train/rollouts.ts';
 import { type Store, openStore } from '../train/store.ts';
@@ -76,9 +76,11 @@ async function open(strategy: AlgorithmId, seed: number): Promise<void> {
 function pack(learner: Learner, rows: readonly Row[]): ExportedCheckpoint | null {
   const t = rows.find((r) => r.type === 'test');
   if (!t) return null;
-  const { params, norm } = learner.snapshot.mind;
+  const { mind } = learner.snapshot;
+  const { params, norm } = mind;
+  const vary = learner.algorithm.vary?.(mind);
   const { generation, passed, of, median, best, seconds, attempts, simHours } = t;
-  return { generation, passed, of, median, best, seconds, attempts, simHours, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale) };
+  return { generation, passed, of, median, best, seconds, attempts, simHours, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale), ...(vary && { vary: storeExplore(vary) }) };
 }
 
 async function train(): Promise<void> {
@@ -100,7 +102,7 @@ async function train(): Promise<void> {
       const { rows } = await learner.advance((jobs) => dispatch(jobs, hands, () => !wanted));
       unsaved = [...unsaved.filter((r) => r.type !== 'generation' || rows[0]?.type !== 'generation'), ...rows]; // the newest round says it all
       // A notebook is 55 MB: writing it down after every round would take longer than learning.
-      if (rows[0]?.type === 'test' || !wanted || performance.now() - saved > (run.strategy === 'sac' ? 20000 : 1000)) await save();
+      if (rows[0]?.type === 'test' || !wanted || performance.now() - saved > ('notebook' in learner.snapshot.mind ? 20000 : 1000)) await save();
     } catch (e) {
       if (e instanceof Paused) continue; // that generation will be done again
       wanted = false;

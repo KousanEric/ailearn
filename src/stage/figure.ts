@@ -4,6 +4,7 @@ import {
   BufferAttribute,
   type BufferGeometry,
   CapsuleGeometry,
+  Color,
   Curve,
   CylinderGeometry,
   DoubleSide,
@@ -31,6 +32,8 @@ const BONE = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
 const BRASS = new MeshStandardMaterial({ color: '#B8903F', roughness: 0.32, metalness: 1 });
 const STEEL = new MeshStandardMaterial({ color: '#4A5560', roughness: 0.42, metalness: 0.35 });
 const RUBBER = new MeshStandardMaterial({ color: '#24282A', roughness: 0.85 });
+const PLAIN = new Color('#ffffff');
+const MARKED = new Color('#D8572A');
 let wood: MeshStandardMaterial | null = null; // needs a page to draw on, so it is made late
 
 type Kind = 'bone' | 'brass' | 'steel' | 'wood' | 'rubber';
@@ -253,18 +256,39 @@ export class Crowd {
   readonly root = new Group();
   readonly members: CrowdMember[];
   private readonly parts: { mesh: InstancedMesh; body: string }[] = [];
+  private readonly shared: { cloth: NumberCloth; mesh: InstancedMesh } | null = null;
 
-  constructor(info: ModelInfo, bones: Bones, count: number, numbers = false) {
+  /** `numbers`: a different number for everybody, or the same one, which is much cheaper to draw. */
+  constructor(info: ModelInfo, bones: Bones, count: number, numbers: 'none' | 'own' | 'same' = 'none') {
     this.members = Array.from({ length: count }, () => new CrowdMember(info));
-    if (numbers) for (const m of this.members) this.root.add(m.wearNumber());
-    for (const { body, kind, geometry } of pieces(info, bones, false)) {
-      const mesh = new InstancedMesh(geometry, material(kind), count);
+    if (numbers === 'own') for (const m of this.members) this.root.add(m.wearNumber());
+    const add = (body: string, geometry: BufferGeometry, look: MeshStandardMaterial): InstancedMesh => {
+      const mesh = new InstancedMesh(geometry, look, count);
       mesh.frustumCulled = false;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.root.add(mesh);
       this.parts.push({ mesh, body });
+      return mesh;
+    };
+    for (const { body, kind, geometry } of pieces(info, bones, false)) add(body, geometry, material(kind));
+    if (numbers === 'same') {
+      const cloth = new NumberCloth(undefined, 256);
+      this.shared = { cloth, mesh: add('chest', clothShape(), new MeshStandardMaterial({ map: cloth.texture, roughness: 0.95, side: DoubleSide })) };
+      this.mark([]);
     }
+  }
+
+  /** The same number for the whole class. */
+  set number(text: string) {
+    this.shared?.cloth.write(text);
+  }
+  /** These members wear a coloured cloth instead of a white one. */
+  mark(chosen: readonly number[]): void {
+    if (!this.shared) return;
+    const { mesh } = this.shared;
+    this.members.forEach((_, i) => mesh.setColorAt(i, chosen.includes(i) ? MARKED : PLAIN));
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
   /** Call after posing the members. */

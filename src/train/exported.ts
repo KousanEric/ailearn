@@ -1,3 +1,4 @@
+import type { Explore } from './explore.ts';
 import type { History } from './history.ts';
 import type { RewardWeights } from '../sim/chairAttempt.ts';
 import type { LevelId } from '../sim/judge.ts';
@@ -16,7 +17,11 @@ export interface ExportedCheckpoint {
   params: string; // base64 Float32Array
   mean: string;
   scale: string;
+  /** How this AI varied its movements when it practised. Missing for those that vary the whole brain. */
+  vary?: StoredExplore;
 }
+/** Explore as plain text. */
+export type StoredExplore = Exclude<Explore, { kind: 'own' }> | { kind: 'own'; head: string };
 export interface ExportedRun {
   name: string;
   /** budget: physics steps this AI may practise, or null for no limit. */
@@ -43,6 +48,9 @@ export function encodeFloats(a: Float32Array): string {
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(text);
 }
+
+export const storeExplore = (e: Explore): StoredExplore => (e.kind === 'own' ? { ...e, head: encodeFloats(e.head) } : e);
+export const readExplore = (e: StoredExplore): Explore => (e.kind === 'own' ? { ...e, head: decodeFloats(e.head) } : e);
 
 /** Progress of one AI that may still be training. */
 export interface LiveAi extends History {

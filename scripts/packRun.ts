@@ -41,6 +41,7 @@ export function packCheckpoint(name: string, generation: number): ExportedCheckp
     params: c.params,
     mean: c.mean,
     scale: c.scale,
+    ...(c.vary && { vary: c.vary }),
   };
 }
 

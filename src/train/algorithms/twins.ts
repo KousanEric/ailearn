@@ -10,7 +10,7 @@ import { ACT_SIZE, OBS_SIZE } from '../../sim/policy.ts';
 import { MOVES, type Trace } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
 import type { JobResult } from '../rollouts.ts';
-import { ACTOR, type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, shuffled, SCALE } from './common.ts';
+import { ACTOR, type Algorithm, GAMMA, type Mind, inGroups, newMind, normalise, noteWhatWasSeen, randomWeights, shuffled, SCALE } from './common.ts';
 
 const COACH = [OBS_SIZE, 64, 64, 1] as const;
 
@@ -112,15 +112,9 @@ function make(id: Judge): Algorithm {
       } satisfies TwinMind;
     },
 
+    vary: (m) => ({ kind: 'noise', sigma: Array.from((m as TwinMind).logSigma, exp) }),
     plan(m, runSeed, task) {
-      const mind = m as TwinMind;
-      const how = { kind: 'noise' as const, sigma: Array.from(mind.logSigma, exp) };
-      return Array.from({ length: mind.starts }, (_, s) => ({
-        ...task,
-        params: mind.params,
-        norm: mind.norm,
-        kind: { explore: { how, noiseSeed: mixSeed(runSeed, mind.round, 2, s), seeds: new Array<number>(TRIES).fill(practiceSeed(runSeed, mind.round, s)), moments: Infinity } },
-      }));
+      return inGroups(m, runSeed, task, this.vary!(m), (m as TwinMind).starts, TRIES);
     },
 
     // By now the variations are tiny. Something new has to be found, so they start wide again.

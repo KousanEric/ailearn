@@ -4,7 +4,7 @@ import { deserialize, serialize } from 'node:v8';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import { TASKS, worldHash } from '../src/train/config.ts';
-import { encodeFloats } from '../src/train/exported.ts';
+import { encodeFloats, storeExplore } from '../src/train/exported.ts';
 import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, graduated, simHours } from '../src/train/learner.ts';
 
 /** Test attempts whose movements are kept, so the rooms page can show them. */
@@ -98,9 +98,10 @@ export class Trainee {
     const { rows, tests } = await learner.advance(run, KEEP_MOVEMENTS);
     const { mind, counters } = learner.snapshot;
     const g = mind.round;
+    const vary = learner.algorithm.vary?.(mind);
     this.write(
       `gen-${g}.json`,
-      JSON.stringify({ runSeed: learner.seed, generation: g, attempts: counters.attempts, simSteps: counters.simSteps, params: encodeFloats(mind.params), mean: encodeFloats(mind.norm.mean), scale: encodeFloats(mind.norm.scale) }),
+      JSON.stringify({ runSeed: learner.seed, generation: g, attempts: counters.attempts, simSteps: counters.simSteps, params: encodeFloats(mind.params), mean: encodeFloats(mind.norm.mean), scale: encodeFloats(mind.norm.scale), ...(vary && { vary: storeExplore(vary) }) }),
     );
     this.write(
       'view.json',

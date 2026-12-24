@@ -4,9 +4,13 @@ import type { AttemptResult } from '../sim/chairAttempt.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
 import { Crowd, Figure } from '../stage/figure.ts';
 import type { MainStage } from '../stage/mainStage.ts';
+import { CLASS, hasClass } from '../train/classroom.ts';
 import type { ExportedCheckpoint, ExportedRun } from '../train/exported.ts';
 import type { FromReplay, ToReplay } from '../workers/replay.worker.ts';
 import type { Words } from './words.ts';
+
+export const bestFive = (scores: readonly number[]): number[] =>
+  scores.map((s, i) => [s, i] as const).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, i]) => i);
 
 export interface Brain {
   run: string;
@@ -24,6 +28,8 @@ export class Player {
   showing: (Brain & { result: AttemptResult }) | null = null;
   /** Everybody on screen, oldest brain first. */
   lineup: { checkpoint: ExportedCheckpoint; result: AttemptResult }[] = [];
+  /** Show 36 practice tries of the chosen brain instead of one test. Counts from the next attempt. */
+  wholeClass = false;
   speed = 1;
   /** Seconds into the attempt on screen. */
   time = 0;
@@ -37,9 +43,12 @@ export class Player {
   private readonly retests = new Map<number, (m: Extract<FromReplay, { type: 'retested' }>) => void>();
   private figure: Figure | null = null;
   private row: Crowd | null = null;
+  private crowd: Crowd | null = null;
+  /** The five best of the class, once they are known. */
+  private marked: number[] = [];
   private info: ModelInfo | null = null;
   private sitting: Float32Array | null = null;
-  private pending: { ask: number; brains: Brain[] | null } | null = null;
+  private pending: { ask: number; brains: Brain[] | null; wholeClass: boolean } | null = null;
   private asked = 0;
   private seed = 0;
   private last = 0;
@@ -74,13 +83,18 @@ export class Player {
     } else if (m.type === 'attempts') {
       const { pending } = this;
       if (m.ask !== pending?.ask || !pending.brains) return; // something else was chosen meanwhile
-      if (pending.brains.length > 1 && this.row?.members.length !== pending.brains.length) await this.makeRow(pending.brains.length);
+      if (pending.wholeClass) await this.makeClass();
+      else if (pending.brains.length > 1 && this.row?.members.length !== pending.brains.length) await this.makeRow(pending.brains.length);
       if (this.pending !== pending) return;
-      this.lineup = pending.brains.map((b, i) => ({ checkpoint: b.checkpoint, result: m.results[i] as AttemptResult }));
-      this.showing = { ...(pending.brains.at(-1) as Brain), result: m.results.at(-1) as AttemptResult };
+      const newest = pending.brains.at(-1) as Brain;
+      this.lineup = m.results.map((result, i) => ({ checkpoint: (pending.brains?.[i] ?? newest).checkpoint, result }));
+      this.showing = { ...newest, result: m.results.at(-1) as AttemptResult };
       this.pending = null;
       this.time = 0;
-      this.lineup.forEach((p, i) => ((this.lineup.length > 1 ? this.row?.members[i] : this.figure)!.number = String(p.checkpoint.generation)));
+      this.marked = [];
+      this.crowd?.mark([]);
+      const wearers = pending.wholeClass ? [this.crowd] : this.lineup.length > 1 ? (this.row?.members ?? []) : [this.figure];
+      wearers.forEach((w, i) => w && (w.number = String(this.lineup[i]?.checkpoint.generation)));
       this.show(this.lineup.length);
       this.onShow();
     } else if (m.type === 'retested') {
@@ -93,14 +107,22 @@ export class Player {
     const bones = await this.stage.crowdBones();
     if (!this.info) return;
     if (this.row) this.stage.scene.remove(this.row.root);
-    this.row = new Crowd(this.info, bones, count, true);
+    this.row = new Crowd(this.info, bones, count, 'own');
     this.row.members.forEach((m, i) => m.root.position.copy(this.stage.placeInRow(i, count)));
     this.stage.scene.add(this.row.root);
   }
-  /** One big figure, or a row of them. */
+  private async makeClass(): Promise<void> {
+    const bones = await this.stage.crowdBones();
+    if (!this.info || this.crowd) return;
+    this.crowd = new Crowd(this.info, bones, CLASS, 'same');
+    this.crowd.members.forEach((m, i) => m.root.position.copy(this.stage.placeInClass(i)));
+    this.stage.scene.add(this.crowd.root);
+  }
+  /** One big figure, a row of them, or the whole class. */
   private show(count: number): void {
     if (this.figure) this.figure.root.visible = count < 2;
-    if (this.row) this.row.root.visible = count > 1;
+    if (this.row) this.row.root.visible = count > 1 && count < CLASS;
+    if (this.crowd) this.crowd.root.visible = count === CLASS;
     this.stage.people = Math.max(1, count);
     if (count < 2) this.stage.write([]);
   }
@@ -108,7 +130,7 @@ export class Player {
   /** Switch to the chosen brain now instead of after this attempt. */
   async next(): Promise<void> {
     const ask = ++this.asked;
-    this.pending = { ask, brains: null };
+    this.pending = { ask, brains: null, wholeClass: false };
     try {
       const brains = await this.choose();
       if (this.pending?.ask !== ask) return;
@@ -117,7 +139,10 @@ export class Player {
         return;
       }
       this.pending.brains = brains;
-      this.send({ type: 'show', ask, config: (brains[0] as Brain).config, checkpoints: brains.map((b) => b.checkpoint), seed: ++this.seed });
+      const { config, checkpoint } = brains.at(-1) as Brain;
+      this.pending.wholeClass = this.wholeClass && hasClass(config, checkpoint);
+      if (this.pending.wholeClass) this.send({ type: 'class', ask, config, checkpoint });
+      else this.send({ type: 'show', ask, config, checkpoints: brains.map((b) => b.checkpoint), seed: ++this.seed });
     } catch (e) {
       if (this.pending?.ask === ask) this.pending = null;
       this.onError(String(e));
@@ -157,23 +182,32 @@ export class Player {
     this.last = now;
     if (this.showing && this.figure) {
       this.time += dt * this.speed;
-      const several = this.lineup.length > 1;
+      const group = this.lineup.length === CLASS ? this.crowd : this.lineup.length > 1 ? this.row : null;
       this.lineup.forEach(({ result: { frames } }, k) => {
         const f = Math.min(frames.length - 1, this.time * 30);
         const i = Math.floor(f);
         const a = frames[i] as Float32Array;
-        (several ? this.row?.members[k] : this.figure)?.pose(a, frames[i + 1] ?? a, f - i);
+        (group ? group.members[k] : this.figure)?.pose(a, frames[i + 1] ?? a, f - i);
       });
-      if (several) this.row?.update();
+      group?.update();
       // The last pose stays until the next attempt is ready.
       const longest = Math.max(...this.lineup.map((p) => p.result.duration));
-      if (this.time > longest + 1.5 * this.speed && !this.pending) void this.next();
+      // The class is over: now the best five are known.
+      if (group && group === this.crowd && this.time > longest && !this.marked.length) {
+        this.marked = bestFive(this.lineup.map((p) => p.result.score));
+        group.mark(this.marked);
+      }
+      if (this.time > longest + (group === this.crowd && group ? 4 : 1.5) * this.speed && !this.pending) void this.next();
     }
     this.stage.render();
   }
 
   sentence(w: Words): string {
     if (!this.showing) return '';
+    if (this.lineup.length === CLASS) {
+      const best = Math.max(...this.lineup.map((p) => p.result.seconds));
+      return this.marked.length ? w.classOver(best) : w.classNow(this.lineup.filter((p) => this.time < p.result.duration).length, CLASS);
+    }
     const { duration, success, seconds, failed, pushes } = this.showing.result;
     // The word stays for a second; the push itself lasts a tenth of one.
     const push = pushes.find((p) => this.time >= p.at && this.time < p.at + 1);

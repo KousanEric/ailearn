@@ -2,6 +2,7 @@
 import type { LevelId } from './sim/judge.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
+import { hasClass } from './train/classroom.ts';
 import { milestones, stuckFor } from './train/history.ts';
 import { BrowserSource, RecordedSource, type Source } from './train/source.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
@@ -69,8 +70,9 @@ let opening = 0;
 let problem = '';
 /** Generation the visitor picked, or null to follow the newest test. */
 let picked: number | null = null;
-/** False: one figure from close by. True: the same AI at up to five stages of its training, side by side. */
-let row = false;
+/** One figure from close by, the same AI at up to five stages of its training, or 36 practice tries at once. */
+type View = 'one' | 'row' | 'class';
+let view: View = 'one';
 
 const stage = new MainStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
 const curve = new Curve(el('curve'), (g) => pick(g));
@@ -102,7 +104,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
   const from = source;
   const generation = picked ?? newest();
   if (!from || generation === undefined) return null;
-  const list = await Promise.all((row ? stages(from.history.tests, generation) : [generation]).map((g) => from.checkpoint(g)));
+  const list = await Promise.all((view === 'row' ? stages(from.history.tests, generation) : [generation]).map((g) => from.checkpoint(g)));
   if (from !== source || list.some((c) => !c)) return null;
   return list.map((c) => ({ run: runName(from), config: from.config, checkpoint: c as ExportedCheckpoint }));
 }
@@ -182,6 +184,7 @@ function buildControls(): void {
   el('newest').textContent = words.newest;
   el('view-one').textContent = words.viewOne;
   el('view-row').textContent = words.viewRow;
+  el('view-class').textContent = words.viewClass;
   writeFloor();
   sourcePick.replaceChildren(new Option(words.here, 'browser'), ...(recorded.length ? [new Option(words.recorded, 'recorded')] : []));
   sourcePick.value = choice.kind;
@@ -219,14 +222,18 @@ function buildControls(): void {
 
 /** In the row, the floor says which stage of the training everybody comes from. */
 function writeFloor(): void {
-  if (player.lineup.length > 1) stage.write(player.lineup.map(({ checkpoint: c }) => [words.generation(c.generation), words.success(percent(c))]));
+  const row = player.lineup.length > 1 && player.lineup.length <= 5 ? player.lineup : [];
+  stage.write(row.map(({ checkpoint: c }) => [words.generation(c.generation), words.success(percent(c))]));
 }
-function setRow(on: boolean): void {
-  row = on;
+function setView(to: View): void {
+  view = to;
+  player.wholeClass = to === 'class';
   if (newest() !== undefined) void player.next();
   update();
 }
 
+/** What the 36 tries of a class have in common depends on the way of practising. */
+const classKind = { luck: 'luck', es: 'es', grpo: 'groups', ppo: 'groups', td3: 'single', sac: 'single', mbpo: 'single' } as const satisfies Record<AlgorithmId, keyof Words['classHint']>;
 const percent = (c: { passed: number; of: number }): number => Math.round((100 * c.passed) / c.of);
 
 /** Writes every number on the page. Nothing here counts or guesses: all of it was reported by the trainer. */
@@ -263,10 +270,11 @@ function update(): void {
     source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${story ? words.milestone(story, level) : words.noMilestone}` : story ? words.milestone(story, level) : words.noMilestone;
   curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation) });
 
-  for (const [id, on] of [['view-one', !row], ['view-row', row]] as const) el(id).setAttribute('aria-pressed', String(on));
+  for (const v of ['one', 'row', 'class'] as const) el(`view-${v}`).setAttribute('aria-pressed', String(view === v));
+  el('view-class').hidden = !!mine && !hasClass(mine.config, mine.checkpoint);
   const many = player.lineup.length > 1;
   document.body.classList.toggle('row-view', many);
-  if (mine && many) el('result').textContent = words.rowHint;
+  if (mine && many) el('result').textContent = player.lineup.length > 5 ? words.classHint[classKind[mine.config.strategy]] : words.rowHint;
 
   goButton.hidden = source?.kind === 'recorded';
   goButton.textContent = training() ? words.pause : untouched || !source ? words.start : words.resume;
@@ -288,8 +296,7 @@ async function exportRun(kind: 'json' | 'csv'): Promise<void> {
 
 goButton.onclick = toggle;
 el('newest').onclick = () => pick(null);
-el('view-one').onclick = () => setRow(false);
-el('view-row').onclick = () => setRow(true);
+for (const v of ['one', 'row', 'class'] as const) el(`view-${v}`).onclick = () => setView(v);
 sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
 levelPick.onchange = () => void openSource({ level: Number(levelPick.value) as LevelId });
 strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as AlgorithmId });

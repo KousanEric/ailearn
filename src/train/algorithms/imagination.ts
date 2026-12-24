@@ -146,6 +146,7 @@ export const MBPO: Algorithm = {
       change: new Float64Array(OBS_SIZE),
     } satisfies DreamerMind;
   },
+  vary: (m) => SAC.vary!(m),
   plan: SAC.plan,
   // The world has not changed with the level, but the points have: the predictors start with a new notebook too.
   graduate(m) {

@@ -2,6 +2,7 @@
 import { Rng, mixSeed } from '../../sim/det.ts';
 import { HIDDEN, ACT_SIZE, OBS_SIZE, type ObsNorm, initialParams, neutralNorm } from '../../sim/policy.ts';
 import type { Task } from '../config.ts';
+import type { Explore } from '../explore.ts';
 import { normFrom } from '../es.ts';
 import type { Job, JobResult } from '../rollouts.ts';
 
@@ -23,6 +24,8 @@ export interface Algorithm {
   start(runSeed: number): Mind;
   /** What to practise in this round. */
   plan(mind: Mind, runSeed: number, task: Task): Omit<Job, 'id'>[];
+  /** How it varies its movements now. Missing for those that vary the whole brain instead. */
+  vary?(mind: Mind): Explore;
   /** Learn from the results. Changes `mind`. Runs without a break, so it is done completely or not at all. */
   learn(mind: Mind, runSeed: number, results: readonly JobResult[]): void;
   /** Get ready for the next level. The brain stays; what only made sense under the old rules is forgotten. */
@@ -42,6 +45,25 @@ export function newMind(runSeed: number): Mind {
 
 /** Starting positions for practice have the top bit set; tests use small numbers. They can never overlap. */
 export const practiceSeed = (runSeed: number, round: number, i: number): number => (mixSeed(runSeed, round, 1, i) | 0x80000000) >>> 0;
+
+type Brain = Pick<Mind, 'round' | 'params' | 'norm'>;
+/** Practice in groups: the same brain tries every start several times. */
+export const inGroups = (brain: Brain, runSeed: number, task: Task, how: Explore, starts: number, tries: number): Omit<Job, 'id'>[] =>
+  Array.from({ length: starts }, (_, s) => ({
+    ...task,
+    params: brain.params,
+    norm: brain.norm,
+    kind: { explore: { how, noiseSeed: mixSeed(runSeed, brain.round, 2, s), seeds: new Array<number>(tries).fill(practiceSeed(runSeed, brain.round, s)), moments: Infinity } },
+  }));
+/** Practice for the notebook: a new start after every try, until this many moments have been lived. */
+export const oneByOne = (brain: Brain, runSeed: number, task: Task, how: Explore, moments: number, tries = moments): Omit<Job, 'id'>[] => [
+  {
+    ...task,
+    params: brain.params,
+    norm: brain.norm,
+    kind: { explore: { how, noiseSeed: mixSeed(runSeed, brain.round, 2), seeds: Array.from({ length: tries }, (_, i) => practiceSeed(runSeed, brain.round, i)), moments } },
+  },
+];
 
 /** Remember the average and spread of everything seen, so all inputs of the brain have a similar size. */
 export function noteWhatWasSeen(mind: Mind, results: readonly JobResult[]): void {

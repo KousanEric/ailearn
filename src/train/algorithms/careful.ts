@@ -7,10 +7,10 @@
 //     opinion is not mistaken for a good movement.
 import { Rng, fillNoise, mixSeed, tanh } from '../../sim/det.ts';
 import { ACT_SIZE, OBS_SIZE } from '../../sim/policy.ts';
-import { type Explore, MOVES } from '../explore.ts';
+import { MOVES } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
 import { COACH, MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, follow, newNotebook, writeDown } from './book.ts';
-import { ACTOR, type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights } from './common.ts';
+import { ACTOR, type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, oneByOne, randomWeights } from './common.ts';
 
 const IN = OBS_SIZE + MOVES;
 const BATCH = 64;
@@ -125,12 +125,11 @@ export const TD3: Algorithm = {
       calmCoaches: [Float64Array.from(coaches[0]), Float64Array.from(coaches[1])],
     } satisfies CarefulMind;
   },
-  plan(m, runSeed, task) {
+  vary(m) {
     const mind = m as CarefulMind;
-    const how: Explore = mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'noise', sigma: new Array<number>(MOVES).fill(SHAKE) };
-    const seeds = Array.from({ length: MOMENTS }, (_, i) => practiceSeed(runSeed, mind.round, i));
-    return [{ ...task, params: mind.params, norm: mind.norm, kind: { explore: { how, noiseSeed: mixSeed(runSeed, mind.round, 2), seeds, moments: MOMENTS } } }];
+    return mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'noise', sigma: new Array<number>(MOVES).fill(SHAKE) };
   },
+  plan: (m, runSeed, task) => oneByOne(m, runSeed, task, TD3.vary!(m), MOMENTS),
   graduate(m) {
     Object.assign(m as CarefulMind, { notebook: newNotebook(PAGES), moments: 0, beginner: false });
   },

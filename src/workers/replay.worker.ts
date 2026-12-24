@@ -5,12 +5,15 @@ import type { AttemptResult } from '../sim/chairAttempt.ts';
 import { type ModelInfo, describeModel } from '../sim/modelInfo.ts';
 import { TEST_SEEDS } from '../train/es.ts';
 import { type ExportedCheckpoint, type ExportedRun, decodeFloats } from '../train/exported.ts';
+import { classJobs } from '../train/classroom.ts';
 import { RolloutWorker } from '../train/rollouts.ts';
 
 /** `ask` comes back with the answer, so the page can ignore answers it no longer needs. */
 export type ToReplay =
   /** Every one of these brains gets one attempt, all from the same start. */
   | { type: 'show'; ask: number; config: ExportedRun['config']; checkpoints: ExportedCheckpoint[]; seed: number }
+  /** This brain's practice: 36 tries. */
+  | { type: 'class'; ask: number; config: ExportedRun['config']; checkpoint: ExportedCheckpoint }
   | { type: 'retest'; ask: number; config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
 export type FromReplay =
   | { type: 'ready'; info: ModelInfo; sitting: Float32Array }
@@ -46,8 +49,8 @@ self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
         record,
         kind: { test: { seeds } },
       }).results;
-    if (m.type === 'show') {
-      const results = m.checkpoints.map((c) => run(c, [m.seed], true)[0] as AttemptResult);
+    if (m.type !== 'retest') {
+      const results = m.type === 'show' ? m.checkpoints.map((c) => run(c, [m.seed], true)[0] as AttemptResult) : classJobs(m.config, m.checkpoint).flatMap((job) => worker.run({ ...job, id: 0, record: true }).results);
       post({ type: 'attempts', ask: m.ask, results }, results.flatMap((r) => r.frames.map((f) => f.buffer as ArrayBuffer)));
     } else {
       const results = run(m.checkpoint, [...TEST_SEEDS], false);

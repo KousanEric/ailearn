@@ -4,10 +4,10 @@
 // so it does not settle on one habit too early.
 import { Rng, exp, fillNoise, ln, mixSeed, tanh } from '../../sim/det.ts';
 import { ACT_SIZE, HIDDEN, OBS_SIZE, PARAM_COUNT } from '../../sim/policy.ts';
-import { type Explore, LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, limitLogSigma } from '../explore.ts';
+import { LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, limitLogSigma } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
 import { COACH, MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, follow, newNotebook, writeDown } from './book.ts';
-import { type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights } from './common.ts';
+import { type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, oneByOne, randomWeights } from './common.ts';
 
 const IN = OBS_SIZE + MOVES;
 /** The brain has 6 more outputs: how much to vary every movement. Tests do not use them. */
@@ -177,19 +177,11 @@ export const SAC: Algorithm = {
       alphaAdam: adamState(1),
     } satisfies SacMind;
   },
-  plan(m, runSeed, task) {
+  vary(m) {
     const mind = m as SacMind;
-    const how: Explore = mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(PARAM_COUNT)) };
-    const seeds = Array.from({ length: MOMENTS }, (_, i) => practiceSeed(runSeed, mind.round, i));
-    return [
-      {
-        ...task,
-        params: mind.params,
-        norm: mind.norm,
-        kind: { explore: { how, noiseSeed: mixSeed(runSeed, mind.round, 2), seeds, moments: MOMENTS } },
-      },
-    ];
+    return mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(PARAM_COUNT)) };
   },
+  plan: (m, runSeed, task) => oneByOne(m, runSeed, task, SAC.vary!(m), MOMENTS),
   // The old pages carry the points of the old level. The coaches keep their experience and get a new notebook.
   graduate(m) {
     Object.assign(m as SacMind, { notebook: newNotebook(PAGES), moments: 0, beginner: false });

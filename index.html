@@ -46,7 +46,7 @@
       dd { text-align: right; }
       .full { flex-wrap: wrap; }
       @media (max-width: 760px) {
-        :root { --strip: 300px; }
+        :root { --strip: 322px; }
         main { top: 12px; left: 16px; right: 16px; max-width: none; }
         h1 { margin-bottom: 4px; }
         .big { font-family: var(--figures); font-size: 42px; }
@@ -55,9 +55,9 @@
         #status { z-index: 1; top: auto; bottom: 0; height: calc(var(--strip) - 6px); left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 0 12px; align-content: start; text-align: left; font-size: 13px; pointer-events: none; }
         #totals { order: 1; flex-basis: 100%; }
         #rooms-row { pointer-events: auto; margin: 0; order: 2; }
-        #views { order: 3; margin: -3px 0 0 auto; pointer-events: auto; }
-        #views button { margin-left: 12px; font-size: 13px; }
-        footer { padding: 70px 16px 6px; }
+        #views { order: 3; flex-basis: 100%; justify-content: flex-start; margin: 2px 0 0; pointer-events: auto; }
+        #views button { margin: 0 16px 0 0; font-size: 13px; }
+        footer { padding: 94px 16px 6px; }
         footer .row { flex-wrap: wrap; gap: 8px; }
         #milestone { flex-basis: 100%; }
         #panel { padding: 14px 16px; }
@@ -79,7 +79,7 @@
       <div id="totals"></div>
       <div id="best"></div>
       <p id="rooms-row"><a id="rooms-link" href="./rooms.html"></a></p>
-      <div id="views" role="group"><button id="view-one"></button><button id="view-row"></button></div>
+      <div id="views" role="group"><button id="view-one"></button><button id="view-row"></button><button id="view-class"></button></div>
     </div>
     <section id="panel" hidden></section>
     <footer>

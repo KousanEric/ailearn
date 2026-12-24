@@ -61,6 +61,7 @@ function surroundings(renderer: WebGLRenderer): Texture {
 /** Soft darkness where something stands on the floor: the figure seen from below, blurred. */
 class FloorShade {
   readonly mesh: Mesh;
+  private readonly size: readonly [number, number];
   private readonly a: WebGLRenderTarget;
   private readonly b: WebGLRenderTarget;
   private readonly eye: OrthographicCamera;
@@ -70,6 +71,7 @@ class FloorShade {
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   constructor(width: number, depth: number, pixels: number) {
+    this.size = [width, depth];
     const h = Math.round((pixels * depth) / width);
     this.a = new WebGLRenderTarget(pixels, h);
     this.b = new WebGLRenderTarget(pixels, h);
@@ -95,6 +97,14 @@ class FloorShade {
     this.mesh.scale.y = -1; // seen from below, left and right are swapped
     material.side = DoubleSide;
     this.mesh.renderOrder = 1;
+  }
+
+  /** Look at a larger piece of the floor, with the same number of pixels. */
+  cover(width: number, depth: number): void {
+    const [w, d] = this.size;
+    Object.assign(this.eye, { left: -width / 2, right: width / 2, top: depth / 2, bottom: -depth / 2 });
+    this.eye.updateProjectionMatrix();
+    this.mesh.scale.set(width / w, -depth / d, 1);
   }
 
   update(renderer: WebGLRenderer, scene: Scene, hide: readonly { visible: boolean }[]): void {
@@ -202,6 +212,10 @@ export class Gym {
     add(new RingGeometry(6.7, 6.75, 160, 1), 2.6, -5.35);
   }
 
+  /** The floor on which people are now, in metres: there they darken it where they stand. */
+  cover(width: number, depth: number): void {
+    this.shade.cover(width, depth);
+  }
   /** Call once per picture, before drawing it. */
   update(): void {
     this.shade.update(this.renderer, this.scene, [this.fixed]);

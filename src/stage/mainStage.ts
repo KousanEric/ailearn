@@ -17,6 +17,8 @@ interface Shot {
 }
 const RAD = Math.PI / 180;
 const GAP = 1.45; // metres between two figures in a row
+/** The class: 6 rows of 6. Metres between neighbours, along the wall and away from it. */
+const DESK = [1.3, 1.12] as const;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export class MainStage {
@@ -41,11 +43,15 @@ export class MainStage {
   private readonly wait = new URLSearchParams(location.search).has('still') && !location.pathname.includes('look') ? 10000 : 0;
   private drawn = -Infinity;
   private fixed = false;
+  /** Pixels drawn per pixel of the page, and how long a picture takes at the moment (milliseconds). */
+  private sharpness = Math.min(devicePixelRatio, 2);
+  private pace = 16;
+  private lastPicture = 0;
   private readonly signs = new Group();
 
   constructor(strip: number | (() => number) = 0) {
     this.strip = typeof strip === 'number' ? () => strip : strip;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.sharpness);
     setLook(this.renderer);
     const canvas = this.renderer.domElement;
     document.body.prepend(canvas);
@@ -70,6 +76,10 @@ export class MainStage {
   placeInRow(i: number, count: number): Vector3 {
     return simToWorld((i - (count - 1) / 2) * GAP - 0.15, 0, 0);
   }
+  /** Rows run along the wall, the first one in front. */
+  placeInClass(i: number): Vector3 {
+    return simToWorld(((i % 6) - 2.5) * DESK[0], (Math.floor(i / 6) - 2.5) * DESK[1], 0);
+  }
   /** Two lines on the floor in front of every figure of the row. An empty list removes them. */
   write(lines: readonly (readonly [string, string])[]): void {
     for (const m of this.signs.children as Mesh<PlaneGeometry, MeshStandardMaterial>[]) {
@@ -87,12 +97,30 @@ export class MainStage {
       this.signs.add(m);
     });
   }
+  /** Fewer pixels when this computer cannot keep up: below 28 pictures a second. */
+  private keepUp(): void {
+    const now = performance.now();
+    const took = now - this.lastPicture;
+    this.lastPicture = now;
+    if (took > 250) return; // the tab was hidden, or something is loading
+    this.pace += (took - this.pace) * 0.02;
+    if (this.pace < 36 || this.sharpness <= 0.75) return;
+    this.sharper(Math.max(0.75, this.sharpness * 0.8));
+  }
+  private sharper(to: number): void {
+    this.sharpness = to;
+    this.pace = 16; // measure again from here
+    this.renderer.setPixelRatio(to);
+  }
   /** How many figures there are. The camera takes 0.8 seconds to move to its new place. */
   set people(n: number) {
     if (n === this.count) return;
     this.from = this.now();
     Object.assign(this.drag, { around: 0, above: 0, zoom: 1 });
     this.count = n;
+    this.sharper(Math.min(devicePixelRatio, 2));
+    if (n > 5) this.gym.cover(9, 7.4);
+    else this.gym.cover(n > 1 ? n * GAP + 1 : 3.4, 2.2);
     this.to = this.best();
     this.started = this.calm.matches ? -Infinity : performance.now();
   }
@@ -111,6 +139,7 @@ export class MainStage {
     const height = innerHeight - this.strip();
     const wide = innerWidth > innerHeight;
     const aspect = innerWidth / height;
+    if (this.count > 5) return { at: simToWorld(0, -0.2, 0.55), far: Math.max(9.4 / (2 * Math.tan(15 * RAD) * aspect), 12.4), around: -76, above: 23, aside: 0, down: wide ? 0.075 : 0.19 };
     if (this.count > 1) {
       const width = this.count * GAP + 1;
       const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), 5.5);
@@ -151,6 +180,7 @@ export class MainStage {
 
   render(): void {
     if (performance.now() - this.drawn < this.wait) return;
+    if (!this.wait) this.keepUp();
     if (!this.fixed) {
       const s = this.now();
       const [w, h] = [innerWidth, innerHeight - this.strip()];
