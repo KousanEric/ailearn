@@ -280,3 +280,6 @@ Of the 11 AIs that had learned the task, 7 still pass with human muscles and 4 d
 
 **D-080 The basics of the hopping duel, first pilot.**
 Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every level, with the sling from the race. The settings are first guesses. We may change them at most three times (`duel-basics-1` is round 1).
+
+**D-081 How the duels will be practised. (Code and tests only; nobody has practised a duel yet.)**
+An AI that has passed the basics fights against its own past: half of the time against its newest brain, 30% against one of the last ten, 20% against an older one (`src/train/strength.ts`). Winning is worth 1, losing -1, a draw -0.1 for both. For the first 12 hours there are also a few points for standing upright and for getting closer; they shrink to nothing. All five ways of practising use the same matches without any change to them. Every simulated hour there is an official test: ten earlier brains, ten matches each, half from each side. All official matches together give one strength for every brain, with a margin of error. Generation 0 has 1000.

@@ -349,15 +349,16 @@ export interface Match extends Verdict {
 /** Two people in the ring. */
 export class Duels {
   readonly sim: DuelSim;
-  private readonly senses: Senses;
-  private readonly last = [new Float64Array(DUEL_MOVES), new Float64Array(DUEL_MOVES)];
+  readonly senses: Senses;
+  readonly last = [new Float64Array(DUEL_MOVES), new Float64Array(DUEL_MOVES)];
 
   constructor(mj: MainModule, stands: readonly [Side, Side] = ['l', 'l']) {
     this.sim = new DuelSim(mj, stands);
     this.senses = new Senses(this.sim);
   }
 
-  match(actors: readonly [Actor, Actor], seed: number, record = false): Match {
+  /** `moment` is called after every fiftieth of a second, and when it is over. */
+  match(actors: readonly [Actor, Actor], seed: number, record = false, moment?: (people: readonly [Hopper, Hopper]) => void): Match {
     const { sim, senses, last } = this;
     const before = sim.totalSteps;
     sim.reset(seed);
@@ -386,8 +387,98 @@ export class Duels {
         for (const l of last) l.fill(0);
       }
       if (record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
+      if (steps % STEPS_PER_ACTION === 0 || judge.verdict) moment?.(people);
     }
     const verdict = judge.verdict;
     return { ...verdict, seed, physicsSteps: sim.totalSteps - before, bumps: judge.bumps, separations: judge.separations, hops: [judge.watch[0].allHops, judge.watch[1].allHops], frames };
   }
 }
+
+export type DuelWeights = Record<'win' | 'draw' | 'upright' | 'closer' | 'slip' | 'jerk' | 'effort', number>;
+
+/** A match seen by one of the two: the one who learns. The other one is `opponent` and learns nothing from it. */
+export class DuelAttempts implements EventSim {
+  readonly people = 1;
+  readonly brain = DUEL_BRAIN;
+  readonly duels: Duels;
+
+  constructor(mj: MainModule) {
+    this.duels = new Duels(mj);
+  }
+  get sim(): DuelSim {
+    return this.duels.sim;
+  }
+
+  run([actor]: readonly Actor[], seed: number, opt: AttemptOptions): AttemptResult {
+    const { opponent } = opt;
+    if (!actor || !opponent) throw new Error('a duel needs two people');
+    const { sim, senses, last } = this.duels;
+    const w = opt.weights as DuelWeights;
+    const me = placeFor(seed);
+    const before = new Float64Array(DUEL_MOVES);
+    const parts = { win: 0, draw: 0, upright: 0, closer: 0, slip: 0, jerk: 0, effort: 0 } satisfies RewardParts;
+    const total = (): number => parts.win + parts.draw + parts.upright + parts.closer + parts.slip + parts.jerk + parts.effort;
+    let [scored, slid, far, waiting] = [0, 0, NaN, false];
+    // What a movement was worth is known only when the next one begins, or when the match is over.
+    const settle = (): void => {
+      if (waiting) for (const x of opt.witnesses ?? []) x.reward(total() - scored);
+      scored = total();
+      waiting = false;
+    };
+    const learner: Actor = {
+      act: (obs) => {
+        settle();
+        if (opt.obsStats) noteSeen(opt.obsStats, obs);
+        waiting = true;
+        return actor.act(obs);
+      },
+    };
+    const moment = (people: readonly [Hopper, Hopper]): void => {
+      const { xpos, xmat, force } = senses;
+      const h = people[me];
+      const [p, q] = [3 * sim.pelvis[me]!, 3 * sim.pelvis[1 - me]!];
+      const now = length(xpos[p]! - xpos[q]!, xpos[p + 1]! - xpos[q + 1]!);
+      // Metres closer to the opponent. A jump back to the places after a clinch does not count.
+      if (Math.abs(now - far) < 0.2) parts.closer += w.closer * (far - now);
+      far = now;
+      parts.upright += w.upright * bell((1 - xmat[9 * sim.chest[me]! + 8]!) / 0.1) * CONTROL_DT;
+      if (h.down) parts.slip -= w.slip * Math.max(0, h.slide - slid);
+      slid = h.down ? h.slide : 0;
+      let [jerk, effort] = [0, 0];
+      const moves = last[me]!;
+      for (let k = 0; k < DUEL_MOVES; k++) {
+        jerk += (moves[k]! - before[k]!) ** 2;
+        before[k] = moves[k]!;
+      }
+      const from = me * PERSON_JOINTS.length;
+      for (let j = 0; j < PERSON_JOINTS.length; j++) effort += (force[from + j]! / TORQUE_LIMIT[j]!) ** 2;
+      parts.jerk -= (w.jerk * jerk * CONTROL_DT) / DUEL_MOVES;
+      parts.effort -= (w.effort * effort * CONTROL_DT) / PERSON_JOINTS.length;
+    };
+    const m = this.duels.match(me === 0 ? [learner, opponent] : [opponent, learner], seed, opt.record, moment);
+    const won = m.winner === me;
+    const draw = m.winner === null;
+    if (!m.void) {
+      if (draw) parts.draw -= w.draw;
+      else parts.win += won ? w.win : -w.win;
+    }
+    settle();
+    for (const x of opt.witnesses ?? []) x.end(senses.look(me, last[me]!, null, 0), m.void === null);
+    return {
+      seed,
+      score: total(),
+      parts,
+      seconds: won ? 1 : draw ? 0.5 : 0,
+      success: won,
+      failed: m.void ?? m.losses[me],
+      duration: m.seconds,
+      physicsSteps: m.physicsSteps,
+      maxOverlap: senses.around.overlap,
+      pushes: [],
+      facts: { place: me, void: m.void ? 1 : 0, bumps: m.bumps, separations: m.separations, hops: m.hops[me], bothOut: draw && m.losses[me] ? 1 : 0 },
+      frames: m.frames,
+    };
+  }
+}
+/** The place of the one who learns: 0 = A, 1 = B. Of every two neighbouring seeds one gives each. */
+export const placeFor = (seed: number): 0 | 1 => (seed & 1) as 0 | 1;

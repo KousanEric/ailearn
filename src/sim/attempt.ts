@@ -50,6 +50,8 @@ export interface AttemptOptions {
   record?: boolean;
   /** Adds up observations for normalisation: [sum..., sum of squares..., count]. */
   obsStats?: Float64Array;
+  /** In a duel: the one who is not learning. */
+  opponent?: Actor;
   /** One for every person. */
   witnesses?: readonly Witness[];
   /** End as soon as the goal is reached (tests), or play to the time limit (training). */

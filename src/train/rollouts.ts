@@ -1,7 +1,8 @@
 // The work a training worker does. The same code runs in browser workers and Node threads.
 import type { MainModule } from '@mujoco/mujoco';
-import type { AttemptResult, EventSim, RewardWeights } from '../sim/attempt.ts';
+import type { AttemptOptions, AttemptResult, EventSim, RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
+import { DuelAttempts } from '../sim/duelAttempt.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
 import type { LevelId } from '../sim/judge.ts';
 import { type ObsNorm, Policy } from '../sim/policy.ts';
@@ -18,6 +19,8 @@ export interface Job {
   help?: number;
   params: Float32Array;
   norm: ObsNorm;
+  /** A duel: earlier brains to fight against. Every start has its own one of them. */
+  opponents?: readonly Fighter[];
   /** Keep the movements, for showing them. */
   record?: boolean;
   /**
@@ -30,6 +33,13 @@ export interface Job {
     | { explore: { how: Explore; noiseSeed: number; first: number; seeds: number[]; moments: number } }
     | { train: { sigma: number; runSeed: number; generation: number; seed: number; samples: number[] } } | { test: { seeds: number[] } };
 }
+/** A brain that fights, but does not learn from it. */
+export interface Fighter {
+  params: Float32Array;
+  norm: ObsNorm;
+}
+/** Which opponent this start belongs to. Two neighbouring starts have the same one, once from each side. */
+export const opponentFor = (seed: number, opponents: number): number => mixSeed(seed >>> 1, 31) % opponents;
 export interface JobResult {
   id: number;
   results: AttemptResult[];
@@ -40,6 +50,7 @@ export interface JobResult {
 export class RolloutWorker {
   private readonly mj: MainModule;
   private readonly worlds = new Map<EventId, EventSim>();
+  private duels: DuelAttempts | null = null;
 
   constructor(mj: MainModule) {
     this.mj = mj;
@@ -53,8 +64,10 @@ export class RolloutWorker {
 
   run(job: Job): JobResult {
     const { level, weights, free, help = 0, norm, params, record = false } = job;
-    const world = this.world(job.event);
+    const world = job.opponents ? (this.duels ??= new DuelAttempts(this.mj)) : this.world(job.event);
     const { brain } = world;
+    const opponents = job.opponents?.map((o) => new Policy(o.params, o.norm, brain));
+    const against = (seed: number): Pick<AttemptOptions, 'opponent'> => (opponents ? { opponent: opponents[opponentFor(seed, opponents.length)]! } : {});
     // Everybody in an attempt has the same brain, but sees and does something different.
     const everybody = <T>(make: (who: number) => T): T[] => Array.from({ length: world.people }, (_, who) => make(who));
     const results: AttemptResult[] = [];
@@ -65,7 +78,7 @@ export class RolloutWorker {
       for (const s of samples) {
         const stats = new Float64Array(2 * brain.obs + 1);
         const policy = new Policy(sampleParams(params, sigma, runSeed, generation, s), norm, brain);
-        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, obsStats: stats }));
+        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, obsStats: stats, ...against(seed) }));
         obsStats.push(stats);
       }
     } else if ('explore' in job.kind) {
@@ -75,7 +88,7 @@ export class RolloutWorker {
         if (lived >= moments) break;
         const stats = new Float64Array(2 * brain.obs + 1);
         const explorers = everybody((who) => new Explorer(params, norm, how, who ? mixSeed(noiseSeed, first + i, who) : mixSeed(noiseSeed, first + i), brain));
-        results.push(world.run(explorers, seed, { level, weights, free, help, record, obsStats: stats, witnesses: explorers }));
+        results.push(world.run(explorers, seed, { level, weights, free, help, record, obsStats: stats, witnesses: explorers, ...against(seed) }));
         obsStats.push(stats);
         for (const e of explorers) {
           const trace = e.trace();
@@ -86,7 +99,7 @@ export class RolloutWorker {
     } else {
       const policy = new Policy(params, norm, brain);
       for (const seed of job.kind.test.seeds) {
-        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, stopOnSuccess: true }));
+        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, stopOnSuccess: true, ...against(seed) }));
       }
     }
     return { id: job.id, results, obsStats, traces };

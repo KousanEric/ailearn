@@ -75,7 +75,7 @@ export interface EndRow {
 }
 export type Row = GenerationRow | TestRow | ExamRow | EndRow;
 
-const chunk = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+export const chunk = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const averages = (rows: readonly Record<string, number>[]): Record<string, number> =>
   Object.fromEntries(Object.keys(rows[0] ?? {}).map((n) => [n, +mean(rows.map((r) => r[n] as number)).toFixed(4)]));

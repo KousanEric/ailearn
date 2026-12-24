@@ -3,7 +3,9 @@ import type { RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
 import type { LevelId, PerLevel } from '../sim/judge.ts';
+import type { DuelWeights } from '../sim/duelAttempt.ts';
 import type { EsConfig } from './es.ts';
+import type { Fighter } from './rollouts.ts';
 
 /** What an AI practises, and what it gets points for. */
 export interface Task {
@@ -19,6 +21,8 @@ export interface Task {
   sling?: { first: number; less: number; enough: number };
   /** Share of the weight that the sling carries in this round of practice. */
   help?: number;
+  /** In a duel: earlier brains to practise against in this round. */
+  opponents?: readonly Fighter[];
 }
 // alive is 0 on purpose: with 1 point per second, sitting still was worth more than any tip of under 4 seconds (D-049).
 const CHAIR: RewardWeights = { alive: 0, lift: 2, balance: 1, feetOff: 2, jerk: 1, effort: 0.2 };
@@ -46,6 +50,19 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
 };
 
 export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.02, weightDecay: 0.005, ranking: 'top-half' };
+
+/**
+ * Duels. Winning is worth 1, losing -1, a draw -0.1 for both, or waiting would be the safest plan. At first there are
+ * also a few points for standing upright, getting closer and moving well. They shrink with every hour of duels, and
+ * after `guideHours` only the result counts.
+ */
+export const DUEL = { win: 1, draw: 0.1, guide: { upright: 0.02, closer: 0.1, slip: 0.2, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
+export function duelTask(hours: number, opponents: readonly Fighter[]): Task {
+  const left = Math.max(0, 1 - hours / DUEL.guideHours);
+  const { upright, closer, slip, jerk, effort } = DUEL.guide;
+  const weights: DuelWeights = { win: DUEL.win, draw: DUEL.draw, upright: left * upright, closer: left * closer, slip: left * slip, jerk: left * jerk, effort: left * effort };
+  return { event: 'duel', level: 4, weights, free: true, opponents };
+}
 
 /** Fingerprint of the physics and the rules. A brain may only be shown in the world it was trained in. */
 export function worldHash(event: EventId, level: LevelId): string {
