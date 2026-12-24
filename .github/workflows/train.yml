@@ -34,6 +34,8 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    permissions:
+      contents: write # to show how far it is
     strategy:
       fail-fast: false
       matrix:
@@ -43,14 +45,23 @@ jobs:
       ROOM: ${{ matrix.room }}
       SEED: ${{ matrix.seed }}
       HOURS: ${{ needs.plan.outputs.hours }}
+      NAME: ${{ needs.plan.outputs.name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 26.15.0
       - run: npm ci
       # Stops half an hour before the time limit, so that what has been learned so far can still be saved.
-      - run: timeout 320m node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --threads 1 || [ $? -eq 124 ]
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          scripts/cloud-live.sh &
+          show=$!
+          timeout 320m env -u TOKEN node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --threads 1 || [ $? -eq 124 ]
+          kill $show
       - run: lscpu | grep 'Model name' > "runs/cloud/$ROOM-s$SEED/computer.txt"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -86,3 +97,5 @@ jobs:
           git add -A
           git commit -qm "Results of $NAME"
           git push origin "results/$NAME"
+          live=$(git ls-remote --heads origin "refs/heads/live/$NAME/*" | cut -f2)
+          [ -z "$live" ] || git push -q origin --delete $live

@@ -125,8 +125,9 @@ async function main(): Promise<void> {
 
   function write(): void {
     const w = words.rooms;
+    const ago = status.secondsSinceUpdate;
     const over = status.ais.length > 0 && status.ais.every((a) => a.finished);
-    el('state').textContent = over ? w.finished : LIVE && status.secondsSinceUpdate < 90 ? w.live : w.stopped;
+    el('state').textContent = over ? w.finished : !LIVE ? w.stopped : ago < 90 ? w.live : ago < 900 ? w.asOf(Math.round(ago / 60)) : w.stopped;
     const attempts = status.ais.reduce((n, a) => n + a.attempts, 0);
     el('progress').textContent = w.attempts(attempts);
     document.body.dataset['attempts'] = String(attempts);

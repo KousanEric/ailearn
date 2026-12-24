@@ -1,0 +1,6 @@
+{
+  "why": "First pilot without points for sitting still (D-049). Can any way of practising learn to tip the chair, and how many hours does it take?",
+  "rooms": ["luck", "es", "grpo", "ppo", "sac"],
+  "seeds": [101, 102],
+  "hours": 24
+}
