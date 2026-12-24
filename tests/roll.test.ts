@@ -7,7 +7,9 @@ import { Rng } from '../src/sim/det.ts';
 import { Policy, initialParams, neutralNorm } from '../src/sim/policy.ts';
 import { ROLL_BRAIN, RollAttempts, RollDuels, motorFor } from '../src/sim/rollAttempt.ts';
 import { type LogState, ROLL_LEVELS, ROLL_PRACTICE, ROLL_RULES, RollDuelJudge, RollJudge, type Roller, roller } from '../src/sim/rollJudge.ts';
-import { LOG, LOG_INERTIA } from '../src/sim/rollModel.ts';
+import { LEN } from '../src/sim/chairModel.ts';
+import { BAND_UP, HALF_APART, SLANT as RACE_SLANT } from '../src/sim/raceModel.ts';
+import { LOG, LOG_INERTIA, SLANT } from '../src/sim/rollModel.ts';
 import { ROLL_MOVES, RollSim } from '../src/sim/rollSim.ts';
 
 const turning: LogState = { speed: 2, depth: 0.001, topSpeed: 5 };
@@ -99,6 +101,11 @@ const brain = (seed: number): Policy => new Policy(initialParams(new Rng(seed), 
 const weights = { alive: 1, upright: 1, top: 1, tread: 1, jerk: 0, effort: 0 };
 
 describe('the log', () => {
+  test('the slants that were written down as numbers are right', () => {
+    const degrees = (x: number): number => (Math.asin(x) * 180) / Math.PI;
+    expect(SLANT).toBeCloseTo(degrees((LOG.feetApart / 2 - 0.09) / (LEN.thigh + LEN.shank)), 12);
+    expect(RACE_SLANT).toBeCloseTo(degrees((HALF_APART - 0.09 - 0.059) / (LEN.thigh + LEN.shank - BAND_UP)), 12);
+  });
   test('without people it slows down evenly and never speeds up', () => {
     expect(LOG_INERTIA).toBeCloseTo(2.9, 1);
     const sim = new RollSim(mj, [0, 1]);

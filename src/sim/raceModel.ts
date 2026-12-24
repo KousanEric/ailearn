@@ -9,8 +9,11 @@ export const HALF_APART = 0.21;
 /** Where the band is: this far above the ankle, and this far from the middle of each shin, so that the shoes have room. */
 export const BAND_UP = 0.1;
 const BAND_SIDE = 0.059;
-/** The tied legs slant towards each other. In degrees. */
-export const SLANT = (Math.asin((HALF_APART - 0.09 - BAND_SIDE) / (LEN.thigh + LEN.shank - BAND_UP)) * 180) / Math.PI;
+/**
+ * The tied legs slant towards each other. In degrees: the arc sine of (HALF_APART - 0.09 - BAND_SIDE) / (thigh + shank - BAND_UP).
+ * Written down as a number, because browsers may differ in its last digit.
+ */
+export const SLANT = 4.762584141752174;
 
 export type Side = 'l' | 'r';
 /** Which leg of A and of B is tied. */

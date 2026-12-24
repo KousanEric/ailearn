@@ -34,8 +34,11 @@ export type Place = 0 | 1;
 /** Which leg is the one next to the middle line. */
 export const INNER: readonly ['r', 'l'] = ['r', 'l'];
 
-/** The legs slant outwards so far that the feet are as far apart as they should be. Degrees. */
-export const SLANT = (Math.asin((LOG.feetApart / 2 - 0.09) / (LEN.thigh + LEN.shank)) * 180) / Math.PI;
+/**
+ * The legs slant outwards so far that the feet are as far apart as they should be, in degrees: the arc sine of
+ * (feetApart / 2 - 0.09) / (thigh + shank). Written down as a number, because browsers may differ in its last digit.
+ */
+export const SLANT = 5.844732209624824;
 /**
  * How they stand at the start, in degrees: knees bent, arms a little out to the sides. The hips were calculated:
  * the soles are flat, and the centre of mass is above the highest line of the log.
