@@ -23,7 +23,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CHAIR, LEN } from '../sim/chairModel.ts';
-import type { GeomInfo, ModelInfo } from '../sim/modelInfo.ts';
+import type { GeomInfo, JointInfo, ModelInfo } from '../sim/modelInfo.ts';
 import type { Bones } from './bones.ts';
 import { makeSimSpace, readQuat } from './coords.ts';
 import { NumberCloth, plywood } from './textures.ts';
@@ -198,6 +198,8 @@ class Skeleton {
   constructor(info: ModelInfo) {
     this.info = info;
     makeSimSpace(this.root);
+    // Descriptions stored before anybody had several joints in one place have one `joint` instead of a list.
+    for (const b of info.bodies as (ModelInfo['bodies'][number] & { joint?: JointInfo | null })[]) b.joints ??= b.joint ? [b.joint] : [];
     for (const [i, body] of info.bodies.entries()) {
       const node = new Object3D();
       node.name = body.name;

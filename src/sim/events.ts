@@ -14,12 +14,13 @@ import { raceModelXml } from './raceModel.ts';
 export const EVENT_IDS = ['chair', 'backs', 'race'] as const;
 export type EventId = (typeof EVENT_IDS)[number];
 
+export type Unit = 'seconds' | 'steps' | 'metres';
 interface EventInfo {
   brain: BrainShape;
   open: OpenEvent;
   /** What has to be reached at every level: seconds, or steps or metres where `unit` says so. */
   goal: PerLevel<number>;
-  unit?: PerLevel<'seconds' | 'steps' | 'metres'>;
+  unit?: PerLevel<Unit>;
   /** Everything that decides what an attempt is worth, as text. */
   rulebook(level: LevelId): string;
 }
@@ -44,3 +45,5 @@ export const EVENTS: Record<EventId, EventInfo> = {
     rulebook: (level) => raceModelXml() + JSON.stringify([RACE_RULES, RACE_LEVELS[level]]),
   },
 };
+/** What results are counted in. */
+export const unitOf = (event: EventId, level: LevelId): Unit => EVENTS[event].unit?.[level] ?? 'seconds';

@@ -25,6 +25,8 @@ export class Curve {
   private readonly onPick: (generation: number) => void;
   private readonly box: HTMLElement;
   words: Words['curve'] = EN.curve;
+  /** Writes a result with its unit. */
+  amount = (n: number): string => EN.amount(n, 'seconds');
 
   constructor(box: HTMLElement, onPick: (generation: number) => void) {
     this.box = box;
@@ -39,7 +41,7 @@ export class Curve {
       const t = this.nearest(e);
       if (!t) return;
       this.tip.hidden = false;
-      this.tip.textContent = this.words.tip(t.generation, t.passed, t.of, t.median);
+      this.tip.textContent = this.words.tip(t.generation, t.passed, t.of, this.amount(t.median));
       const x = this.x(t.generation);
       this.tip.style.left = `${Math.min(Math.max(x, 110), this.box.clientWidth - 110)}px`;
       if (e.buttons === 1) this.onPick(t.generation);

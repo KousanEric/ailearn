@@ -1,6 +1,6 @@
 // Lets the development server hand out the progress of training that is running right now.
 import type { Plugin } from 'vite';
-import { liveStatus, packCheckpoint, rawFile, readConfig } from './packRun.ts';
+import { eventOf, liveStatus, packCheckpoint, rawFile, readConfig } from './packRun.ts';
 
 export function liveServer(): Plugin {
   return {
@@ -16,6 +16,7 @@ export function liveServer(): Plugin {
         };
         try {
           const [kind, name = '', generation = ''] = parts;
+          if (kind === 'index') return reply(200, [eventOf()]);
           if (kind === 'status') return reply(200, liveStatus());
           if (kind === 'model') return reply(200, rawFile('model.json'));
           if (kind === 'view' && /^[\w-]+$/.test(name)) return reply(200, rawFile(`${name}/view.json`));

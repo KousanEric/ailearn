@@ -35,6 +35,10 @@
       a { color: #1f4e79; }
       #language { font: inherit; color: #1e2422; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
       :focus-visible { outline: 2px solid #1e2422; outline-offset: 2px; }
+      #events { display: flex; gap: 22px; border-bottom: 1px solid #cfd2c8; }
+      #events a { padding: 4px 0 6px; font-size: 16px; color: #5c6662; text-decoration: none; margin-bottom: -1px; border-bottom: 3px solid transparent; }
+      #events a[aria-current] { color: #1e2422; font-weight: 600; border-color: #1f4e79; }
+      #events[hidden] { display: none; }
       #note { font-size: 12px; max-width: 130ch; }
       #findings { margin: 34px 0 40px; }
       #findings h2 { font-size: 22px; }
@@ -61,6 +65,7 @@
         <p><a id="train-one" href="./index.html"></a> <button id="language"></button></p>
       </div>
     </header>
+    <nav id="events" hidden></nav>
     <div id="rooms"></div>
     <p id="note"></p>
     <section id="findings"></section>

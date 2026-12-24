@@ -1,5 +1,5 @@
 // The rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
-import { LEVELS } from './sim/judge.ts';
+import { EVENTS, EVENT_IDS, type EventId, unitOf } from './sim/events.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
 import { loadBones } from './stage/bones.ts';
@@ -69,8 +69,14 @@ function decode(v: RecordedView, nq: number): Playing {
 }
 
 async function main(): Promise<void> {
-  let status = await getJson<LiveStatus>('status');
-  const [info, bones] = await Promise.all([getJson<ModelInfo>('model'), loadBones('crowd')]);
+  // Every event has its own rooms. ?event=backs opens them.
+  const events = await getJson<EventId[]>('index');
+  const asked = new URLSearchParams(location.search).get('event') as EventId;
+  const event = events.includes(asked) ? asked : (events[0] ?? 'chair');
+  const from = LIVE ? '' : `${event}/`;
+  let status = await getJson<LiveStatus>(`${from}status`);
+  const [info, bones] = await Promise.all([getJson<ModelInfo>(`${from}model`), loadBones('crowd')]);
+  const amount = (n: number): string => words.amount(n, unitOf(event, 1));
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
   /** Rooms in which nobody has practised are not shown. */
   const rooms = ALGORITHM_IDS.filter((id) => status.ais.some((a) => a.strategy === id));
@@ -96,7 +102,7 @@ async function main(): Promise<void> {
       const button = make('button', '', 'ai');
       const name = `${id}-s${n}`;
       texts.push(() => (button.title = words.rooms.watch));
-      button.onclick = () => (location.href = LIVE ? `./live.html?ai=${name}` : `./index.html?watch=${name}`);
+      button.onclick = () => (location.href = LIVE ? `./live.html?ai=${name}` : `./index.html?watch=${event}-${name}`);
       const hold = make('b', '…');
       button.append(hold, make('span', `AI ${i + 1}`));
       ais.append(button);
@@ -108,11 +114,11 @@ async function main(): Promise<void> {
     el('rooms').append(room);
     viewBoxes.push(view);
     summaries.push(summary);
-    curves.push(new MiniCurves(mini));
+    curves.push(new MiniCurves(mini, EVENTS[event].goal[1]));
   });
 
   const perRoom = numbers.length;
-  const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, info, bones, viewBoxes, perRoom);
+  const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, event, info, bones, viewBoxes, perRoom);
   const seats: Seat[] = holds.map((t, i) => ({
     ...t,
     member: (stage.crowds[Math.floor(i / perRoom)] as RoomsStage['crowds'][number]).members[i % perRoom] as CrowdMember,
@@ -135,21 +141,31 @@ async function main(): Promise<void> {
     document.body.dataset['attempts'] = String(attempts);
     rooms.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
-      curves[r]?.update(ais, w.axis);
+      curves[r]?.update(ais, w.axis, amount);
       const summary = summaries[r] as HTMLElement;
       if (!ais.length) return void (summary.textContent = w.nobody);
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
       const learned = ais.filter((a) => a.learnedAt !== null).length;
       summary.textContent = `${w.learned(learned, ais.length)} ${least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
     });
-    showFindings(el('findings'), status.ais, words);
+    // The questions were written down for the chair. Other events only show who learned what.
+    el('findings').hidden = event !== 'chair';
+    if (event === 'chair') showFindings(el('findings'), status.ais, words);
   }
   function speak(): void {
     document.documentElement.lang = words.code;
     document.title = `${words.title} · ${words.rooms.title}`;
     el('title').textContent = words.rooms.title;
-    el('intro').textContent = words.rooms.intro(LEVELS[1].minTiltDeg);
-    el('note').textContent = words.rooms.note;
+    el('intro').textContent = words.rooms.intro(words.events[event].task);
+    el('note').textContent = `${words.rooms.note}${event === 'chair' ? ` ${words.safety}` : ''}`;
+    el('events').replaceChildren(
+      ...EVENT_IDS.filter((e) => events.includes(e)).map((e) => {
+        const link = Object.assign(make('a', words.events[e].name), { href: `?event=${e}` });
+        if (e === event) link.setAttribute('aria-current', 'page');
+        return link;
+      }),
+    );
+    el('events').hidden = events.length < 2;
     el('train-one').textContent = words.rooms.trainOne;
     el('language').textContent = words.other;
     for (const t of texts) t();
@@ -169,7 +185,7 @@ async function main(): Promise<void> {
         const newest = aiOf(seat.name)?.tests.at(-1)?.generation ?? -1;
         if (newest <= seat.loading) continue;
         seat.loading = newest;
-        const v = await getJson<RecordedView>(`view/${seat.name}`).catch(() => null);
+        const v = await getJson<RecordedView>(`${from}view/${seat.name}`).catch(() => null);
         if (v) seat.next = decode(v, info.nq);
         else seat.loading = -1;
       }
@@ -201,7 +217,7 @@ async function main(): Promise<void> {
           seat.attempt = -1;
           // The number and the movements change together: both belong to the same brain.
           const test = aiOf(seat.name)?.tests.find((t) => t.generation === seat.view?.generation);
-          seat.hold.textContent = test ? `${test.median.toFixed(1)} s` : '…';
+          seat.hold.textContent = test ? amount(test.median) : '…';
         }
         seat.attempt = (seat.attempt + 1) % (seat.view as Playing).attempts.length;
         seat.since = now;

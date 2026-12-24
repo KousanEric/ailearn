@@ -1,14 +1,19 @@
 // Five groups of figures, each drawn into its own part of the page. All stand in the same gym:
 // one group is shown at a time, so five pictures need only one floor, one wall and one sun.
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { EventId } from '../sim/events.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
 import type { Bones } from './bones.ts';
 import { simToWorld } from './coords.ts';
 import { Crowd } from './figure.ts';
 import { Gym, setLook } from './gym.ts';
 
-/** Width of the floor for a full room of five, in metres. */
-const WIDTH = 5.6;
+/** Metres from one attempt to the next, and how much the lanes are apart: someone falling backwards must not land in a neighbour. */
+const LAYOUT: Record<EventId, { step: number; lanes: readonly [number, number]; high: number }> = {
+  chair: { step: 1, lanes: [-0.35, 0.45], high: 1.76 },
+  backs: { step: 1.5, lanes: [-0.35, 0.45], high: 1.95 },
+  race: { step: 1.1, lanes: [-0.6, 0.6], high: 2 },
+};
 
 export class RoomsStage {
   readonly crowds: Crowd[];
@@ -19,10 +24,13 @@ export class RoomsStage {
   private readonly views: HTMLElement[];
   /** Metres that have to be visible: fewer figures are shown from closer by. */
   private readonly width: number;
+  private readonly high: number;
 
-  constructor(canvas: HTMLCanvasElement, info: ModelInfo, bones: Bones, views: HTMLElement[], perRoom: number) {
+  constructor(canvas: HTMLCanvasElement, event: EventId, info: ModelInfo, bones: Bones, views: HTMLElement[], perRoom: number) {
     this.views = views;
-    this.width = Math.min(WIDTH, 1 + perRoom);
+    const { step, lanes, high } = LAYOUT[event];
+    this.width = 0.6 + perRoom * step;
+    this.high = high;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     // Kept cheap on purpose: this page usually runs next to the training it shows.
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
@@ -31,9 +39,7 @@ export class RoomsStage {
     this.crowds = views.map(() => {
       const crowd = new Crowd(info, bones, perRoom);
       crowd.members.forEach((m, i) => {
-        // Alternate lanes, so someone falling backwards does not land in a neighbour.
-        const step = (WIDTH - 0.6) / perRoom;
-        m.root.position.copy(simToWorld(-0.25 + (i - (perRoom - 1) / 2) * step, i % 2 ? 0.45 : -0.35, 0));
+        m.root.position.copy(simToWorld((event === 'chair' ? -0.25 : 0) + (i - (perRoom - 1) / 2) * step, lanes[i % 2 ? 1 : 0], 0));
       });
       crowd.root.visible = false;
       this.scene.add(crowd.root);
@@ -64,7 +70,7 @@ export class RoomsStage {
       camera.aspect = aspect;
       // Far enough back to see the full width of the group, whatever the shape of its picture.
       const half = Math.tan((camera.fov * Math.PI) / 360);
-      const distance = Math.max((this.width + 0.1) / 2 / (half * aspect), 0.88 / half);
+      const distance = Math.max((this.width + 0.1) / 2 / (half * aspect), this.high / 2 / half);
       camera.position.copy(simToWorld(0.9, -distance - 0.6, 1.35));
       camera.lookAt(simToWorld(0, 0, 0.74));
       camera.updateProjectionMatrix();

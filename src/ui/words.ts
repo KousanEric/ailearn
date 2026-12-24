@@ -1,5 +1,5 @@
 // How the pages say things, in English and Chinese. One place, so every page uses the same plain words.
-import type { EventId } from '../sim/events.ts';
+import type { EventId, Unit } from '../sim/events.ts';
 import type { LevelId, PerLevel } from '../sim/judge.ts';
 import type { Milestone } from '../train/history.ts';
 import type { AlgorithmId } from '../train/algorithms/index.ts';
@@ -35,6 +35,8 @@ const whole = (n: number): string => n.toLocaleString('en');
 /** What is different from event to event. */
 export interface EventWords {
   name: string;
+  /** "One task for all rooms: ..." */
+  task: string;
   levels: PerLevel<{ name: string; goal: string }>;
   result(median: number, goal: string, level: LevelId): string;
   /** "Generation 12: ..." `reached`: whole seconds, or steps or metres. */
@@ -47,9 +49,12 @@ export const EN = {
   title: 'AI Sports Day',
   eventPick: 'Event',
   atLevel: (event: string, level: LevelId) => `${event}, level ${level}`,
+  /** A result with its unit. */
+  amount: (n: number, unit: Unit) => (unit === 'steps' ? `${n.toFixed(0)} steps` : unit === 'metres' ? `${n.toFixed(1)} m` : `${n.toFixed(1)} s`),
   events: {
     chair: {
       name: 'Tipping a chair',
+      task: 'tip the chair back 12° or more and hold it for 10 seconds',
       levels: {
         1: { name: 'Level 1: feet on the floor', goal: '10 s at 12° or more' },
         2: { name: 'Level 2: feet in the air', goal: '5 s with both feet off the floor' },
@@ -61,6 +66,7 @@ export const EN = {
     },
     backs: {
       name: 'Back to back',
+      task: 'two people sit on the floor, back against back, and get up together without using their hands. Both must be at least 15 cm off the floor for a second',
       levels: {
         1: { name: 'Level 1: off the floor', goal: '1 s with both bottoms 15 cm off the floor' },
         2: { name: 'Level 2: standing', goal: '3 s with both standing upright' },
@@ -72,6 +78,7 @@ export const EN = {
     },
     race: {
       name: 'Three-legged race',
+      task: 'two people with their inner legs tied together keep standing for 5 seconds. Whoever can do that goes on to walking',
       levels: {
         1: { name: 'Level 1: standing', goal: 'stand for 5 s' },
         2: { name: 'Level 2: steps on the spot', goal: '10 steps in time, on the spot' },
@@ -95,8 +102,8 @@ export const EN = {
   recordedReplay: (last: number, shown: number) => `This run ends at generation ${last}. Showing generation ${shown}.`,
   attemptNow: (s: number) => `This attempt: ${s.toFixed(1)} s`,
   pushed: (forwards: boolean): string => (forwards ? 'Pushed forwards!' : 'Pushed backwards!'),
-  attemptWon: (s: number) => `This attempt: held for ${s.toFixed(1)} s. Goal reached.`,
-  attemptLost: (why: string | null, s: number) => `This attempt: ${why ?? 'time is up'}. Longest hold ${s.toFixed(1)} s.`,
+  attemptWon: (amount: string) => `This attempt: ${amount}. Goal reached.`,
+  attemptLost: (why: string | null, amount: string) => `This attempt: ${why ?? 'time is up'}. Result: ${amount}.`,
   why: {
     'tipped-over': 'tipped over',
     'left-seat': 'came off the seat',
@@ -117,7 +124,7 @@ export const EN = {
     'band-tore': 'the band tore',
   } as Record<string, string>,
   practice: (attempts: number, hours: number) => `${whole(attempts)} attempts, about ${practiced(hours, 'hours', 'minutes')} of practice`,
-  best: (s: number) => `Best test so far: ${s.toFixed(1)} s`,
+  best: (amount: string) => `Best test so far: ${amount}`,
   states: {
     loading: 'Loading',
     ready: 'Paused',
@@ -144,7 +151,7 @@ export const EN = {
     single: (n: number) => `${n} practice tries of this one brain. It varies every movement a little, so no two tries are alike.`,
   },
   classNow: (n: number, of: number) => `${n} of ${of} still trying`,
-  classOver: (best: number) => `Longest hold in this class: ${best.toFixed(1)} s. The five with the most points wear orange.`,
+  classOver: (best: string) => `Best result in this class: ${best}. The five with the most points wear orange.`,
   rowHint: 'One AI at different stages of its training. Same start, same moment.',
   here: 'Train in this browser',
   recorded: 'Watch a pre-trained AI',
@@ -230,13 +237,13 @@ export const EN = {
   stuck: (n: number) => `No progress for ${n} generations.`,
   curve: {
     first: 'generation 0',
-    tip: (g: number, passed: number, of: number, median: number) => `Generation ${g}: ${passed} of ${of}, median ${median.toFixed(1)} s`,
+    tip: (g: number, passed: number, of: number, median: string) => `Generation ${g}: ${passed} of ${of}, median ${median}`,
     exam: (passed: number, of: number) => `Exam: ${passed} of ${of} new starts`,
     label: (trained: number, passed: number, of: number) => `Success rate over ${trained} generations. Latest test: ${passed} of ${of}.`,
   },
   rooms: {
     title: 'What is the best way to practise?',
-    intro: (deg: number) => `One task for all rooms: tip the chair back ${deg}° or more and hold it for 10 seconds. Same body, same first brains, same hours of practice. Only the way of practising is different.`,
+    intro: (task: string) => `One task for all rooms: ${task}. Same body, same first brains, same hours of practice. Only the way of practising is different.`,
     live: 'Training live.',
     asOf: (minutes: number) => `Training on GitHub's computers, as of ${minutes} min ago.`,
     finished: 'Training finished.',
@@ -250,7 +257,7 @@ export const EN = {
     noConnection: 'No connection to the trainer.',
     trainOne: 'Train one yourself',
     axis: (h: string) => `${h} h of practice`,
-    note: 'The number below each AI: how long it holds the chair, the middle one of 20 tests that are the same for everybody. You see its latest test, exactly as it was simulated. Thin lines: single AIs. Thick line: the room\'s average. Simulation only. Do not try this yourself.',
+    note: 'The number below each AI is its result, the middle one of 20 tests that are the same for everybody. You see its latest test, exactly as it was simulated. Thin lines: single AIs. Thick line: the room\'s average.',
   },
   findings: {
     title: 'What can people learn from this?',
@@ -261,7 +268,7 @@ export const EN = {
     open: (done: number, of: number) => `No answer yet. ${done} of ${of} AIs have finished practising.`,
     luck: (n: number) => (n === 4 ? 'All four ways of learning clearly beat pure luck.' : n === 0 ? 'No way of learning clearly beat pure luck here.' : `${n} of the 4 ways of learning clearly beat pure luck.`),
     sooner: (a: string, b: string, won: number, of: number) => `Yes, clearly. "${a}" learned it sooner than "${b}" in ${won} of ${of} pairs of AIs.`,
-    longer: (a: string, b: string, won: number, of: number) => `Partly. Neither room clearly learned it sooner, but "${a}" held the chair longer than "${b}" in ${won} of ${of} pairs of AIs.`,
+    longer: (a: string, b: string, won: number, of: number) => `Partly. Neither room clearly learned it sooner, but "${a}" got further than "${b}" in ${won} of ${of} pairs of AIs.`,
     other: (a: string, b: string, won: number, of: number) => `No, the other way round: "${b}" did better than "${a}" in ${won} of ${of} pairs of AIs.`,
     none: (a: string, b: string) => `No clear difference between "${a}" and "${b}" in this task.`,
     rule: 'We only say "clearly" if at least 23 of 25 pairs agree. By pure luck that happens in about 3 of 100 cases.',
@@ -305,9 +312,11 @@ export const ZH: Words = {
   title: 'AI 校园运动会',
   eventPick: '项目',
   atLevel: (event, level) => `${event}，第 ${level} 关`,
+  amount: (n, unit) => (unit === 'steps' ? `${n.toFixed(0)} 步` : unit === 'metres' ? `${n.toFixed(1)} 米` : `${n.toFixed(1)} 秒`),
   events: {
     chair: {
       name: '翘椅子',
+      task: '把椅子向后翘起至少 12°，保持 10 秒',
       levels: {
         1: { name: '第 1 关：脚踩地', goal: '10 秒（倾斜 12° 以上）' },
         2: { name: '第 2 关：脚离地', goal: '5 秒（双脚离地）' },
@@ -319,6 +328,7 @@ export const ZH: Words = {
     },
     backs: {
       name: '背靠背起立',
+      task: '两人背靠背坐在地上，不用手撑，一起站起来。两人都要离地至少 15 厘米，保持 1 秒',
       levels: {
         1: { name: '第 1 关：离地', goal: '1 秒（两人臀部都离地 15 厘米）' },
         2: { name: '第 2 关：站直', goal: '3 秒（两人都站直）' },
@@ -330,6 +340,7 @@ export const ZH: Words = {
     },
     race: {
       name: '两人三足',
+      task: '两人把内侧的小腿绑在一起，先站稳 5 秒。学会的人接着学走路',
       levels: {
         1: { name: '第 1 关：站稳', goal: '站稳 5 秒' },
         2: { name: '第 2 关：原地踏步', goal: '原地踏 10 步，两人同步' },
@@ -353,8 +364,8 @@ export const ZH: Words = {
   recordedReplay: (last, shown) => `这份记录到第 ${last} 代为止，正在播放第 ${shown} 代。`,
   attemptNow: (s) => `这次尝试：${s.toFixed(1)} 秒`,
   pushed: (forwards) => (forwards ? '向前推了一下！' : '向后推了一下！'),
-  attemptWon: (s) => `这次尝试：撑住 ${s.toFixed(1)} 秒，达到目标。`,
-  attemptLost: (why, s) => `这次尝试：${why ?? '时间到'}。最长撑住 ${s.toFixed(1)} 秒。`,
+  attemptWon: (amount) => `这次尝试：${amount}，达到目标。`,
+  attemptLost: (why, amount) => `这次尝试：${why ?? '时间到'}。成绩：${amount}。`,
   why: {
     'tipped-over': '翻倒了',
     'left-seat': '离开了座位',
@@ -375,7 +386,7 @@ export const ZH: Words = {
     'band-tore': '绑带断了',
   },
   practice: (attempts, hours) => `累计尝试 ${whole(attempts)} 次，相当于练了约 ${practiced(hours, '小时', '分钟')}`,
-  best: (s) => `历史最好：${s.toFixed(1)} 秒`,
+  best: (amount) => `历史最好：${amount}`,
   states: { loading: '加载中', ready: '已暂停', training: '训练中', pausing: '正在暂停', finished: '学会了', busy: '另一个标签页正在训练它', failed: '出错了' },
   pretrained: '预训练',
   replay: '回放',
@@ -394,7 +405,7 @@ export const ZH: Words = {
     single: (n) => `同一个大脑的 ${n} 次练习。每个动作都会随机变化一点，所以没有两次是一样的。`,
   },
   classNow: (n: number, of: number) => `${of} 个里还有 ${n} 个在尝试`,
-  classOver: (best: number) => `这一班最久撑了 ${best.toFixed(1)} 秒。得分最高的 5 个换上橙色号码布。`,
+  classOver: (best) => `这一班最好的成绩是 ${best}。得分最高的 5 个换上橙色号码布。`,
   rowHint: '同一个 AI 在不同阶段的样子：同样的开局，同时开始。',
   here: '在这个浏览器里训练',
   recorded: '看训练好的 AI',
@@ -437,13 +448,13 @@ export const ZH: Words = {
   stuck: (n) => `已经 ${n} 代没有进步了。`,
   curve: {
     first: '第 0 代',
-    tip: (g, passed, of, median) => `第 ${g} 代：${of} 次成功 ${passed} 次，中位数 ${median.toFixed(1)} 秒`,
+    tip: (g, passed, of, median) => `第 ${g} 代：${of} 次成功 ${passed} 次，中位数 ${median}`,
     exam: (passed, of) => `考试：${of} 个新开局成功 ${passed} 次`,
     label: (trained, passed, of) => `${trained} 代的完成度曲线。最近一次测试：${of} 次成功 ${passed} 次。`,
   },
   rooms: {
     title: '怎样练习最好？',
-    intro: (deg) => `所有房间同一个任务：把椅子向后翘起至少 ${deg}°，保持 10 秒。身体一样，起始大脑一样，练习时间一样，只有练习方法不同。`,
+    intro: (task) => `所有房间同一个任务：${task}。身体一样，起始大脑一样，练习时间一样，只有练习方法不同。`,
     live: '正在训练。',
     asOf: (minutes) => `正在 GitHub 的机器上训练，这是 ${minutes} 分钟前的进度。`,
     finished: '训练结束。',
@@ -457,7 +468,7 @@ export const ZH: Words = {
     noConnection: '连不上训练程序。',
     trainOne: '自己训练一个',
     axis: (h) => `练习 ${h} 小时`,
-    note: 'AI 下方的数字：能翘多久，取 20 次测试的中间值，所有 AI 的测试完全相同。画面是它最近一次测试的真实模拟。细线是每个 AI，粗线是整间房的平均。模拟演示，请勿模仿。',
+    note: 'AI 下方的数字是它的成绩，取 20 次测试的中间值，所有 AI 的测试完全相同。画面是它最近一次测试的真实模拟。细线是每个 AI，粗线是整间房的平均。',
   },
   findings: {
     title: '人能从中学到什么？',
@@ -468,7 +479,7 @@ export const ZH: Words = {
     open: (done, of) => `还没有答案。${of} 个 AI 里有 ${done} 个练完了。`,
     luck: (n) => (n === 4 ? '四种学习方法都明显胜过纯靠运气。' : n === 0 ? '在这里，没有一种学习方法明显胜过运气。' : `4 种学习方法里，有 ${n} 种明显胜过纯靠运气。`),
     sooner: (a, b, won, of) => `是，很明显。${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”先学会。`,
-    longer: (a, b, won, of) => `部分是。谁先学会看不出明显差别，但 ${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”翘得更久。`,
+    longer: (a, b, won, of) => `部分是。谁先学会看不出明显差别，但 ${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”成绩更好。`,
     other: (a, b, won, of) => `不是，正好相反：${of} 对 AI 里，有 ${won} 对是“${b}”比“${a}”做得好。`,
     none: (a, b) => `在这个任务里，“${a}”和“${b}”没有明显差别。`,
     rule: '25 对里至少有 23 对一致，我们才说“明显”。纯靠运气出现这种情况的机会，大约是 100 次里 3 次。',

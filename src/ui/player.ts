@@ -4,7 +4,7 @@ import type { AttemptResult } from '../sim/attempt.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
 import { Crowd, Figure } from '../stage/figure.ts';
 import type { MainStage } from '../stage/mainStage.ts';
-import type { EventId } from '../sim/events.ts';
+import { type EventId, unitOf } from '../sim/events.ts';
 import { classSize, hasClass } from '../train/classroom.ts';
 import type { ExportedCheckpoint, ExportedRun } from '../train/exported.ts';
 import type { FromReplay, ToReplay } from '../workers/replay.worker.ts';
@@ -236,14 +236,16 @@ export class Player {
 
   sentence(w: Words): string {
     if (!this.showing) return '';
+    const { event, level } = this.showing.config;
+    const amount = (n: number): string => w.amount(n, unitOf(event, level));
     if (this.isClass) {
       const best = Math.max(...this.lineup.map((p) => p.result.seconds));
-      return this.marked.length ? w.classOver(best) : w.classNow(this.lineup.filter((p) => this.time < p.result.duration).length, this.lineup.length);
+      return this.marked.length ? w.classOver(amount(best)) : w.classNow(this.lineup.filter((p) => this.time < p.result.duration).length, this.lineup.length);
     }
     const { duration, success, seconds, failed, pushes } = this.showing.result;
     // The word stays for a second; the push itself lasts a tenth of one.
     const push = pushes.find((p) => this.time >= p.at && this.time < p.at + 1);
     if (this.time < duration) return `${w.attemptNow(this.time)}${push ? `. ${w.pushed(push.force > 0)}` : ''}`;
-    return success ? w.attemptWon(seconds) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, seconds);
+    return success ? w.attemptWon(amount(seconds)) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, amount(seconds));
   }
 }

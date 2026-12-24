@@ -45,7 +45,7 @@ function copyTask(job: Omit<Job, 'id'>, id: number): JobResult {
     let lived = 0;
     for (const [i, seed] of kind.explore.seeds.entries()) {
       if (lived >= kind.explore.moments) break;
-      const e = new Explorer(params, norm, kind.explore.how, kind.explore.noiseSeed + i);
+      const e = new Explorer(params, norm, kind.explore.how, kind.explore.noiseSeed + kind.explore.first + i);
       live(e, seed);
       out.traces.push(e.trace());
       lived += 5;

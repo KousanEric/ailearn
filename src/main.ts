@@ -1,5 +1,5 @@
 // The main page: watch an AI learn, in this browser or in a run trained before.
-import { EVENT_IDS, type EventId } from './sim/events.ts';
+import { EVENT_IDS, type EventId, unitOf } from './sim/events.ts';
 import { type LevelId, levelAt } from './sim/judge.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
@@ -93,6 +93,8 @@ player.onError = (message) => {
 
 const wayName = (id: AlgorithmId): string => `${words.ways[id].name} (${words.ways[id].short})`;
 const eventWords = (): EventWords => words.events[choice.event];
+/** A result with its unit: seconds held, or steps or metres. */
+const amount = (n: number): string => words.amount(n, unitOf(choice.event, source?.config.level ?? 1));
 const runName = (s: Source): string => `${s.kind}-${s.config.event}-${s.config.strategy}-${s.config.runSeed}-${s.config.level}`;
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
@@ -185,6 +187,7 @@ function buildControls(): void {
   document.title = words.title;
   const level = source?.config.level ?? 1;
   curve.words = words.curve;
+  curve.amount = amount;
   el('event').textContent = `${words.title} · ${words.atLevel(eventWords().name, level)}`;
   el('safety').textContent = words.safety;
   el('advanced').textContent = words.advanced;
@@ -274,7 +277,7 @@ function update(): void {
   el('state').textContent = [label, isReplay ? words.replay : '', choice.slow && c ? words.slow : ''].filter(Boolean).join(' · ');
   el('totals').textContent = h && h.attempts > 0 ? words.practice(h.attempts, h.simHours) : '';
   const best = h?.tests.at(-1)?.best;
-  el('best').textContent = best === undefined ? '' : words.best(best);
+  el('best').textContent = best === undefined ? '' : words.best(amount(best));
 
   const marks = h ? milestones(h) : [];
   const stuck = h ? stuckFor(h) : 0;

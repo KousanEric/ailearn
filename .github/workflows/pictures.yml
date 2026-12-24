@@ -1,0 +1,54 @@
+# Takes pictures of the pages with real results, on GitHub's computers: laptops are slow at drawing without a graphics chip.
+# It starts when the branch "pictures-wanted" is pushed. pictures.json in that branch says which results and which pictures.
+# The pictures go to the branch "pictures".
+name: Pictures
+on:
+  push:
+    branches: [pictures-wanted]
+concurrency:
+  group: pictures
+  cancel-in-progress: true
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.0
+      - run: npm ci
+      # Finished results come from results/<name>, unfinished ones from the live branches.
+      - run: |
+          for name in $(jq -r '.results[]' pictures.json); do
+            mkdir -p "runs/$name"
+            if git ls-remote --exit-code --heads origin "refs/heads/results/$name" > /dev/null; then
+              git fetch -q --depth 1 origin "refs/heads/results/$name"
+              git archive FETCH_HEAD | tar x -C "runs/$name"
+            else
+              for ref in $(git ls-remote --heads origin "refs/heads/live/$name/*" | cut -f2); do
+                git fetch -q --depth 1 origin "$ref"
+                git archive FETCH_HEAD | tar x -C "runs/$name"
+              done
+            fi
+            ls "runs/$name"
+          done
+          echo "RUNS=$(jq -r '[.results[] | "runs/" + .] | join(",")' pictures.json)" >> "$GITHUB_ENV"
+      - run: npm run site
+      - run: |
+          npx vite preview --port 5180 --strictPort &
+          sleep 3
+          mkdir -p shots
+          jq -c '.pictures[]' pictures.json | while read -r p; do
+            get() { echo "$p" | jq -r "$1 // \"\""; }
+            node scripts/shot.ts "$(get .path)" "shots/$(get .file)" "$(get .size)" "$(get .wait)" "$(get .lang)" "$(get .press)" "$(get .after)" < /dev/null || echo "no picture: $p"
+          done
+          cp pictures.json shots/
+      - run: |
+          cd shots
+          git init -q
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Pictures of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/pictures
