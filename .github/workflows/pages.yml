@@ -1,0 +1,38 @@
+# Publishes the website with the results of one experiment. Only starts by hand:
+# on GitHub, Actions > Publish the website > Run workflow. Needs Settings > Pages > Source: GitHub Actions.
+name: Publish the website
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Whose results to show (a file name in experiments/, without .json)
+        default: rooms
+        required: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: results/${{ inputs.experiment }}
+          path: runs/shown
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.0
+      - run: npm ci
+      - run: npm run site
+        env:
+          RUNS: runs/shown
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -14,7 +14,7 @@ const problems: string[] = [];
 page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
 page.on('pageerror', (e) => problems.push(e.message));
 await page.addInitScript((l) => localStorage.setItem('choice', JSON.stringify({ lang: l })), lang);
-await page.goto(`http://localhost:5180/${path}`, { timeout: 170000 });
+await page.goto(`${process.env["SITE"] ?? "http://localhost:5180"}/${path}`, { timeout: 170000 });
 const [key, least] = wait.split(/>?=/);
 if (key) await page.waitForFunction(([k, n, min]) => { const v = document.body.dataset[k as string]; return min ? Number(v) >= Number(n) : v === n; }, [key, least, wait.includes('>=')] as const, { timeout: 170000 }).catch((e: Error) => problems.push(e.message));
 if (press) await page.locator(`#${press}`).click({ timeout: 60000 });

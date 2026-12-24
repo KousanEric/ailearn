@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "kernel": "node kernel/build.ts",
-    "bones": "node scripts/bones/build.ts"
+    "bones": "node scripts/bones/build.ts",
+    "site": "node scripts/export-rooms.ts && node scripts/export-run.ts && npm run build"
   },
   "dependencies": {
     "@fontsource/barlow": "5.3.1",

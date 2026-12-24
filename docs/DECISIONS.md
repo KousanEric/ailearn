@@ -153,3 +153,6 @@ Ways of practising no longer know which level they practise: the task is handed 
 
 **D-051 The AIs are trained on GitHub's computers, and an experiment starts by publishing its plan (approved by the user).**
 The laptop's charger is too weak for days of training. GitHub lends computers to public projects for free, one for each AI. A run starts when a new file is pushed to `experiments/`, so everybody can see what was going to be tried before the result was known, also when it fails. Logs and brains go to a public branch of their own. Our own sine, exponential and random numbers (D-007) are what makes this fair: the same seed must give the same brain on their computers and on ours. The first run checks exactly that.
+
+**D-052 The website is built from the public results, and only a person can publish it.**
+`npm run site` packs one set of results together with the pages. On GitHub the same happens in the recipe "Publish the website", which starts only by hand. The results are fetched from their public branch, so nobody can slip in numbers that did not come out of a training.
