@@ -1,0 +1,8 @@
+{
+  "why": "Log rolling, step 2, second round of settings (D-087), decided before the first round had begun: the speed of the log no longer drowns the balance when the log begins to turn. The same levels and hours. All six ways of practising, because the duels need the five that suit them best.",
+  "event": "roll",
+  "rooms": ["ppo", "sac", "td3", "es", "grpo", "mbpo"],
+  "seeds": [111, 112],
+  "hours": 48,
+  "climb": 4
+}
