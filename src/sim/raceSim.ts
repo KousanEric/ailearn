@@ -2,6 +2,7 @@
 import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
 import { LEN, SLING_AT } from './chairModel.ts';
 import { Rng } from './det.ts';
+import { Muscles } from './muscles.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import { STAND, TIED, raceModelXml } from './raceModel.ts';
 
@@ -75,6 +76,7 @@ export class RaceSim {
   private readonly nominalMass: Float64Array;
   private readonly nominalInertia: Float64Array;
   private readonly targets: Float64Array;
+  private readonly muscles: Muscles;
   /** Share of the weight that the overhead sling carries. */
   private sling = 0;
   totalSteps = 0;
@@ -98,6 +100,7 @@ export class RaceSim {
     this.nominalMass = Float64Array.from(model.body_mass as Float64Array);
     this.nominalInertia = Float64Array.from(model.body_inertia as Float64Array);
     this.targets = new Float64Array(model.nu);
+    this.muscles = new Muscles(model, this.data, PERSON_JOINTS, this.speedAt);
   }
 
   dispose(): void {
@@ -144,6 +147,7 @@ export class RaceSim {
     (data.ctrl as Float64Array).set(this.targets);
     for (let i = 0; i < steps; i++) {
       if (this.sling > 0) this.pullUp();
+      this.muscles.update();
       mj.mj_step(model, data);
     }
     if (this.sling > 0) (data.xfrc_applied as Float64Array).fill(0);

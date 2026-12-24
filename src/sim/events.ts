@@ -6,6 +6,7 @@ import { backsModelXml } from './backsModel.ts';
 import { ChairAttempts } from './chairAttempt.ts';
 import { chairModelXml } from './chairModel.ts';
 import { LEVELS, type LevelId, PUSH, type PerLevel, RULES, levelAt } from './judge.ts';
+import { MUSCLE_RULE } from './muscles.ts';
 import { DUEL_BRAIN, HopAttempts } from './duelAttempt.ts';
 import { DUEL_RULES, HOP_LEVELS, HOP_RULES } from './duelJudge.ts';
 import { RING, duelModelXml } from './duelModel.ts';
@@ -38,14 +39,14 @@ export const EVENTS: Record<EventId, EventInfo> = {
     brain: SITTING_BRAIN,
     open: (mj) => new BacksAttempts(mj),
     goal: { 1: BACKS_LEVELS[1].holdSeconds, 2: BACKS_LEVELS[2].holdSeconds, 3: BACKS_LEVELS[3].holdSeconds },
-    rulebook: (level) => backsModelXml() + JSON.stringify([BACKS_RULES, levelAt(BACKS_LEVELS, level)]),
+    rulebook: (level) => backsModelXml() + MUSCLE_RULE + JSON.stringify([BACKS_RULES, levelAt(BACKS_LEVELS, level)]),
   },
   race: {
     brain: RACE_BRAIN,
     open: (mj) => new RaceAttempts(mj),
     goal: { 1: RACE_LEVELS[1].goal, 2: RACE_LEVELS[2].goal, 3: RACE_LEVELS[3].goal, 4: RACE_LEVELS[4].goal, 5: RACE_LEVELS[5].goal },
     unit: { 1: 'seconds', 2: 'steps', 3: 'metres', 4: 'metres', 5: 'metres' },
-    rulebook: (level) => raceModelXml() + JSON.stringify([RACE_RULES, RACE_LEVELS[level]]),
+    rulebook: (level) => raceModelXml() + MUSCLE_RULE + JSON.stringify([RACE_RULES, RACE_LEVELS[level]]),
   },
   // The basics, alone. The duels themselves are not an attempt with a goal: see duelAttempt.ts.
   duel: {
@@ -53,7 +54,7 @@ export const EVENTS: Record<EventId, EventInfo> = {
     open: (mj) => new HopAttempts(mj),
     goal: { 1: HOP_LEVELS[1].goal, 2: HOP_LEVELS[2].goal, 3: HOP_LEVELS[3].goal, 4: HOP_LEVELS[4].goal },
     unit: { 1: 'seconds', 2: 'seconds', 3: 'marks', 4: 'marks' },
-    rulebook: (level) => duelModelXml(['l']) + JSON.stringify([RING, DUEL_RULES, HOP_RULES, levelAt(HOP_LEVELS, level)]),
+    rulebook: (level) => duelModelXml(['l']) + MUSCLE_RULE + JSON.stringify([RING, DUEL_RULES, HOP_RULES, levelAt(HOP_LEVELS, level)]),
   },
 };
 /** What results are counted in. */

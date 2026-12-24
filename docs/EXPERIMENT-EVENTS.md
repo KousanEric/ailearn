@@ -10,6 +10,10 @@ The other events have several levels, from easy to hard. An AI starts at level 1
 
 **Which of two AIs is better?** The one that got to a higher level. At the same level, the one that needed fewer hours of practice in total to get there. Two that have not learned level 1 are equal.
 
+## Started again on 2026-12-24
+
+A few hours after the qualifiers had begun, we saw that the figures were stronger than people when they move fast ([D-077](DECISIONS.md)). We corrected the body and started both qualifiers again. **The rules, the candidates, the numbers of the AIs and the hours are the same as before.** The first start of back to back stays public in the branch `results/backs-qualifier`, but it does not count. When we started again, 7 of its 18 AIs had finished. The numbers from the pilot runs on this page also come from the old body, so we do not know yet whether the hours are enough for the new one.
+
 ## The qualifier
 
 - The six candidates are the same as for the chair: ES, GRPO, PPO, TD3, SAC and MBPO.
@@ -56,4 +60,4 @@ While they practise, a sling carries part of their weight, less and less until i
 
 ## Results
 
-Not yet. The qualifiers have only just begun.
+Not yet. The qualifiers (`backs-qualifier-human` and `race-qualifier-human`) have only just begun.

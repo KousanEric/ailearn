@@ -154,9 +154,9 @@ export class RaceAttempts implements EventSim {
     for (const d of DRIVES[w]!) o[i++] = d.sign * ((qpos[angleAt[d.joint] as number] as number) - d.rest);
     for (const d of DRIVES[w]!) o[i++] = d.sign * (qvel[speedAt[d.joint] as number] as number);
     for (const x of this.lastMove[w] as Float64Array) o[i++] = x;
-    // How hard the free foot and the tied foot push along the track. (Not the weight on them: see D-074.)
-    o[i++] = (s[(S.foot[2 * w] as number) + 1] as number) / ONE_WEIGHT;
-    o[i++] = (s[(S.foot[2 * w + 1] as number) + 1] as number) / ONE_WEIGHT;
+    // The weight on the free foot and on the tied foot. The sensor gives the force of the foot on the floor: x, y, z.
+    o[i++] = -s[S.foot[2 * w]! + 3]! / ONE_WEIGHT;
+    o[i++] = -s[S.foot[2 * w + 1]! + 3]! / ONE_WEIGHT;
     o[i++] = m.x[other] - m.x[w];
     o[i++] = side * (m.y[other] - m.y[w]) - 2 * HALF_APART;
     o[i++] = m.hip[other] - m.hip[w];

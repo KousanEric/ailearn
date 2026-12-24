@@ -247,7 +247,7 @@ TD3 and SAC do not get up slowly, they jump: TD3 has all four feet off the floor
 GitHub ends every job after six hours. Until now an AI that needed longer was simply cut off, which is unfair to the ways of practising that compute more. Now every AI has up to four sittings of 320 minutes, and each one goes on from the saved state of the one before. With `"from"` an experiment can also continue the AIs of an earlier run. `two-sittings-check` interrupts a known AI every two minutes: it must become exactly the same brain.
 
 **D-074 A mislabelled sense in the race, kept on purpose.**
-Two of the 78 numbers in the race were meant to be the weight on each foot. The sensor reports forces along the axes of the world, so they really are how hard each foot pushes along the track. The physics, the rules and the tests are not affected, and everybody sees the same numbers, so the comparison is fair. PPO learned all five levels with it. Changing it now would make those brains useless and cost another round of tuning, so it stays, and the code now says what it is. The hopping duel uses the right number.
+Two of the 78 numbers in the race were meant to be the weight on each foot. The sensor reports forces along the axes of the world, so they really are how hard each foot pushes along the track. The physics, the rules and the tests are not affected, and everybody sees the same numbers, so the comparison is fair. PPO learned all five levels with it. (Corrected later the same day, when the race had to start again anyway: D-078.) Changing it now would make those brains useless and cost another round of tuning, so it stays, and the code now says what it is. The hopping duel uses the right number.
 
 **D-075 Pilot results: how far up do they get? (2026-12-24)**
 - Three-legged race: both PPO pairs climbed through all five levels, up to 10 m within 15 seconds, after 81 and 84 hours of practice. ES, TD3 and SAC learned to stand (142, 11 and 3.5 hours) and did not learn to step.
@@ -257,8 +257,20 @@ Whoever is quickest at the easy level is not the one who gets furthest. That is 
 
 **D-076 The hopping duel, step 1: the ring, the rules and the speed.**
 - *Stance.* Calculated, not drawn: both hands close around the ankle to within half a millimetre, the knee points outwards at hip height, the sole is flat and the centre of mass is above the middle of the foot. Standing like this uses 65% of the strength of the hip muscles, the rest less. Without moving, people stay up for 2 to 3 seconds and fall in different directions.
-- *Strength.* The limits are the same as in the other events. A search over simple movements found a hop that lifts the centre of mass by 13 cm and lands on one foot, so the task does not need superhuman muscles.
+- *Strength.* The limits are the same as in the other events. A search over simple movements found a hop that lands on one foot. (The 13 cm it first reached were too good to be true, see D-077. With human muscles the foot is in the air for 0.16 s, the sole gets 9 cm off the floor, and it still lands standing.)
 - *Hands.* Each hand is an elastic link that holds 250 N, averaged over a tenth of a second. Standing and hopping need less than 50 N.
 - *What everybody sees.* 74 numbers, all seen from the own hips, with "sideways" counted towards the standing leg. So one brain can stand on either leg and at either end of the ring. Alone, the numbers about the opponent are zero.
 - *Loopholes closed, each with a test:* sliding instead of hopping (more than 10 cm in one contact with the floor, except just after a bump), leaning on each other (separated after 2 seconds), bumping with the head (whoever moves the head into the other one loses), hopping so low that nobody would call it a hop, and flying over a mark without landing on it.
 - *Speed on this laptop, while it was busy:* 12,300 steps a second alone, 7,200 for a duel; the race ran at 5,300 at the same moment.
+
+**D-077 Human muscles: the faster a joint turns, the weaker the push. (2026-12-24)**
+*What was wrong.* A picture of the back-to-back qualifier showed two people more than a metre up in the air. No energy came from nowhere: the muscles did all the work. But they were superhuman. The body had the strength of a real person at rest, and kept all of it at any speed. A joint gave up to 3700 W, and the best squat jump that a search could find was 87 cm. Of 960 students, the women jump 37 ± 11 cm and the men 53 ± 14 cm, with a run-down and an arm swing ([Morassutti and others 2025](https://doi.org/10.2478/bhk-2025-0014)).
+
+*What is right now.* Strength falls with speed as measured on 18 to 25 year olds by [Anderson, Madigan and Nussbaum 2007](https://doi.org/10.1016/j.jbiomech.2007.03.022): stretching hips have half their strength left at 3.2 rad/s, knees at 3.8 rad/s. Holding and braking stay as strong as before. The strength at rest was already right: 170, 180 and 120 N·m for hip, knee and ankle, and the study gives about 170, 160 and 100 for a body of this size. The best squat jump is now 28 cm with the arms still. `tests/muscles.test.ts` checks both jumps. For the trunk, the arms and the sideways movements of the hips the study has no numbers; there we use the ones of the hips and the knees, which is an assumption.
+
+*What it means for the events with two people.* Everything learned before this day was learned with the old muscles. The old brains were tried with the new ones: back to back level 1 still 20 of 20 (TD3), level 3 only 0 of 20 (PPO), the 10 m race only 1 of 6 (PPO). So both qualifiers start again with the same rules, numbers and hours (`backs-qualifier-human`, `race-qualifier-human`). The pilot results in D-072 and D-075 belong to the old muscles.
+
+*What it means for the chair.* Balancing is slow work, but tipping the chair back is not. See [EXPERIMENT.md](EXPERIMENT.md), "Changes after the start".
+
+**D-078 The race: the weight on the feet is the weight on the feet.**
+The two numbers described in D-074 now are what they were meant to be. The race starts again because of D-077, so nothing is lost by correcting them.

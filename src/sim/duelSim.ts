@@ -3,6 +3,7 @@ import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
 import { LEN, SLING_AT } from './chairModel.ts';
 import { Rng, onCircle } from './det.ts';
 import { RING, type Side, duelModelXml, stanceAngles, stanceTargets } from './duelModel.ts';
+import { Muscles } from './muscles.ts';
 import { PERSON_JOINTS, PERSON_QPOS } from './pairBody.ts';
 
 const RAD = Math.PI / 180;
@@ -75,6 +76,7 @@ export class DuelSim {
   private readonly nominalInertia: Float64Array;
   private readonly rest: readonly number[];
   private readonly targets: Float64Array;
+  private readonly muscles: Muscles;
   private readonly push: { who: number; x: number; y: number } = { who: 0, x: 0, y: 0 };
   private start: Rng | null = null;
   /** Share of the weight that the overhead sling carries. */
@@ -107,6 +109,7 @@ export class DuelSim {
     this.nominalMass = Float64Array.from(model.body_mass as Float64Array);
     this.nominalInertia = Float64Array.from(model.body_inertia as Float64Array);
     this.targets = Float64Array.from(this.rest);
+    this.muscles = new Muscles(model, this.data, PERSON_JOINTS, this.speedAt);
   }
 
   dispose(): void {
@@ -172,6 +175,7 @@ export class DuelSim {
     const loaded = this.sling > 0 || push.x !== 0 || push.y !== 0;
     for (let i = 0; i < steps; i++) {
       if (loaded) this.pull();
+      this.muscles.update();
       mj.mj_step(model, data);
     }
     if (loaded) (data.xfrc_applied as Float64Array).fill(0);

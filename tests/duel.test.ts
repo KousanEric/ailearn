@@ -147,14 +147,13 @@ describe('the physics', async () => {
     const jump: Actor = {
       act: () => {
         const t = n++ * 0.02;
-        const [hip, knee, ankle] = t < 0.245 ? [0.52, 0.55, 0.39] : t < 0.511 ? [-0.76, -0.84, -0.86] : t < 0.631 ? [0.89, 0.81, 0.55] : [0, 0, 0];
-        return Float64Array.of(-0.16, -0.485, 0, hip, 0, 0, knee, ankle, 0, 0, 0, 0, 0);
+        const [hip, knee, ankle] = t < 0.26 ? [0.12, 0.45, -0.31] : t < 0.35 ? [-0.74, -0.71, -0.78] : t < 0.47 ? [0.94, 0.99, 0.95] : [0, 0, 0];
+        return Float64Array.of(-0.02, -0.325, 0, hip, 0, 0, knee, ankle, 0, 0, 0, 0, 0);
       },
     };
     const r = world.run([jump], 1, { level: 2, weights, record: true });
     expect(r.facts['hops']).toBeGreaterThanOrEqual(1);
-    const hips = r.frames.map((f) => f[2]!);
-    expect(Math.max(...hips) - hips[0]!).toBeGreaterThan(0.08);
+    expect(r.seconds).toBeGreaterThan(0.5); // and still on its foot afterwards
   });
   test('standing on the right leg is exactly as hard as standing on the left one', () => {
     const right = new HopAttempts(mj, 'r');

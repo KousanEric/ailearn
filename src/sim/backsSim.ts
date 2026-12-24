@@ -3,6 +3,7 @@ import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
 import { BACKS_DEPTHS, BACKS_SENSORS, FLOOR_LEAN, FLOOR_SIT, backsModelXml } from './backsModel.ts';
 import { LEN } from './chairModel.ts';
 import { Rng, sinCos } from './det.ts';
+import { Muscles } from './muscles.ts';
 import { PERSON_JOINTS, PERSON_QPOS, PERSON_QVEL } from './pairBody.ts';
 
 const RAD = Math.PI / 180;
@@ -32,6 +33,7 @@ export class BacksSim {
   private readonly nominalMass: Float64Array;
   private readonly nominalInertia: Float64Array;
   private readonly targets: Float64Array;
+  private readonly muscles: Muscles;
   totalSteps = 0;
 
   constructor(mj: MainModule) {
@@ -53,6 +55,7 @@ export class BacksSim {
     this.nominalMass = Float64Array.from(model.body_mass as Float64Array);
     this.nominalInertia = Float64Array.from(model.body_inertia as Float64Array);
     this.targets = new Float64Array(model.nu);
+    this.muscles = new Muscles(model, this.data, PERSON_JOINTS, this.speedAt);
   }
 
   dispose(): void {
@@ -99,7 +102,10 @@ export class BacksSim {
 
   private advance(steps: number): void {
     (this.data.ctrl as Float64Array).set(this.targets);
-    for (let i = 0; i < steps; i++) this.mj.mj_step(this.model, this.data);
+    for (let i = 0; i < steps; i++) {
+      this.muscles.update();
+      this.mj.mj_step(this.model, this.data);
+    }
     this.totalSteps += steps;
   }
   /** One 250 Hz physics step with the current joint targets. */
