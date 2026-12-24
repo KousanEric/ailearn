@@ -173,7 +173,7 @@ export class NumberCloth {
   readonly texture: Texture;
   private readonly c: CanvasRenderingContext2D;
   private shown = '';
-  private readonly look: 'plain' | 'solid' | 'border';
+  private look: 'plain' | 'solid' | 'border';
   private readonly color: string;
   private readonly size: number;
   constructor(look: 'plain' | 'solid' | 'border' = 'plain', color = '#1F4E79', size = 512) {
@@ -186,6 +186,12 @@ export class NumberCloth {
     this.write('');
     // The first number may be written before the font has arrived.
     void document.fonts.load('600 40px "Barlow Semi Condensed"', '0123456789').then(() => this.write(this.shown, true));
+  }
+  /** Another cloth for the same chest. */
+  wear(look: 'plain' | 'solid' | 'border', text: string): void {
+    const again = look !== this.look;
+    this.look = look;
+    this.write(text, again);
   }
   write(text: string, again = false): void {
     if (text === this.shown && text && !again) return;

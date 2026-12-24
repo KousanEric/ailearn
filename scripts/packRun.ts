@@ -2,6 +2,7 @@
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { addRow, emptyHistory } from '../src/train/history.ts';
+import { type DuelStatus, duelAi } from '../src/train/duelHistory.ts';
 import { EVENTS, type EventId } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import type { AlgorithmId } from '../src/train/algorithms/index.ts';
@@ -103,6 +104,19 @@ export function climbStatus(root: string, levels: number): LiveStatus {
 export function roomsStatus(root = FIRST): LiveStatus {
   const event = eventOf(root);
   return event === 'chair' ? liveStatus(1, root) : climbStatus(root, Object.keys(EVENTS[event].goal).length);
+}
+
+/** Everybody who has begun to fight against their own past. */
+export function duelStatus(root = FIRST): DuelStatus {
+  let newest = 0;
+  const names = existsSync(root) ? readdirSync(root).filter((n) => /^\w+-s\d+-duel$/.test(n) && existsSync(`${root}/${n}/log.jsonl`)) : [];
+  const ais = names.sort().map((name) => {
+    newest = Math.max(newest, ...['log.jsonl', 'now.json'].map((f) => `${root}/${name}/${f}`).filter(existsSync).map((f) => statSync(f).mtimeMs));
+    const { strategy, runSeed, world, budget } = readConfig(name, root);
+    const now = `${root}/${name}/now.json`;
+    return duelAi({ name, strategy, number: runSeed, world, budgetHours: simHours(budget ?? 0) }, readLog(name, root), existsSync(now) ? JSON.parse(readFileSync(now, 'utf8')) : undefined);
+  });
+  return { secondsSinceUpdate: (Date.now() - newest) / 1000, ais };
 }
 
 /** A file the trainer wrote for the page, as it is. */

@@ -295,6 +295,10 @@ export class Figure extends Skeleton {
   set number(text: string) {
     for (const c of this.cloths) c.cloth.write(text);
   }
+  /** Two who are not the same: a number for each, and the one in place `solid` wears the blue cloth. */
+  versus(numbers: readonly [string, string], solid: 0 | 1): void {
+    this.cloths.forEach((c, i) => c.cloth.wear(i === solid ? 'solid' : 'border', numbers[i]!));
+  }
 }
 
 /** Many figures drawn together: one draw call per part instead of one per part per person. */

@@ -1,7 +1,7 @@
 // Lets the development server hand out the progress of training that is running right now.
 import type { Plugin } from 'vite';
 import { EVENT_IDS } from '../src/sim/events.ts';
-import { ROOTS, eventOf, liveStatus, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
+import { ROOTS, duelStatus, eventOf, liveStatus, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
 
 export function liveServer(): Plugin {
   return {
@@ -16,7 +16,8 @@ export function liveServer(): Plugin {
           res.end(typeof body === 'string' ? body : JSON.stringify(body));
         };
         try {
-          // /index, and for every event /<event>/status, /<event>/model, /<event>/view/<ai> and /<event>/brain/<ai>/<generation>
+          // /index, and for every event /<event>/status, /<event>/model, /<event>/view/<ai> and /<event>/brain/<ai>/<generation>.
+          // Duels: /duel/matches and /duel/fighter/<ai>/<generation>
           const begun = ROOTS.filter((r) => liveStatus(1, r).ais.length > 0);
           if (parts[0] === 'index') return reply(200, begun.map(eventOf));
           const known = (EVENT_IDS as readonly string[]).includes(parts[0] ?? '');
@@ -26,6 +27,8 @@ export function liveServer(): Plugin {
           if (kind === 'status') return reply(200, roomsStatus(root));
           if (kind === 'model') return reply(200, rawFile('model.json', root));
           if (kind === 'view' && /^[\w-]+$/.test(name)) return reply(200, rawFile(`${name}/view.json`, root));
+          if (kind === 'matches') return reply(200, duelStatus(root));
+          if (kind === 'fighter' && /^[\w-]+$/.test(name) && /^\d+$/.test(generation)) return reply(200, rawFile(`${name}/gen-${generation}.json`, root));
           if (kind === 'brain' && /^[\w-]+$/.test(name) && /^\d+$/.test(generation)) {
             return reply(200, { config: readConfig(name, root), checkpoint: packCheckpoint(name, Number(generation), root) });
           }

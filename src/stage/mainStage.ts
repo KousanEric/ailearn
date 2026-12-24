@@ -232,7 +232,7 @@ export class MainStage {
     if (this.layout === LAYOUT.duel) {
       return wide
         ? { at: simToWorld(0, 0, 0.8), far: 5.3, around: -80, above: 5, aside: 0.14 - (this.side * 0.4) / innerWidth, down: 0.02 }
-        : { at: simToWorld(0, 0, 1.1), far: 8.2, around: -80, above: 5, aside: 0, down: 0 };
+        : { at: simToWorld(0, 0, 1.55), far: 8.2, around: -80, above: 5, aside: 0, down: 0 };
     }
     if (this.layout === LAYOUT.backs) {
       return wide

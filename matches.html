@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Sports Day</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <style>
+      :root { --ink: #1e2422; --ink2: #5c6662; --paper: #f6f6f1; --wall: #ecede6; --strip: 176px; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink); font: 15px/1.45 var(--text); }
+      canvas { position: fixed; inset: 0; width: 100%; display: block; }
+      main { position: fixed; top: 24px; left: 28px; max-width: min(56vw, 900px); }
+      h1 { font-size: 15px; font-weight: 500; margin: 0 0 10px; }
+      p { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+      .big { font-family: var(--figures); font-size: clamp(44px, 6.6vw, 104px); line-height: 1.04; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+      .big:empty { display: none; }
+      #result { margin-top: 12px; font-size: 18px; }
+      #intro { margin-top: 12px; max-width: 30em; }
+      #status { position: fixed; top: 24px; right: 28px; text-align: right; }
+      #state { font-weight: 600; }
+      a { color: inherit; }
+      #views { margin-top: 10px; display: flex; justify-content: flex-end; }
+      #views button { border-width: 0 0 2px; border-color: transparent; padding: 2px 0; margin-left: 18px; }
+      #views button[aria-pressed='true'] { border-color: var(--ink); font-weight: 600; }
+      .row-view .big { font-size: clamp(34px, 3.6vw, 60px); display: inline-block; margin-right: 24px; }
+      footer { position: fixed; inset: auto 0 0; height: var(--strip); box-sizing: border-box; padding: 8px 28px 6px; background: var(--paper); display: flex; flex-direction: column; }
+      .row { display: flex; gap: 10px; align-items: center; }
+      #milestone { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #curve { position: relative; flex: 1; min-height: 0; cursor: pointer; touch-action: none; }
+      #safety { color: var(--ink2); font-size: 12px; margin: 0; text-align: right; }
+      .tip { position: absolute; top: -4px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 1px 8px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+      button, select, input { font: inherit; color: var(--ink); background: none; border: 1px solid var(--ink2); border-radius: 0; padding: 3px 10px; }
+      button, select { cursor: pointer; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      #go { background: var(--ink); color: var(--paper); border-color: var(--ink); min-width: 9.5em; }
+      :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      #panel { position: fixed; right: 0; bottom: var(--strip); width: min(360px, 100vw); max-height: calc(100vh - var(--strip) - 100px); overflow: auto; box-sizing: border-box; padding: 16px 28px 18px 20px; background: var(--paper); }
+      #panel[hidden], [hidden] { display: none; }
+      #panel > * { margin: 0 0 12px; }
+      #panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      #panel input[type='number'] { width: 5.5em; }
+      #panel small { color: var(--ink2); }
+      dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-variant-numeric: tabular-nums; }
+      dt, dd { margin: 0; }
+      dd { text-align: right; }
+      .full { flex-wrap: wrap; }
+      @media (max-width: 760px) {
+        :root { --strip: 330px; }
+        main { top: 12px; left: 16px; right: 16px; max-width: none; }
+        h1 { margin-bottom: 4px; }
+        .big { font-family: var(--figures); font-size: 42px; }
+        #result { margin-top: 6px; font-size: 15px; }
+        #intro { margin-top: 6px; }
+        #status { z-index: 1; top: auto; bottom: 0; height: calc(var(--strip) - 6px); left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 0 12px; align-content: start; text-align: left; font-size: 13px; pointer-events: none; }
+        #totals { order: 1; flex-basis: 100%; }
+        #rooms-row { pointer-events: auto; margin: 0; order: 2; }
+        #views { order: 3; flex-basis: 100%; justify-content: flex-start; margin: 2px 0 0; pointer-events: auto; }
+        #views button { margin: 0 16px 0 0; font-size: 13px; }
+        footer { padding: 94px 16px 6px; }
+        footer .row { flex-wrap: wrap; gap: 8px; }
+        #milestone { flex-basis: 100%; }
+        #panel { padding: 14px 16px; }
+      }
+      main p { max-width: min(40vw, 540px); }
+      .fighters { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; flex: 1; }
+      .fighters label { display: flex; gap: 8px; align-items: center; }
+      .fighters i { width: 14px; height: 13px; box-sizing: border-box; background: #1f4e79; }
+      .fighters i.white { background: #f4f1e8; border: 3px solid #1f4e79; }
+      #slow { position: fixed; left: 28px; bottom: calc(var(--strip) + 14px); font-weight: 600; font-size: 18px; }
+      .table-open .big { font-size: clamp(34px, 3.6vw, 60px); }
+      .table-open :is(#explain, #versus, #now) { display: none; }
+      #more { max-width: 34em; color: var(--ink2); font-size: 13px; }
+      #firsts button { border-width: 0 0 1px; padding: 0; margin-left: 8px; }
+      #panel { width: min(620px, 100vw); }
+      #panel table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+      #panel th, #panel td { padding: 3px 7px; text-align: right; font-weight: 400; min-width: 2.6em; }
+      #panel th { color: var(--ink2); }
+      #scroll { overflow-x: auto; }
+      @media (max-width: 760px) { main p { max-width: none; } #slow { left: 16px; bottom: calc(var(--strip) + 8px); font-size: 15px; } #explain { display: none; } #more { display: none; } footer { padding-top: 78px; } .fighters { gap: 6px; flex-basis: 100%; } .fighters select { max-width: 40vw; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="event"></h1>
+      <div class="big" id="generation"></div>
+      <div class="big" id="rate"></div>
+      <p id="result"></p>
+      <p id="explain"></p>
+      <p id="versus"></p>
+      <p id="now"></p>
+    </main>
+    <p id="slow" role="status"></p>
+    <div id="status">
+      <div id="state"></div>
+      <div id="totals"></div>
+      <div id="firsts"></div>
+      <p id="rooms-row"><a id="rooms-link" href="./rooms.html?event=duel"></a></p>
+    </div>
+    <section id="panel" hidden>
+      <p id="more"></p>
+      <p id="howwon"></p>
+      <p id="circles"></p>
+      <div id="scroll"><table id="table"></table></div>
+      <p id="table-hint"></p>
+    </section>
+    <footer>
+      <div class="row">
+        <div class="fighters">
+          <label><i></i><select id="blue-ai"></select><select id="blue-generation"></select></label>
+          <label><i class="white"></i><select id="white-ai"></select><select id="white-generation"></select></label>
+        </div>
+        <button id="newest"></button>
+        <button id="next"></button>
+        <button id="open-table" aria-expanded="false"></button>
+        <button id="language"></button>
+      </div>
+      <div id="curve"></div>
+      <p id="safety"></p>
+    </footer>
+    <script type="module" src="/src/matches.ts"></script>
+  </body>
+</html>

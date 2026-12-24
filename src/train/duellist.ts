@@ -167,5 +167,5 @@ function count(results: readonly AttemptResult[]): { won: number; drawn: number;
 }
 
 /** All official matches of one AI, for `strengths`. `name` gives a generation its name in the common pool. */
-export const meetingsOf = (rows: readonly OfficialRow[], name: (generation: number) => string): Meeting[] =>
+export const meetingsOf = (rows: readonly Pick<OfficialRow, 'generation' | 'against'>[], name: (generation: number) => string): Meeting[] =>
   rows.flatMap((r) => r.against.filter((m) => m.matches > 0 && m.generation !== r.generation).map((m) => ({ a: name(r.generation), b: name(m.generation), won: m.won + m.drawn / 2, matches: m.matches })));
