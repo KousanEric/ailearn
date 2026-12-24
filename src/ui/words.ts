@@ -106,6 +106,8 @@ export const EN = {
   attemptNow: (s: number) => `This attempt: ${s.toFixed(1)} s`,
   pushed: (forwards: boolean): string => (forwards ? 'Pushed forwards!' : 'Pushed backwards!'),
   attemptWon: (amount: string) => `This attempt: ${amount}. Goal reached.`,
+  /** Two people share the work: the one in the blue cloth, then the one in the white cloth. */
+  shares: (a: number) => `Share of the work: ${a}% (blue cloth) and ${100 - a}% (white cloth).`,
   attemptLost: (why: string | null, amount: string) => `This attempt: ${why ?? 'time is up'}. Result: ${amount}.`,
   why: {
     'tipped-over': 'tipped over',
@@ -376,6 +378,7 @@ export const ZH: Words = {
   attemptNow: (s) => `这次尝试：${s.toFixed(1)} 秒`,
   pushed: (forwards) => (forwards ? '向前推了一下！' : '向后推了一下！'),
   attemptWon: (amount) => `这次尝试：${amount}，达到目标。`,
+  shares: (a) => `出力占比：蓝布 ${a}%，白布 ${100 - a}%。`,
   attemptLost: (why, amount) => `这次尝试：${why ?? '时间到'}。成绩：${amount}。`,
   why: {
     'tipped-over': '翻倒了',

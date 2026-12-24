@@ -229,6 +229,7 @@ export class Player {
         metres[k] = who.metres;
       });
       if (cast.event === 'race') this.stage.follow(metres, dt);
+      else if (cast.event === 'backs' && !group) this.stage.rise(cast.figure.hipHeight, dt);
       group?.update();
       // The last pose stays until the next attempt is ready.
       const longest = Math.max(...this.lineup.map((p) => p.result.duration));
@@ -250,10 +251,15 @@ export class Player {
       const best = Math.max(...this.lineup.map((p) => p.result.seconds));
       return this.marked.length ? w.classOver(amount(best)) : w.classNow(this.lineup.filter((p) => this.time < p.result.duration).length, this.lineup.length);
     }
-    const { duration, success, seconds, failed, pushes } = this.showing.result;
+    const { duration, success, seconds, failed, pushes, facts } = this.showing.result;
     // The word stays for a second; the push itself lasts a tenth of one.
     const push = pushes.find((p) => this.time >= p.at && this.time < p.at + 1);
-    if (this.time < duration) return `${w.attemptNow(this.time)}${push ? `. ${w.pushed(push.force > 0)}` : ''}`;
-    return success ? w.attemptWon(amount(seconds)) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, amount(seconds));
+    if (this.time < duration) {
+      const far = unitOf(event, level) === 'metres' && this.cast ? w.amount(Math.max(0, this.cast.figure.metres), 'metres') : '';
+      return [w.attemptNow(this.time), far, push ? w.pushed(push.force > 0) : ''].filter(Boolean).join(w.code === 'zh' ? '，' : ', ');
+    }
+    const share = facts?.['shareA'];
+    const work = share === undefined || !facts?.['work'] ? '' : ` ${w.shares(Math.round(100 * share))}`;
+    return (success ? w.attemptWon(amount(seconds)) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, amount(seconds))) + work;
   }
 }

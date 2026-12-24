@@ -58,6 +58,8 @@ export class MainStage {
   private readonly track = new Track();
   /** Where the runners are on the track: the middle of the group, and how far the first is ahead of the last. */
   private readonly run = { x: 0, spread: 0 };
+  /** 0: they sit on the floor, 1: they stand. */
+  private risen = 0;
 
   constructor(strip: number | (() => number) = 0) {
     this.strip = typeof strip === 'number' ? () => strip : strip;
@@ -104,6 +106,11 @@ export class MainStage {
     this.track.root.visible = this.racing;
     Object.assign(this.run, { x: 0, spread: 0 });
     this.move(this.count);
+  }
+  /** The camera slowly rises with people who stand up. */
+  rise(hips: number, seconds: number): void {
+    const to = Math.max(0, Math.min(1, (hips - 0.1) / 0.8));
+    this.risen = this.wait ? to : mix(this.risen, to, 1 - Math.exp(-seconds / 0.6));
   }
   /** The camera goes along with the runners: tell it how far each of them has got, for every picture. */
   follow(metres: readonly number[], seconds: number): void {
@@ -203,7 +210,7 @@ export class MainStage {
     }
     if (this.layout === LAYOUT.backs) {
       return wide
-        ? { at: simToWorld(0, 0, 0.76), far: 4.9, around: -76, above: 3.5, aside: 0.17 - (this.side * 0.4) / innerWidth, down: 0 }
+        ? { at: simToWorld(0, 0, 0.76), far: 4.9, around: -76, above: 1.5, aside: 0.17 - (this.side * 0.4) / innerWidth, down: 0 }
         : { at: simToWorld(0, 0, 1.1), far: 6.2, around: -76, above: 3, aside: 0, down: 0 };
     }
     return wide
@@ -248,6 +255,7 @@ export class MainStage {
         s.at.x += this.run.x;
         s.far += this.run.spread * 1.1;
       }
+      if (this.layout === LAYOUT.backs && this.count === 1) s.at.y += 0.3 * (this.risen - 0.7);
       const [w, h] = [innerWidth, innerHeight - this.strip()];
       const flat = Math.cos(s.above * RAD) * s.far;
       this.camera.position.copy(s.at).add(simToWorld(flat * Math.cos(s.around * RAD), flat * Math.sin(s.around * RAD), Math.sin(s.above * RAD) * s.far));

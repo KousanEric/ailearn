@@ -234,6 +234,11 @@ class Skeleton {
     return node;
   }
 
+  /** The middle between their hips, above the floor, in metres. */
+  get hipHeight(): number {
+    return this.hips.reduce((sum, h) => sum + h.position.z, 0) / this.hips.length;
+  }
+
   /** Show the state between two physics states; mix = 0 is `a`, mix = 1 is `b`. */
   pose(a: Float32Array, b: Float32Array, mix: number): void {
     const axis = new Vector3();
