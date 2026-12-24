@@ -47,7 +47,6 @@ export function packRun(name: string): ExportedRun {
   const rows = readLog(name);
   return {
     name,
-    level: 1,
     config: readConfig(name),
     checkpoints: rows.filter((r) => r.type === 'test').map((r) => packCheckpoint(name, r.generation)),
     exams: rows.filter((r) => r.type === 'exam').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of })),

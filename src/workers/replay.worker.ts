@@ -38,7 +38,7 @@ self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
     const run = (c: ExportedCheckpoint, seeds: number[], record: boolean): AttemptResult[] =>
       worker.run({
         id: 0,
-        level: 1,
+        level: m.config.level,
         weights: m.config.weights,
         free: false,
         params: decodeFloats(c.params),

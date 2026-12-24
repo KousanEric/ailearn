@@ -1,5 +1,6 @@
 import type { History } from './history.ts';
 import type { RewardWeights } from '../sim/chairAttempt.ts';
+import type { LevelId } from '../sim/judge.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 
 /** One tested brain, together with the test results of exactly that brain. */
@@ -18,9 +19,8 @@ export interface ExportedCheckpoint {
 }
 export interface ExportedRun {
   name: string;
-  level: 1;
   /** budget: physics steps this AI may practise, or null for no limit. */
-  config: { weights: RewardWeights; testEvery: number; runSeed: number; world: string; strategy: AlgorithmId; budget: number | null };
+  config: { level: LevelId; weights: RewardWeights; testEvery: number; runSeed: number; world: string; strategy: AlgorithmId; budget: number | null };
   checkpoints: ExportedCheckpoint[];
   exams: { generation: number; passed: number; of: number }[];
 }

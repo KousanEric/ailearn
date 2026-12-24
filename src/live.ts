@@ -52,7 +52,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
   const r = await fetch(`/live-data/brain/${run.name}/${generation}`);
   if (!r.ok) throw new Error(`generation ${generation} is not available`);
   const { config, checkpoint } = (await r.json()) as { config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
-  if (config.world !== worldHash()) throw new Error('this run used different physics or rules');
+  if (config.world !== worldHash(config.level)) throw new Error('this run used different physics or rules');
   return [{ run: run.name, config, checkpoint }];
 }
 

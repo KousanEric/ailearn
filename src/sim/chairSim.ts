@@ -28,6 +28,7 @@ export class ChairSim {
   private readonly mj: MainModule;
   readonly bodyChair: number;
   readonly bodyPelvis: number;
+  private readonly bodyChest: number;
   private readonly geomFloor: number;
   readonly siteFrontL: number;
   readonly siteFrontR: number;
@@ -50,6 +51,7 @@ export class ChairSim {
     const obj = mj.mjtObj;
     this.bodyChair = id(obj.mjOBJ_BODY.value, 'chair');
     this.bodyPelvis = id(obj.mjOBJ_BODY.value, 'pelvis');
+    this.bodyChest = id(obj.mjOBJ_BODY.value, 'chest');
     this.geomFloor = id(obj.mjOBJ_GEOM.value, 'floor');
     this.siteFrontL = id(obj.mjOBJ_SITE.value, 'front_l');
     this.siteFrontR = id(obj.mjOBJ_SITE.value, 'front_r');
@@ -159,6 +161,11 @@ export class ChairSim {
     (this.data.ctrl as Float64Array).set(this.targets);
     this.mj.mj_step(this.model, this.data);
     this.totalSteps++;
+  }
+
+  /** Push against the chest until told otherwise, in newtons. Plus is forwards. */
+  push(force: number): void {
+    (this.data.xfrc_applied as Float64Array)[6 * this.bodyChest] = force;
   }
 
   /** One 50 Hz control step that keeps the current joint targets. */

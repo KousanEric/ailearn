@@ -12,10 +12,14 @@ export interface Level {
   /** How far the chair must be tipped back, on top of the front legs being up. */
   readonly minTiltDeg: number;
   readonly minTiltSin: number;
+  /** Two gentle pushes while the chair is held, see PUSH. */
+  readonly pushes: boolean;
 }
-export const LEVELS: Record<1 | 2, Level> = {
-  1: { id: 1, holdSeconds: 10, timeLimit: 14, feetMustBeOff: false, minTiltDeg: 12, minTiltSin: 0.20791169081775934 },
-  2: { id: 2, holdSeconds: 5, timeLimit: 9, feetMustBeOff: true, minTiltDeg: 0, minTiltSin: 0 },
+export type LevelId = Level['id'];
+export const LEVELS: Record<LevelId, Level> = {
+  1: { id: 1, holdSeconds: 10, timeLimit: 14, feetMustBeOff: false, minTiltDeg: 12, minTiltSin: 0.20791169081775934, pushes: false },
+  2: { id: 2, holdSeconds: 5, timeLimit: 9, feetMustBeOff: true, minTiltDeg: 0, minTiltSin: 0, pushes: false },
+  3: { id: 3, holdSeconds: 10, timeLimit: 14, feetMustBeOff: true, minTiltDeg: 0, minTiltSin: 0, pushes: true },
 };
 
 export const RULES = {
@@ -25,6 +29,16 @@ export const RULES = {
   seatContactGrace: 0.1, // s without pelvis-seat contact before it counts as leaving the seat
   maxOverlap: 0.01, // m: deeper than this, bodies are passing through each other
   maxSpeed: 60, // rad/s or m/s: beyond this the numbers are not trustworthy
+} as const;
+
+/**
+ * Level 3: a finger pokes the chest twice. The clock for a push is the hold itself, so nobody can hold the
+ * chair for 10 seconds without getting both. If the hold breaks, the next one gets them again.
+ */
+export const PUSH = {
+  windows: [[2, 4], [6, 8]], // seconds of holding
+  force: [15, 30], // newtons, forwards or backwards
+  seconds: 0.1,
 } as const;
 
 export type FailReason =
@@ -66,6 +80,11 @@ export class Judge {
   /** Longest unbroken hold so far, in seconds, never more than the goal. */
   get seconds(): number {
     return Math.min(this.bestStreak, this.needed) * TIMESTEP;
+  }
+
+  /** Physics steps of the hold that is going on right now. */
+  get holding(): number {
+    return this.streak;
   }
 
   /** Call once per physics step. Returns false when the attempt is over because it failed. */

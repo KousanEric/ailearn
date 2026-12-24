@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
 import { Judge, LEVELS, type Level, type Measurement } from '../src/sim/judge.ts';
+import { Pushes } from '../src/sim/pushes.ts';
 
 const good: Measurement = {
   tiltSin: 0.23, // 13.3 degrees
@@ -47,6 +48,40 @@ describe('level 2', () => {
   it('needs both feet up as well', () => {
     expect(play(LEVELS[2], 5).success).toBe(true);
     expect(play(LEVELS[2], 9, () => ({ lowestFoot: 0.019 })).seconds).toBe(0);
+  });
+});
+
+describe('level 3', () => {
+  it('is level 2 for 10 seconds', () => {
+    expect(play(LEVELS[3], 10).success).toBe(true);
+    expect(play(LEVELS[3], 10 - TIMESTEP).success).toBe(false);
+    expect(play(LEVELS[3], 14, () => ({ lowestFoot: 0.019 })).seconds).toBe(0);
+  });
+  it('gives two gentle pushes during every hold that lasts 10 seconds', () => {
+    let forwards = 0;
+    for (let seed = 0; seed < 50; seed++) {
+      const p = new Pushes(seed);
+      const pushed: number[] = [];
+      for (let i = 0; i < 10 / TIMESTEP; i++) if (p.next(i, i * TIMESTEP)) pushed.push(i * TIMESTEP);
+      expect(pushed).toHaveLength(50); // 2 x 0.1 s
+      const [first, second] = p.given as [{ at: number; force: number }, { at: number; force: number }];
+      expect(first.at > 1.99 && first.at < 4.01 && second.at > 5.99 && second.at < 8.01).toBe(true);
+      for (const { force } of p.given) {
+        expect(Math.abs(force) >= 15 && Math.abs(force) <= 30).toBe(true);
+        if (force > 0) forwards++;
+      }
+      expect(new Pushes(seed).planned).toEqual(p.planned);
+    }
+    expect(forwards).toBeGreaterThan(30);
+    expect(forwards).toBeLessThan(70);
+  });
+  it('gives both pushes again after a hold was broken', () => {
+    const p = new Pushes(1);
+    for (let i = 0; i < 5 / TIMESTEP; i++) p.next(i, i * TIMESTEP);
+    expect(p.given).toHaveLength(1);
+    for (let i = 0; i < 10 / TIMESTEP; i++) p.next(i, 5 + i * TIMESTEP);
+    expect(p.given).toHaveLength(3);
+    expect(p.given[1]?.force).toBe(p.given[0]?.force);
   });
 });
 

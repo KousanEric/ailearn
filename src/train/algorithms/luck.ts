@@ -2,7 +2,7 @@
 // one so far. A way of practising that does no better than this has not taught anything.
 import { Rng, mixSeed } from '../../sim/det.ts';
 import { initialParams } from '../../sim/policy.ts';
-import { type Algorithm, type Mind, WEIGHTS, newMind, practiceSeed } from './common.ts';
+import { type Algorithm, type Mind, newMind, practiceSeed } from './common.ts';
 
 interface LuckMind extends Mind {
   record: number;
@@ -13,11 +13,9 @@ const randomBrain = (runSeed: number, round: number, i: number): Float32Array =>
 export const LUCK: Algorithm = {
   id: 'luck',
   start: (runSeed) => ({ ...newMind(runSeed), record: -1e300 }) satisfies LuckMind,
-  plan: (mind, runSeed) =>
+  plan: (mind, runSeed, task) =>
     Array.from({ length: BRAINS }, (_, i) => ({
-      level: 1,
-      weights: WEIGHTS,
-      free: false,
+      ...task,
       params: randomBrain(runSeed, mind.round, i),
       norm: mind.norm, // never changes here: another scale would quietly change the brain it kept
       kind: { train: { sigma: 0, runSeed, generation: mind.round, seed: practiceSeed(runSeed, mind.round, 0), samples: [0] } },

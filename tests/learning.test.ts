@@ -1,5 +1,6 @@
 // Slow on purpose: every algorithm has to learn a small task with a known answer, with the real learning code.
 import { describe, expect, it } from 'vitest';
+import { TASKS } from '../src/train/config.ts';
 import { Rng } from '../src/sim/det.ts';
 import { OBS_SIZE, Policy } from '../src/sim/policy.ts';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
@@ -65,7 +66,7 @@ describe('every way of learning really learns', () => {
       const a = ALGORITHMS[id];
       const mind = a.start(1);
       const go = (m: typeof mind, k: number): void => {
-        for (let i = 0; i < k; i++) a.learn(m, 1, a.plan(m, 1).map(copyTask));
+        for (let i = 0; i < k; i++) a.learn(m, 1, a.plan(m, 1, TASKS[1]).map(copyTask));
       };
       go(mind, 1); // from here on the brain sees all inputs in a similar size
       const before = PERFECT - tested(mind);

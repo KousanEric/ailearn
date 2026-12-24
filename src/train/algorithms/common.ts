@@ -1,8 +1,7 @@
 // What all the ways of practising have in common.
-import { type RewardWeights } from '../../sim/chairAttempt.ts';
 import { Rng, mixSeed } from '../../sim/det.ts';
 import { HIDDEN, ACT_SIZE, OBS_SIZE, type ObsNorm, initialParams, neutralNorm } from '../../sim/policy.ts';
-import { LEVEL1 } from '../config.ts';
+import type { Task } from '../config.ts';
 import { normFrom } from '../es.ts';
 import type { Job, JobResult } from '../rollouts.ts';
 
@@ -23,13 +22,12 @@ export interface Algorithm {
   id: string;
   start(runSeed: number): Mind;
   /** What to practise in this round. */
-  plan(mind: Mind, runSeed: number): Omit<Job, 'id'>[];
+  plan(mind: Mind, runSeed: number, task: Task): Omit<Job, 'id'>[];
   /** Learn from the results. Changes `mind`. Runs without a break, so it is done completely or not at all. */
   learn(mind: Mind, runSeed: number, results: readonly JobResult[]): void;
 }
 
 export const ACTOR = [OBS_SIZE, HIDDEN, HIDDEN, ACT_SIZE] as const;
-export const WEIGHTS: RewardWeights = LEVEL1.weights;
 /** How much a second of future counts: 0.99 per moment, 50 moments per second. */
 export const GAMMA = 0.99;
 /** Scores per moment are tiny (at most 0.08). All coaches see them ten times larger, or their own small errors would drown them. */

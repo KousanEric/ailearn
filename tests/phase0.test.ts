@@ -49,6 +49,22 @@ describe('coordinates', () => {
 });
 
 describe('model', () => {
+  it('can be pushed, and only as long as the push lasts', () => {
+    const placeAfter = (force: number): number => {
+      sim.reset(5);
+      sim.push(force);
+      for (let i = 0; i < 25; i++) sim.stepOnce();
+      sim.push(0);
+      return (sim.data.subtree_com as Float64Array)[0] ?? NaN; // where person and chair are now
+    };
+    const still = placeAfter(0);
+    expect(placeAfter(30)).toBeGreaterThan(still);
+    expect(placeAfter(-30)).toBeLessThan(still);
+    sim.push(30);
+    sim.reset(5);
+    for (let i = 0; i < 25; i++) sim.stepOnce();
+    expect((sim.data.subtree_com as Float64Array)[0]).toBe(still); // a new attempt starts without a push
+  });
   it('has the masses and joints from the spec', () => {
     const m = MASS_FRACTION;
     const sum = m.headNeck + m.trunk + 2 * (m.upperArm + m.forearm + m.hand + m.thigh + m.shank + m.foot);

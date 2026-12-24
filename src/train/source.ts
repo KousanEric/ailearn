@@ -2,11 +2,10 @@
 // except for the label: training in this browser, or trained before.
 import type { FromTrainer, ToTrainer, TrainerState } from '../workers/trainer.worker.ts';
 import { TEST_EVERY } from './learner.ts';
-import { worldHash } from './config.ts';
+import { TASKS, worldHash } from './config.ts';
 import type { ExportedCheckpoint, ExportedRun, ExportedRunInfo } from './exported.ts';
 import { type History, addRow, emptyHistory } from './history.ts';
 import { PASS_EXAM } from './learner.ts';
-import { WEIGHTS } from './algorithms/common.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 
 export interface Source {
@@ -28,7 +27,7 @@ export interface Source {
 }
 
 function configOf(strategy: AlgorithmId, runSeed: number): ExportedRun['config'] {
-  return { weights: WEIGHTS, testEvery: TEST_EVERY, runSeed, world: worldHash(), strategy, budget: null };
+  return { level: 1, weights: TASKS[1].weights, testEvery: TEST_EVERY, runSeed, world: worldHash(1), strategy, budget: null };
 }
 
 /** Real training, in workers of this very page. */
@@ -86,7 +85,7 @@ export class BrowserSource implements Source {
   }
   async exportRun(): Promise<ExportedRun> {
     const { strategy, runSeed } = this.config;
-    return { name: `${strategy}-s${runSeed}`, level: 1, config: this.config, checkpoints: await this.ask({ type: 'checkpoints' }), exams: this.history.exams };
+    return { name: `${strategy}-s${runSeed}`, config: this.config, checkpoints: await this.ask({ type: 'checkpoints' }), exams: this.history.exams };
   }
   start(workers: number): void {
     this.send({ type: 'start', workers });
@@ -112,7 +111,7 @@ export class RecordedSource implements Source {
   private readonly run: ExportedRun;
 
   constructor(run: ExportedRun) {
-    if (run.config.world !== worldHash()) throw new Error('This run was trained with different physics or rules.');
+    if (run.config.world !== worldHash(run.config.level)) throw new Error('This run was trained with different physics or rules.');
     this.run = run;
     for (const c of run.checkpoints) addRow(this.history, { ...c, type: 'test', seconds: c.seconds ?? [], failed: {}, feetLoad: 0 });
     const last = run.checkpoints.at(-1);

@@ -6,7 +6,7 @@ import { Rng, exp, fillNoise, ln, mixSeed, tanh } from '../../sim/det.ts';
 import { ACT_SIZE, HIDDEN, OBS_SIZE, PARAM_COUNT } from '../../sim/policy.ts';
 import { type Explore, LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, type Trace, limitLogSigma } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
-import { type Algorithm, GAMMA, type Mind, WEIGHTS, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, SCALE } from './common.ts';
+import { type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, SCALE } from './common.ts';
 
 const IN = OBS_SIZE + MOVES;
 const COACH = [IN, 64, 64, 1] as const;
@@ -212,15 +212,13 @@ export const SAC: Algorithm = {
       alphaAdam: adamState(1),
     } satisfies SacMind;
   },
-  plan(m, runSeed) {
+  plan(m, runSeed, task) {
     const mind = m as SacMind;
     const how: Explore = mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(PARAM_COUNT)) };
     const seeds = Array.from({ length: MOMENTS }, (_, i) => practiceSeed(runSeed, mind.round, i));
     return [
       {
-        level: 1,
-        weights: WEIGHTS,
-        free: false,
+        ...task,
         params: mind.params,
         norm: mind.norm,
         kind: { explore: { how, noiseSeed: mixSeed(runSeed, mind.round, 2), seeds, moments: MOMENTS } },

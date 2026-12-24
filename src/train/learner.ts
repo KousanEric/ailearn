@@ -2,7 +2,8 @@
 // The Node trainer and the browser trainer both use this, so they learn in exactly the same way.
 import { type AttemptResult, REWARD_PARTS, type RewardParts } from '../sim/chairAttempt.ts';
 import { TIMESTEP } from '../sim/chairModel.ts';
-import { type Algorithm, type Mind, WEIGHTS } from './algorithms/common.ts';
+import { type Algorithm, type Mind } from './algorithms/common.ts';
+import { TASKS, type Task } from './config.ts';
 import { TEST_SEEDS, examSeeds } from './es.ts';
 import type { Job, JobResult } from './rollouts.ts';
 
@@ -80,15 +81,17 @@ export const passedCount = (results: readonly AttemptResult[]): number => result
 export class Learner {
   readonly algorithm: Algorithm;
   readonly seed: number;
+  readonly task: Task;
   finished = false;
   private readonly budget: number;
   private s: Snapshot;
 
   /** `budget`: practice in physics steps after which it stops, learned or not. */
-  constructor(algorithm: Algorithm, seed: number, budget = Infinity, from?: Snapshot) {
+  constructor(algorithm: Algorithm, seed: number, budget = Infinity, from?: Snapshot, task = TASKS[1]) {
     this.algorithm = algorithm;
     this.seed = seed;
     this.budget = budget;
+    this.task = task;
     this.s = from ?? { mind: algorithm.start(seed), counters: { attempts: 0, simSteps: 0, nextTest: 0, exams: 0, goodTests: 0, best: 0 } };
   }
 
@@ -110,7 +113,7 @@ export class Learner {
 
   private async practise(run: RunJobs): Promise<GenerationRow> {
     const { algorithm, seed, s } = this;
-    const done = await run(algorithm.plan(s.mind, seed));
+    const done = await run(algorithm.plan(s.mind, seed, this.task));
     const results = done.flatMap((r) => r.results);
     algorithm.learn(s.mind, seed, done);
     const c = s.counters;
@@ -132,9 +135,7 @@ export class Learner {
   private async attempts(run: RunJobs, seeds: readonly number[], keepMovements: number): Promise<AttemptResult[]> {
     const { params, norm } = this.s.mind;
     const jobs = chunk(seeds, 4).map((part, i) => ({
-      level: 1 as const,
-      weights: WEIGHTS,
-      free: false,
+      ...this.task,
       params,
       norm,
       record: i * 4 < keepMovements,

@@ -3,6 +3,7 @@ import { JOINTS, SENSOR_NAMES, SENSOR_STRIDE, STEPS_PER_ACTION, TIMESTEP } from 
 import type { ChairSim } from './chairSim.ts';
 import { type FailReason, Judge, type Level, type Measurement, RULES } from './judge.ts';
 import { ACT_SIZE, OBS_SIZE, actionToTargets } from './policy.ts';
+import { Pushes } from './pushes.ts';
 
 /** Weight of every part of the score, per second of simulated time. */
 export interface RewardWeights {
@@ -33,6 +34,8 @@ export interface AttemptResult {
   feetOffTime: number;
   /** Average share of the total weight carried by the feet while the front legs were up. */
   feetLoad: number;
+  /** When somebody pushed (seconds into the attempt) and how hard (newtons, plus is forwards). */
+  pushes: Pushes['given'];
   /** 30 fps states, only when recording. */
   frames: Float32Array[];
 }
@@ -237,6 +240,7 @@ export class ChairAttempts {
     let feetOff = 0;
     let feetForce = 0;
     let steps = 0;
+    const pushes = level.pushes ? new Pushes(seed) : null;
     let alive = true;
     const total = (): number => parts.alive + parts.lift + parts.balance + parts.feetOff + parts.jerk + parts.effort;
     let scored = 0;
@@ -256,6 +260,7 @@ export class ChairAttempts {
       actionToTargets(a, opt.free ?? false, targets);
       sim.setTargets(targets);
       for (let k = 0; k < STEPS_PER_ACTION && alive; k++) {
+        if (pushes) sim.push(pushes.next(judge.holding, steps * TIMESTEP));
         sim.stepOnce();
         v.refresh();
         this.measure(m);
@@ -323,6 +328,7 @@ export class ChairAttempts {
       legsUpTime: legsUp * TIMESTEP,
       feetOffTime: feetOff * TIMESTEP,
       feetLoad: legsUp > 0 ? feetForce / legsUp / TOTAL_WEIGHT : 0,
+      pushes: pushes?.given ?? [],
       frames,
     };
   }

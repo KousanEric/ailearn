@@ -2,8 +2,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { deserialize, serialize } from 'node:v8';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
-import { WEIGHTS } from '../src/train/algorithms/common.ts';
-import { worldHash } from '../src/train/config.ts';
+import { TASKS, worldHash } from '../src/train/config.ts';
 import { encodeFloats } from '../src/train/exported.ts';
 import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, simHours } from '../src/train/learner.ts';
 
@@ -37,7 +36,7 @@ export class Trainee {
     this.name = aiName(spec);
     this.dir = `${spec.root}/${this.name}`;
     mkdirSync(this.dir, { recursive: true });
-    const config = JSON.stringify({ runSeed: seed, world: worldHash(), strategy: algorithm, weights: WEIGHTS, testEvery: TEST_EVERY, budget }, null, 2);
+    const config = JSON.stringify({ runSeed: seed, level: 1, world: worldHash(1), strategy: algorithm, weights: TASKS[1].weights, testEvery: TEST_EVERY, budget }, null, 2);
     if (!existsSync(`${this.dir}/state.bin`)) {
       writeFileSync(`${this.dir}/config.json`, config);
       writeFileSync(`${this.dir}/log.jsonl`, '');

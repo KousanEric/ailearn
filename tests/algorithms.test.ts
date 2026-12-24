@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TASKS } from '../src/train/config.ts';
 import { Rng, exp, ln } from '../src/sim/det.ts';
 import { OBS_SIZE } from '../src/sim/policy.ts';
 import { newNotebook, writeDown } from '../src/train/algorithms/notebook.ts';
@@ -83,7 +84,7 @@ describe('the twins', () => {
     expect(c[0]).toBeLessThan(0);
   });
   it('practise in exactly the same way: only the judging is different', () => {
-    expect(PPO.plan(PPO.start(3), 3)).toEqual(GRPO.plan(GRPO.start(3), 3));
+    expect(PPO.plan(PPO.start(3), 3, TASKS[1])).toEqual(GRPO.plan(GRPO.start(3), 3, TASKS[1]));
   });
   it('PPO praises what beats the prediction, and expects nothing after a fall', () => {
     const predictions = Float64Array.of(1, 1, 1, 9);

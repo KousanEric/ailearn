@@ -1,15 +1,14 @@
 // ES, evolution strategies (Salimans and others, 2017).
 // 64 slightly changed brains each try once from the same start. The brain moves towards the better half.
 // It never asks which movement was good, only which whole attempt was.
-import { LEVEL1 } from '../config.ts';
+import { ES_SETTINGS as es } from '../config.ts';
 import { type EsState, newState, update } from '../es.ts';
-import { type Algorithm, type Mind, WEIGHTS, newMind, practiceSeed } from './common.ts';
+import { type Algorithm, type Mind, newMind, practiceSeed } from './common.ts';
 
 interface EsMind extends Mind {
   adamM: Float32Array;
   adamV: Float32Array;
 }
-const { es } = LEVEL1;
 const PER_JOB = 4;
 
 export const ES: Algorithm = {
@@ -18,12 +17,10 @@ export const ES: Algorithm = {
     const { adamM, adamV } = newState(runSeed);
     return { ...newMind(runSeed), adamM, adamV } satisfies EsMind;
   },
-  plan(mind, runSeed) {
+  plan(mind, runSeed, task) {
     const seed = practiceSeed(runSeed, mind.round, 0);
     return Array.from({ length: (2 * es.pairs) / PER_JOB }, (_, j) => ({
-      level: 1,
-      weights: WEIGHTS,
-      free: false,
+      ...task,
       params: mind.params,
       norm: mind.norm,
       kind: { train: { sigma: es.sigma, runSeed, generation: mind.round, seed, samples: Array.from({ length: PER_JOB }, (_, i) => j * PER_JOB + i) } },

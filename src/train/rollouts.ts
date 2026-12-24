@@ -3,14 +3,14 @@ import type { MainModule } from '@mujoco/mujoco';
 import { type AttemptResult, ChairAttempts, type RewardWeights } from '../sim/chairAttempt.ts';
 import { ChairSim } from '../sim/chairSim.ts';
 import { mixSeed } from '../sim/det.ts';
-import { LEVELS } from '../sim/judge.ts';
+import { LEVELS, type LevelId } from '../sim/judge.ts';
 import { OBS_SIZE, type ObsNorm, Policy } from '../sim/policy.ts';
 import { sampleParams } from './es.ts';
 import { type Explore, Explorer, type Trace } from './explore.ts';
 
 export interface Job {
   id: number;
-  level: 1 | 2;
+  level: LevelId;
   weights: RewardWeights;
   free: boolean;
   params: Float32Array;

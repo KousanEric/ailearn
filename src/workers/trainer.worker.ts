@@ -54,7 +54,7 @@ let workers = 2;
 let loop: Promise<void> | null = null;
 
 async function open(strategy: AlgorithmId, seed: number): Promise<void> {
-  const id = `chair1-${strategy}-s${seed}-${worldHash()}`;
+  const id = `chair1-${strategy}-s${seed}-${worldHash(1)}`;
   // Two tabs must not train the same AI: they would overwrite each other. The lock ends with this worker.
   try {
     await new Promise<void>((done, fail) => {

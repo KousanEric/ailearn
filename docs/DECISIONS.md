@@ -146,3 +146,7 @@ In the pilot every method ended up sitting still for the full 14 seconds. The sc
 
 So a tip only paid off if it lasted about 4 seconds. A beginner's first tips last about 1 second, and every one of them was punished. All methods learned the same lesson: do not risk anything. Now staying in the game is worth 0 points. Sitting still is worth about 1 to 2, and a tip pays off after about half a second. Falling still costs all the points that could have followed.
 This changes the task, not a method, so the settings of all rooms stay as they were. The pilot starts again from zero (runs/pilot-c); the old one is kept in runs/pilot-b.
+
+**D-050 Level 3: a finger pokes the chest twice, while the chair is held.**
+The clock for the pushes is the hold itself: one between 2 and 4 seconds, one between 6 and 8. So nobody can hold the chair for 10 seconds without getting both, and nobody can sit the pushes out first. Each lasts 0.1 seconds with 15 to 30 newtons, forwards or backwards, about as hard as pressing a stiff doorbell. If the hold breaks, the next one gets them again. The strength may be changed once we see an AI at level 2; after level 3 training starts, it stays.
+Ways of practising no longer know which level they practise: the task is handed to them. For level 1 nothing changes.
