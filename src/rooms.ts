@@ -4,7 +4,7 @@ import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
 import { loadBones } from './stage/bones.ts';
 import { RoomsStage } from './stage/roomsStage.ts';
-import { ALGORITHM_IDS } from './train/algorithms/index.ts';
+import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
 import { showStandings } from './ui/standings.ts';
@@ -50,13 +50,15 @@ interface Playing {
   attempts: { frames: Float32Array; count: number; duration: number }[];
 }
 interface Seat {
-  name: string;
+  id: AlgorithmId;
+  number: number;
   member: CrowdMember;
   hold: HTMLElement;
   view: Playing | null;
   /** Newer movements, shown from the next attempt on, together with their own numbers. */
   next: Playing | null;
-  loading: number;
+  /** The AI and the generation whose movements were asked for last. */
+  loading: string;
   attempt: number;
   since: number;
 }
@@ -74,18 +76,21 @@ async function main(): Promise<void> {
   const events = await getJson<EventId[]>('index');
   const asked = new URLSearchParams(location.search).get('event') as EventId;
   const event = events.includes(asked) ? asked : (events[0] ?? 'chair');
-  const from = LIVE ? '' : `${event}/`;
+  const from = `${event}/`;
   let status = await getJson<LiveStatus>(`${from}status`);
   const [info, bones] = await Promise.all([getJson<ModelInfo>(`${from}model`), loadBones('crowd')]);
   const amount = (n: number): string => words.amount(n, unitOf(event, 1));
+  const levels = Object.keys(EVENTS[event].goal).length;
+  const climbs = event !== 'chair';
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
   /** Pure luck gets no room. It is the control group: a grey line in every curve and the last line of the standings. */
   const rooms = ALGORITHM_IDS.filter((id) => id !== 'luck' && status.ais.some((a) => a.strategy === id));
+  const aiOf = (id: AlgorithmId, n: number): LiveAi | undefined => status.ais.find((a) => a.strategy === id && a.number === n);
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
   const summaries: HTMLElement[] = [];
   const texts: (() => void)[] = []; // everything that changes with the language
-  const holds: { name: string; hold: HTMLElement }[] = [];
+  const holds: { id: AlgorithmId; number: number; hold: HTMLElement }[] = [];
   rooms.forEach((id) => {
     const room = make('article');
     const h = make('h2');
@@ -101,13 +106,13 @@ async function main(): Promise<void> {
     const ais = make('div', '', 'ais');
     numbers.forEach((n, i) => {
       const button = make('button', '', 'ai');
-      const name = `${id}-s${n}`;
+      const name = (): string => aiOf(id, n)?.name ?? `${id}-s${n}`;
       texts.push(() => (button.title = words.rooms.watch));
-      button.onclick = () => (location.href = LIVE ? `./live.html?ai=${name}` : `./index.html?watch=${event}-${name}`);
+      button.onclick = () => (location.href = LIVE ? `./live.html?event=${event}&ai=${name()}` : `./index.html?watch=${event}-${name()}`);
       const hold = make('b', '…');
       button.append(hold, make('span', `AI ${i + 1}`));
       ais.append(button);
-      holds.push({ name, hold });
+      holds.push({ id, number: n, hold });
     });
     const mini = make('div', '', 'mini');
     const summary = make('p');
@@ -128,12 +133,11 @@ async function main(): Promise<void> {
     member: (stage.crowds[Math.floor(i / perRoom)] as RoomsStage['crowds'][number]).members[i % perRoom] as CrowdMember,
     view: null,
     next: null,
-    loading: -1,
+    loading: '',
     attempt: 0,
     since: 0,
   }));
   for (const seat of seats) seat.member.root.scale.setScalar(0); // nobody is shown before there is a real test to show
-  const aiOf = (name: string): LiveAi | undefined => status.ais.find((a) => a.name === name);
 
   function write(): void {
     const w = words.rooms;
@@ -147,8 +151,15 @@ async function main(): Promise<void> {
     showStandings(standings, luck.length ? [...rooms, 'luck'] : rooms, status.ais, words);
     rooms.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
-      curves[r]?.update(ais, luck, words.ways.luck.name, w.axis, amount);
       const summary = summaries[r] as HTMLElement;
+      if (climbs) {
+        const hours = (a: LiveAi): number => a.climb?.hours ?? 0;
+        const most = Math.max(10, 10 * Math.ceil(Math.max(...status.ais.map(hours)) / 10));
+        curves[r]?.updateHeights(ais, levels, most, words.heights.unit, w.axis);
+        summary.textContent = `${words.heights.summary(Math.max(0, ...ais.map((a) => a.climb?.passed.length ?? 0)))} ${words.heights.practised(Math.min(...ais.map(hours)), Math.max(...ais.map(hours)))}`;
+        return;
+      }
+      curves[r]?.update(ais, luck, words.ways.luck.name, w.axis, amount);
       if (!ais.length) return void (summary.textContent = w.nobody);
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
       const learned = ais.filter((a) => a.learnedAt !== null).length;
@@ -162,8 +173,8 @@ async function main(): Promise<void> {
     document.documentElement.lang = words.code;
     document.title = `${words.title} · ${words.rooms.title}`;
     el('title').textContent = words.rooms.title;
-    el('intro').textContent = words.rooms.intro(words.events[event].task);
-    el('note').textContent = `${words.rooms.note}${event === 'chair' ? ` ${words.safety}` : ''}`;
+    el('intro').textContent = `${words.rooms.intro(words.events[event].task)}${climbs ? ` ${words.heights.intro(levels)}` : ''}`;
+    el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${event === 'chair' ? ` ${words.safety}` : ''}`;
     el('events').replaceChildren(
       ...EVENT_IDS.filter((e) => events.includes(e)).map((e) => {
         const link = Object.assign(make('a', words.events[e].name), { href: `?event=${e}` });
@@ -188,12 +199,15 @@ async function main(): Promise<void> {
       status = await getJson<LiveStatus>(`${from}status`);
       write();
       for (const seat of seats) {
-        const newest = aiOf(seat.name)?.tests.at(-1)?.generation ?? -1;
-        if (newest <= seat.loading) continue;
-        seat.loading = newest;
-        const v = await getJson<RecordedView>(`${from}view/${seat.name}`).catch(() => null);
+        const ai = aiOf(seat.id, seat.number);
+        const newest = ai?.tests.at(-1);
+        if (!ai || !newest) continue;
+        const key = `${ai.name} ${newest.generation}`;
+        if (key === seat.loading) continue;
+        seat.loading = key;
+        const v = await getJson<RecordedView>(`${from}view/${ai.name}`).catch(() => null);
         if (v) seat.next = decode(v, info.nq);
-        else seat.loading = -1;
+        else seat.loading = '';
       }
     } catch {
       el('state').textContent = words.rooms.noConnection;
@@ -207,7 +221,7 @@ async function main(): Promise<void> {
   let last = 0;
   let drawn = 0;
   function draw(now: number): void {
-    const tested = seats.filter((s) => aiOf(s.name)?.tests.length).length;
+    const tested = seats.filter((s) => aiOf(s.id, s.number)?.tests.length).length;
     if (still && seats.filter((s) => s.next || s.view).length < tested) return void setTimeout(() => draw(performance.now()), 300);
     if (!still || ++drawn < 3) requestAnimationFrame(draw);
     if (!still && now - last < 31) return; // 30 pictures a second, to leave the processor to the training
@@ -222,8 +236,9 @@ async function main(): Promise<void> {
           seat.next = null;
           seat.attempt = -1;
           // The number and the movements change together: both belong to the same brain.
-          const test = aiOf(seat.name)?.tests.find((t) => t.generation === seat.view?.generation);
-          seat.hold.textContent = test ? amount(test.median) : '…';
+          const ai = aiOf(seat.id, seat.number);
+          const test = ai?.tests.find((t) => t.generation === seat.view?.generation);
+          seat.hold.textContent = ai?.climb ? words.heights.count(ai.climb.passed.length, levels) : test ? amount(test.median) : '…';
         }
         seat.attempt = (seat.attempt + 1) % (seat.view as Playing).attempts.length;
         seat.since = now;

@@ -1,6 +1,6 @@
 // Live view of training that is running on this computer.
 // Numbers come from the trainer's own log. The figure is the newest tested brain, simulated here and now.
-import { LEVELS } from './sim/judge.ts';
+import { EVENT_IDS, type EventId, unitOf } from './sim/events.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
@@ -11,8 +11,11 @@ import { EN } from './ui/words.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+const asked = new URLSearchParams(location.search).get('event') as EventId;
+const event: EventId = EVENT_IDS.includes(asked) ? asked : 'chair';
+const from = `/live-data/${event}`;
 const player = new Player(new MainStage(186), chooseBrain);
-player.open('chair');
+player.open(event);
 player.onShow = () => drawNumbers();
 player.onError = (message) => (el('detail').textContent = message);
 const curve = new Curve(el('curve'), (g) => {
@@ -34,7 +37,7 @@ const runLabel = (r: LiveAi): string =>
 
 async function poll(): Promise<void> {
   try {
-    const r = await fetch('/live-data/status');
+    const r = await fetch(`${from}/status`);
     if (!r.ok) throw new Error(String(r.status));
     ({ ais: runs, secondsSinceUpdate } = (await r.json()) as LiveStatus);
     drawNumbers();
@@ -49,7 +52,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
   const run = currentRun();
   const generation = wanted ?? run?.tests.at(-1)?.generation;
   if (!run || generation === undefined) return null;
-  const r = await fetch(`/live-data/brain/${run.name}/${generation}`);
+  const r = await fetch(`${from}/brain/${run.name}/${generation}`);
   if (!r.ok) throw new Error(`generation ${generation} is not available`);
   const { config, checkpoint } = (await r.json()) as { config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
   if (config.world !== worldHash(config.event, config.level)) throw new Error('this run used different physics or rules');
@@ -60,7 +63,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
 function milestone(r: LiveAi): string {
   const m = milestones(r).at(-1);
   const stuck = stuckFor(r);
-  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m, EN.events.chair, 1) : EN.events.chair.notYet}`;
+  return `${stuck >= 50 && r.learnedAt === null ? `${EN.stuck(stuck)} ` : ''}${m ? EN.milestone(m, EN.events[event], r.climb?.level ?? 1) : EN.events[event].notYet}`;
 }
 
 function drawNumbers(): void {
@@ -79,6 +82,7 @@ function drawNumbers(): void {
   el('room').textContent = `${roomName(run)}, AI ${run.number}: ${EN.ways[run.strategy].sentence} ${EN.ways[run.strategy].differs}`;
   el('milestone').textContent = milestone(run);
   const mine = player.showing?.run === run.name ? player.showing : null;
+  curve.amount = (n) => EN.amount(n, unitOf(event, run.climb?.level ?? 1));
   curve.update({ tests: run.tests, exams: run.exams, trainedTo: run.generation, showing: mine?.checkpoint.generation ?? null });
   if (!mine) return;
   // The two big numbers always belong to the brain on screen, never to the trainer.
@@ -87,7 +91,7 @@ function drawNumbers(): void {
   el('rate').textContent = `Success ${Math.round((100 * c.passed) / c.of)}%`;
   const newest = run.tests.at(-1)?.generation;
   el('detail').textContent =
-    `Median hold ${c.median.toFixed(1)} s, goal 10 s at ${LEVELS[1].minTiltDeg}° or more. ` + (c.generation === newest ? 'This is the newest tested brain.' : `Replay. The newest tested brain is generation ${newest}.`);
+    `${EN.events[event].result(c.median, EN.events[event].levels[mine.config.level]!.goal, mine.config.level)}. ` + (c.generation === newest ? 'This is the newest tested brain.' : `Replay. The newest tested brain is generation ${newest}.`);
   document.body.dataset['generation'] = String(c.generation);
 }
 

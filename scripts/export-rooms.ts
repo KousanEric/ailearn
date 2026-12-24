@@ -1,12 +1,12 @@
 // Copies the results of the rooms into public/rooms, so that the published website can show them without a trainer:
 //   RUNS=runs/chair,runs/backs node scripts/export-rooms.ts
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { ROOTS, eventOf, liveStatus, rawFile } from './packRun.ts';
+import { ROOTS, eventOf, rawFile, roomsStatus } from './packRun.ts';
 
 const to = `${import.meta.dirname}/../public/rooms`;
 rmSync(to, { recursive: true, force: true });
 const events = ROOTS.map((root) => {
-  const status = liveStatus(1, root);
+  const status = roomsStatus(root);
   if (!status.ais.length) throw new Error(`no rooms to export in ${root}`);
   const event = eventOf(root);
   mkdirSync(`${to}/${event}/view`, { recursive: true });

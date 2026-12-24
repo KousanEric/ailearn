@@ -38,6 +38,8 @@ export class MiniCurves {
     addEventListener('resize', () => this.draw());
   }
 
+  /** Events with several levels: how many there are, and the longest practice of anybody, so that all rooms have the same scale. */
+  private levels: { of: number; hours: number; unit: string } | null = null;
   private axis: (hours: string) => string = (h) => `${h} h`;
   private amount: (n: number) => string = String;
 
@@ -49,12 +51,19 @@ export class MiniCurves {
     this.draw();
   }
 
+  updateHeights(ais: LiveAi[], of: number, hours: number, unit: string, axis: (hours: string) => string): void {
+    Object.assign(this, { ais, levels: { of, hours, unit } });
+    this.axis = axis;
+    this.draw();
+  }
+
   private draw(): void {
     const w = this.box.clientWidth;
     const h = this.box.clientHeight;
-    const { goal } = this;
+    const { levels } = this;
+    const goal = levels?.of ?? this.goal;
     const [left, right, top, bottom] = [36, w - 14, 8, h - 15];
-    const hours = this.ais[0]?.budgetHours || 1;
+    const hours = (levels?.hours ?? this.ais[0]?.budgetHours) || 1;
     const x = (v: number): number => left + ((right - left) * Math.min(v, hours)) / hours;
     const y = (seconds: number): number => bottom - ((bottom - top) * Math.min(seconds, goal)) / goal;
     this.svg.replaceChildren();
@@ -67,11 +76,22 @@ export class MiniCurves {
     const label = { fill: '#5C6662', 'font-size': 11 };
     for (const s of [0, goal]) {
       add('line', { x1: left, x2: right, y1: y(s), y2: y(s), stroke: '#CFD2C8', 'stroke-width': 1 });
-      add('text', { ...label, x: left - 5, y: y(s) + 4, 'text-anchor': 'end' }, s === 0 ? '0' : this.amount(s).replace('.0', ''));
+      add('text', { ...label, x: left - 5, y: y(s) + 4, 'text-anchor': 'end' }, s === 0 ? '0' : levels ? `${s} ${levels.unit}` : this.amount(s).replace('.0', ''));
     }
-    add('text', { ...label, x: left, y: h - 2 }, '0 h');
+    add('text', { ...label, x: left, y: h - 2 }, '0');
     add('text', { ...label, x: right, y: h - 2, 'text-anchor': 'end' }, this.axis(String(+hours.toFixed(1))));
     const line = (points: string, width: number, color: string): void => add('polyline', { points, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round' });
+    if (levels) {
+      // A staircase for every AI: one step up for every exam it passed.
+      for (const { climb } of this.ais) {
+        if (!climb) continue;
+        let points = `${x(0)},${y(0)}`;
+        climb.passed.forEach((h, i) => (points += ` ${x(h).toFixed(1)},${y(i).toFixed(1)} ${x(h).toFixed(1)},${y(i + 1).toFixed(1)}`));
+        line(`${points} ${x(climb.hours).toFixed(1)},${y(climb.passed.length).toFixed(1)}`, 2, '#1F4E79');
+      }
+      this.svg.setAttribute('aria-label', this.ais.map((a) => `${a.climb?.passed.length ?? 0} / ${goal}`).join(', '));
+      return;
+    }
     const control = roomAverage(this.luck);
     if (control.length) {
       add('polyline', { points: control.map((p) => `${x(p.hours).toFixed(1)},${y(p.seconds).toFixed(1)}`).join(' '), fill: 'none', stroke: '#5C6662', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });

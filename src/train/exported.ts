@@ -56,9 +56,19 @@ export function encodeFloats(a: Float32Array): string {
 export const storeExplore = (e: Explore): StoredExplore => (e.kind === 'own' ? { ...e, head: encodeFloats(e.head) } : e);
 export const readExplore = (e: StoredExplore): Explore => (e.kind === 'own' ? { ...e, head: decodeFloats(e.head) } : e);
 
-/** Progress of one AI that may still be training. */
+/** How far up an AI has got in an event where every exam it passes takes it to the next level. */
+export interface Climb {
+  /** Its hours of practice in total when it passed level 1, level 2 and so on. */
+  passed: number[];
+  /** Its hours of practice in total until now. */
+  hours: number;
+  /** The level it practises now, or practised last. */
+  level: LevelId;
+}
+/** Progress of one AI that may still be training. If it climbs, tests and exams are the ones of its present level. */
 export interface LiveAi extends History {
-  name: string; // "<strategy>-s<number>"
+  name: string; // "<strategy>-s<number>", and "-level<n>" above level 1
+  climb?: Climb;
   strategy: AlgorithmId;
   number: number;
   budgetHours: number;

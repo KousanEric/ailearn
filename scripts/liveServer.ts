@@ -1,6 +1,7 @@
 // Lets the development server hand out the progress of training that is running right now.
 import type { Plugin } from 'vite';
-import { eventOf, liveStatus, packCheckpoint, rawFile, readConfig } from './packRun.ts';
+import { EVENT_IDS } from '../src/sim/events.ts';
+import { ROOTS, eventOf, liveStatus, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
 
 export function liveServer(): Plugin {
   return {
@@ -15,13 +16,18 @@ export function liveServer(): Plugin {
           res.end(typeof body === 'string' ? body : JSON.stringify(body));
         };
         try {
-          const [kind, name = '', generation = ''] = parts;
-          if (kind === 'index') return reply(200, [eventOf()]);
-          if (kind === 'status') return reply(200, liveStatus());
-          if (kind === 'model') return reply(200, rawFile('model.json'));
-          if (kind === 'view' && /^[\w-]+$/.test(name)) return reply(200, rawFile(`${name}/view.json`));
+          // /index, and for every event /<event>/status, /<event>/model, /<event>/view/<ai> and /<event>/brain/<ai>/<generation>
+          const begun = ROOTS.filter((r) => liveStatus(1, r).ais.length > 0);
+          if (parts[0] === 'index') return reply(200, begun.map(eventOf));
+          const known = (EVENT_IDS as readonly string[]).includes(parts[0] ?? '');
+          const root = known ? begun.find((r) => eventOf(r) === parts[0]) : ROOTS[0];
+          const [kind, name = '', generation = ''] = known ? parts.slice(1) : parts;
+          if (!root) return reply(404, { error: 'nobody has practised this yet' });
+          if (kind === 'status') return reply(200, roomsStatus(root));
+          if (kind === 'model') return reply(200, rawFile('model.json', root));
+          if (kind === 'view' && /^[\w-]+$/.test(name)) return reply(200, rawFile(`${name}/view.json`, root));
           if (kind === 'brain' && /^[\w-]+$/.test(name) && /^\d+$/.test(generation)) {
-            return reply(200, { config: readConfig(name), checkpoint: packCheckpoint(name, Number(generation)) });
+            return reply(200, { config: readConfig(name, root), checkpoint: packCheckpoint(name, Number(generation), root) });
           }
           reply(404, { error: 'not found' });
         } catch (e) {

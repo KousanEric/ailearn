@@ -26,6 +26,28 @@ export function verdict(won: number, pairs: number): Verdict {
   return won >= NEEDED * pairs ? 'first' : pairs - won >= NEEDED * pairs ? 'second' : 'no clear difference';
 }
 
+/**
+ * Events with several levels, by the rules of docs/EXPERIMENT-EVENTS.md: whoever got to a higher level is better,
+ * and at the same level whoever needed fewer hours of practice to get there.
+ */
+export const higher = (a: Pick<LiveAi, 'climb'>, b: Pick<LiveAi, 'climb'>): boolean => {
+  const [x, y] = [a.climb?.passed ?? [], b.climb?.passed ?? []];
+  return x.length > y.length || (x.length === y.length && (x.at(-1) ?? 0) < (y.at(-1) ?? 0));
+};
+/** Every AI meets every AI of the other rooms. A win is a point, a tie half a point. */
+export function tournament(rooms: readonly AlgorithmId[], ais: readonly LiveAi[]): Map<AlgorithmId, number> {
+  const of = (id: AlgorithmId): LiveAi[] => ais.filter((a) => a.strategy === id);
+  return new Map(
+    rooms.map((id) => {
+      let points = 0;
+      for (const mine of of(id)) for (const other of ais) if (other.strategy !== id && rooms.includes(other.strategy)) points += higher(mine, other) ? 1 : higher(other, mine) ? 0 : 0.5;
+      return [id, points];
+    }),
+  );
+}
+/** The best AI of a room first. */
+export const byHeight = (ais: readonly LiveAi[]): LiveAi[] => [...ais].sort((a, b) => Number(higher(b, a)) - Number(higher(a, b)));
+
 export interface RoomSummary {
   id: AlgorithmId;
   ais: Outcome[];

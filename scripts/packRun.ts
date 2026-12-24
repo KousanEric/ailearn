@@ -2,7 +2,7 @@
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { addRow, emptyHistory } from '../src/train/history.ts';
-import type { EventId } from '../src/sim/events.ts';
+import { EVENTS, type EventId } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import type { AlgorithmId } from '../src/train/algorithms/index.ts';
 import { simHours } from '../src/train/learner.ts';
@@ -79,6 +79,30 @@ export function liveStatus(level: LevelId = 1, root = FIRST): LiveStatus {
     ais.push({ ...history, name, strategy: strategy as AlgorithmId, number: Number(number), budgetHours: simHours(readConfig(name, root).budget ?? 0) });
   }
   return { secondsSinceUpdate: (Date.now() - newest) / 1000, ais };
+}
+
+/** The same for an event with a climb: every AI at the highest level it has reached. */
+export function climbStatus(root: string, levels: number): LiveStatus {
+  const by = ([1, 2, 3, 4, 5] as const).slice(0, levels).map((level) => liveStatus(level, root));
+  const ais = by[0]!.ais.map((first): LiveAi => {
+    const climbed = by.flatMap((s, i) => s.ais.filter((a) => a.strategy === first.strategy && a.number === first.number).map((ai) => ({ ai, level: (i + 1) as LevelId })));
+    const { ai, level } = climbed.at(-1)!;
+    const passed: number[] = [];
+    let [hours, attempts] = [0, 0];
+    for (const { ai: a } of climbed) {
+      hours += a.simHours;
+      attempts += a.attempts;
+      if (a.learnedAt !== null) passed.push(hours);
+    }
+    // Between two levels it has learned one and not yet begun with the next.
+    return { ...ai, attempts, finished: ai.finished && (ai.learnedAt === null || level === levels), climb: { passed, hours, level } };
+  });
+  return { secondsSinceUpdate: Math.min(...by.map((s) => s.secondsSinceUpdate)), ais };
+}
+/** What the rooms of this set of runs show. In the chair event all rooms stay at level 1. */
+export function roomsStatus(root = FIRST): LiveStatus {
+  const event = eventOf(root);
+  return event === 'chair' ? liveStatus(1, root) : climbStatus(root, Object.keys(EVENTS[event].goal).length);
 }
 
 /** A file the trainer wrote for the page, as it is. */
