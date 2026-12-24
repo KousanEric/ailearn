@@ -1,0 +1,7 @@
+{
+  "why": "MBPO number 3 of chair-final was cut off after 19 of its 36 hours, because GitHub ends every job after six hours. It goes on from its saved state (D-073), so that every AI of the final gets the same hours.",
+  "rooms": ["mbpo"],
+  "seeds": [3],
+  "hours": 36,
+  "from": 51509203825
+}
