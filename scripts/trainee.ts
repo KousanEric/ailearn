@@ -12,6 +12,12 @@ const KEEP_MOVEMENTS = 4;
 /** Save this often between tests too, so a crash of the computer costs minutes, not hours. */
 const SAVE_EVERY = 5 * 60 * 1000;
 
+/** Seconds this thread has really worked. */
+const busy = (): number => {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1e6;
+};
+
 export interface AiSpec {
   root: string;
   algorithm: AlgorithmId;
@@ -24,7 +30,7 @@ export class Trainee {
   readonly name: string;
   readonly learner: Learner;
   private readonly dir: string;
-  private thinking = 0; // seconds of computing for learning, tests not included
+  private thinking = 0; // seconds of processor time for practising and learning, tests and forced rests not included
 
   constructor(spec: AiSpec) {
     const { algorithm, seed, budget } = spec;
@@ -63,8 +69,8 @@ export class Trainee {
     const { learner } = this;
     let last: GenerationRow | null = null;
     let told = 0;
-    let t0 = performance.now();
-    let saved = t0;
+    let t0 = busy();
+    let saved = performance.now();
     while (!learner.testDue) {
       last = (await learner.advance(run)).rows[0] as GenerationRow;
       if (performance.now() - told > 4000) {
@@ -73,12 +79,13 @@ export class Trainee {
       }
       if (performance.now() - saved > SAVE_EVERY) {
         saved = performance.now();
-        this.thinking += (saved - t0) / 1000;
-        t0 = saved;
+        const t = busy();
+        this.thinking += t - t0;
+        t0 = t;
         this.save();
       }
     }
-    this.thinking += (performance.now() - t0) / 1000;
+    this.thinking += busy() - t0;
     const { rows, tests } = await learner.advance(run, KEEP_MOVEMENTS);
     const { mind, counters } = learner.snapshot;
     const g = mind.round;

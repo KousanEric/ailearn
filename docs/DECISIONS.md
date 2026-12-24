@@ -134,7 +134,7 @@ A moment is worth at most 0.08 points. The coach's own errors were about as larg
 **D-047 "Then and now": one AI at up to five stages of its training, side by side.**
 All five start from the same position at the same moment and are simulated just now. The floor in front of each figure says which generation it is and how well that generation did in its 20 tests. On phones there are three.
 
-**D-048 The battery guard.** This laptop runs on a 30 W charger and needs up to 61 W, so long training empties the battery although it is plugged in. `scripts/guard.ts` freezes the trainer below a chosen charge and wakes it above a higher one, after a pause of at least ten minutes. The battery is old and its reading can drop from 24% to 2% at once, so the limits are now 35% and 60%.
+**D-048 The battery guard.** This laptop runs on a 30 W charger and needs up to 61 W, so long training empties the battery although it is plugged in. `scripts/guard.ts` lets the trainer work for a part of every four seconds. Once a minute that part grows if the battery is charging and shrinks if it is being emptied. Below 30% training rests completely, because the old battery once fell from 24% to 2% within a minute. Resting changes no result: the same brain comes out, only later. The computing time in the log is the processor time really used, without the rests.
 
 **D-049 No more points for just staying in the chair. All five rooms, same change.**
 In the pilot every method ended up sitting still for the full 14 seconds. The scoring was to blame, not the methods:
