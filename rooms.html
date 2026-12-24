@@ -7,8 +7,9 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/ui/fonts.css" />
     <style>
-      html, body { margin: 0; background: #ecede6; color: #1e2422; font: 14px/1.4 var(--text); }
-      canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; }
+      html, body { margin: 0; color: #1e2422; font: 14px/1.4 var(--text); }
+      html { background: #ecede6; } /* not on body: it would cover the pictures, which lie behind the text */
+      canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: -1; }
       body { min-height: 100vh; box-sizing: border-box; padding: 14px 20px 10px; display: flex; flex-direction: column; gap: 10px; }
       header { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; flex-wrap: wrap; }
       h1 { font-size: 20px; margin: 0; font-weight: 600; }
@@ -16,8 +17,8 @@
       p { margin: 0; color: #5c6662; }
       #state { font-weight: 600; color: #1e2422; }
       #rooms { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }
-      article { display: flex; flex-direction: column; min-height: 380px; }
-      .view { flex: 1; min-height: 150px; margin: 6px 0 4px; }
+      article { display: flex; flex-direction: column; min-height: 420px; }
+      .view { flex: 1; min-height: 190px; margin: 6px 0 4px; }
       .ais { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
       .ai { all: unset; cursor: pointer; min-width: 0; }
       .ai:focus-visible { outline: 2px solid #1e2422; }

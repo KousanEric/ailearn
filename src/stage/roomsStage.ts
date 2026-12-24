@@ -7,7 +7,7 @@ import { simToWorld } from './coords.ts';
 import { Crowd } from './figure.ts';
 import { Gym, setLook } from './gym.ts';
 
-/** Width of the floor that has to be visible, in metres. */
+/** Width of the floor for a full room of five, in metres. */
 const WIDTH = 5.6;
 
 export class RoomsStage {
@@ -17,9 +17,12 @@ export class RoomsStage {
   private readonly camera = new PerspectiveCamera(26, 1, 0.1, 60);
   private readonly gym: Gym;
   private readonly views: HTMLElement[];
+  /** Metres that have to be visible: fewer figures are shown from closer by. */
+  private readonly width: number;
 
   constructor(canvas: HTMLCanvasElement, info: ModelInfo, bones: Bones, views: HTMLElement[], perRoom: number) {
     this.views = views;
+    this.width = Math.min(WIDTH, 1 + perRoom);
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     // Kept cheap on purpose: this page usually runs next to the training it shows.
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
@@ -46,6 +49,8 @@ export class RoomsStage {
       renderer.setSize(w, h, false);
     }
     renderer.setScissorTest(false);
+    // Drawing the gym leaves its own opaque colour behind. The page between the pictures must stay see-through.
+    renderer.setClearColor(0x000000, 0);
     renderer.clear();
     this.views.forEach((el, r) => {
       const b = el.getBoundingClientRect();
@@ -59,9 +64,9 @@ export class RoomsStage {
       camera.aspect = aspect;
       // Far enough back to see the full width of the group, whatever the shape of its picture.
       const half = Math.tan((camera.fov * Math.PI) / 360);
-      const distance = Math.max((WIDTH + 0.1) / 2 / (half * aspect), 1.15 / half);
+      const distance = Math.max((this.width + 0.1) / 2 / (half * aspect), 0.88 / half);
       camera.position.copy(simToWorld(0.9, -distance - 0.6, 1.35));
-      camera.lookAt(simToWorld(0, 0, 0.88));
+      camera.lookAt(simToWorld(0, 0, 0.74));
       camera.updateProjectionMatrix();
       renderer.setScissorTest(true);
       renderer.setViewport(b.left, h - b.bottom, b.width, b.height);

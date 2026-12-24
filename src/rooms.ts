@@ -176,14 +176,16 @@ async function main(): Promise<void> {
     if (LIVE) setTimeout(poll, 4000);
   }
 
-  // ?still: draw one picture as soon as everybody is there, then stop (for screenshots on slow computers).
+  // ?still: draw three pictures as soon as everybody is there, then stop (for screenshots on slow computers).
+  // Not one: a fault once appeared only from the second picture on.
   const still = new URLSearchParams(location.search).has('still');
   let last = 0;
+  let drawn = 0;
   function draw(now: number): void {
     const tested = status.ais.filter((a) => a.tests.length).length;
     if (still && seats.filter((s) => s.next || s.view).length < tested) return void setTimeout(() => draw(performance.now()), 300);
-    if (!still) requestAnimationFrame(draw);
-    if (now - last < 31) return; // 30 pictures a second, to leave the processor to the training
+    if (!still || ++drawn < 3) requestAnimationFrame(draw);
+    if (!still && now - last < 31) return; // 30 pictures a second, to leave the processor to the training
     last = now;
     for (const seat of seats) {
       const done = seat.view?.attempts[seat.attempt];
