@@ -86,8 +86,7 @@ player.onError = (message) => {
   update();
 };
 
-/** With the room number, because the notes compare rooms by number. */
-const wayName = (id: AlgorithmId): string => `${ALGORITHM_IDS.indexOf(id) + 1}. ${words.ways[id].name} (${words.ways[id].short})`;
+const wayName = (id: AlgorithmId): string => `${words.ways[id].name} (${words.ways[id].short})`;
 const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.config.runSeed}-${s.config.level}`;
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);

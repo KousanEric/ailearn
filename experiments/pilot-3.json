@@ -1,0 +1,6 @@
+{
+  "why": "First try of the two new candidates, TD3 and MBPO: do they work at all, and how long do they need?",
+  "rooms": ["td3", "mbpo"],
+  "seeds": [101, 102],
+  "hours": 24
+}

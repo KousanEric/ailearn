@@ -5,7 +5,6 @@ import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
 import { worldHash } from './train/config.ts';
-import { ALGORITHM_IDS } from './train/algorithms/index.ts';
 import { Curve } from './ui/curve.ts';
 import { type Brain, Player } from './ui/player.ts';
 import { EN } from './ui/words.ts';
@@ -28,7 +27,7 @@ let wanted: number | null = null; // null follows the newest test
 
 const isTraining = (r: LiveAi): boolean => !r.finished && secondsSinceUpdate < 90;
 const currentRun = (): LiveAi | undefined => runs.find((r) => r.name === chosenRun);
-const roomName = (r: LiveAi): string => `Room ${ALGORITHM_IDS.indexOf(r.strategy) + 1}, ${EN.ways[r.strategy].name} (${EN.ways[r.strategy].short})`;
+const roomName = (r: LiveAi): string => `${EN.ways[r.strategy].name} (${EN.ways[r.strategy].short})`;
 const runLabel = (r: LiveAi): string =>
   `${roomName(r)}, AI ${r.number}${r.learnedAt !== null ? ' (learned it)' : r.finished ? ' (not learned)' : ''}`;
 

@@ -4,36 +4,23 @@
 // so it does not settle on one habit too early.
 import { Rng, exp, fillNoise, ln, mixSeed, tanh } from '../../sim/det.ts';
 import { ACT_SIZE, HIDDEN, OBS_SIZE, PARAM_COUNT } from '../../sim/policy.ts';
-import { type Explore, LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, type Trace, limitLogSigma } from '../explore.ts';
+import { type Explore, LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, limitLogSigma } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
-import { type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights, SCALE } from './common.ts';
+import { COACH, MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, follow, newNotebook, writeDown } from './book.ts';
+import { type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, practiceSeed, randomWeights } from './common.ts';
 
 const IN = OBS_SIZE + MOVES;
-const COACH = [IN, 64, 64, 1] as const;
 /** The brain has 6 more outputs: how much to vary every movement. Tests do not use them. */
 const ACTOR = [OBS_SIZE, HIDDEN, HIDDEN, ACT_SIZE + MOVES] as const;
 
 const WIDTH = ACT_SIZE + MOVES;
 
-const PAGES = 300_000; // moments in the notebook: the latest 100 minutes
-const RANDOM_START = 5_000; // moments of pure trying before any learning
-const MOMENTS = 250; // practice per round: short, so studying and practising take turns quickly
 export const STUDY = { batch: 64, perMoment: 1 }; // how many old moments per study step, and steps per new moment
-const FOLLOW = 0.005; // how fast the calm copies follow the coaches
 const RATE = 3e-4;
 const FIRST_ALPHA = 0.1; // what variety is worth at the beginning; adjusted by itself
 const WANTED_VARIETY = -MOVES;
 
-/** 0: an ordinary moment. 1: the attempt failed here. 2: not a moment, only shows where the last one ended. */
-interface Notebook {
-  obs: Float32Array;
-  actions: Float32Array;
-  rewards: Float32Array;
-  marks: Uint8Array;
-  next: number;
-  used: number;
-}
-interface SacMind extends Mind {
+export interface SacMind extends Mind {
   notebook: Notebook;
   moments: number;
   /** Starts by moving at random. Not after a level it has learned: then it already has something to build on. */
@@ -43,36 +30,13 @@ interface SacMind extends Mind {
   actorAdam: AdamState;
   coaches: [Float64Array, Float64Array];
   coachAdams: [AdamState, AdamState];
-  /** Slowly following copies. They keep the coaches from chasing their own guesses. */
   calmCoaches: [Float64Array, Float64Array];
   logAlpha: Float64Array;
   alphaAdam: AdamState;
 }
 
-export function writeDown(book: Notebook, t: Trace): void {
-  const T = t.rewards.length;
-  const size = book.marks.length;
-  for (let k = 0; k <= T; k++) {
-    const at = book.next;
-    for (let i = 0; i < OBS_SIZE; i++) book.obs[at * OBS_SIZE + i] = t.obs[k * OBS_SIZE + i]!;
-    if (k < T) for (let i = 0; i < MOVES; i++) book.actions[at * MOVES + i] = Math.max(-1, Math.min(1, t.actions[k * MOVES + i]!));
-    book.rewards[at] = k < T ? t.rewards[k]! * SCALE : 0;
-    book.marks[at] = k === T ? 2 : k === T - 1 && t.failed ? 1 : 0;
-    book.next = (at + 1) % size;
-    book.used = Math.min(size, book.used + 1);
-  }
-}
-export const newNotebook = (pages: number): Notebook => ({
-  obs: new Float32Array(pages * OBS_SIZE),
-  actions: new Float32Array(pages * MOVES),
-  rewards: new Float32Array(pages),
-  marks: new Uint8Array(pages),
-  next: 0,
-  used: 0,
-});
-
 /** One study session. Networks are only views of the numbers in `mind`. */
-class Study {
+export class Study {
   private readonly mind: SacMind;
   private readonly actor: Net;
   private readonly coaches: Net[];
@@ -85,6 +49,7 @@ class Study {
   private readonly wanted = new Float64Array(this.n);
   private readonly d = new Float64Array(this.n);
   private readonly rows = new Uint32Array(this.n);
+  private readonly books: Notebook[] = [];
   private readonly dGrad = new Float64Array(1);
 
   constructor(mind: SacMind) {
@@ -94,13 +59,13 @@ class Study {
     this.calm = mind.calmCoaches.map((p) => new Net(COACH, 'relu', p));
   }
 
-  step(rng: Rng): void {
-    const { mind, n, x, x2, xa, rows, wanted, d } = this;
-    const { notebook: book, norm } = mind;
+  /** `bookOf` says which notebook row b of the portion comes from. */
+  step(rng: Rng, bookOf: (b: number) => Notebook = () => this.mind.notebook): void {
+    const { mind, n, x, x2, xa, rows, books, wanted, d } = this;
+    const { norm } = mind;
     for (let b = 0; b < n; b++) {
-      let i: number;
-      do i = Math.floor(rng.uniform() * book.used);
-      while (book.marks[i] === 2);
+      const book = (books[b] = bookOf(b));
+      const i = anyPage(book, rng);
       rows[b] = i;
       normalise(book.obs, i, norm, x, b);
       normalise(book.obs, (i + 1) % book.marks.length, norm, x2, b);
@@ -112,13 +77,14 @@ class Study {
     const q2 = this.calm[1]!.forward(xa, n);
     const alpha = exp(mind.logAlpha[0]!);
     for (let b = 0; b < n; b++) {
+      const book = books[b]!;
       const i = rows[b]!;
       const future = Math.min(q1[b]!, q2[b]!) - alpha * variety[b]!; // believe the stricter coach
       wanted[b] = book.rewards[i]! + (book.marks[i] === 1 ? 0 : GAMMA * future);
     }
     for (let b = 0; b < n; b++) {
       for (let k = 0; k < OBS_SIZE; k++) xa[b * IN + k] = x[b * OBS_SIZE + k]!;
-      for (let k = 0; k < MOVES; k++) xa[b * IN + OBS_SIZE + k] = book.actions[rows[b]! * MOVES + k]!;
+      for (let k = 0; k < MOVES; k++) xa[b * IN + OBS_SIZE + k] = books[b]!.actions[rows[b]! * MOVES + k]!;
     }
     for (const [c, coach] of this.coaches.entries()) {
       const q = coach.forward(xa, n);
@@ -186,10 +152,6 @@ class Study {
     this.dGrad[0] = -(sum / n + WANTED_VARIETY);
     adamStep(mind.logAlpha, this.dGrad, mind.alphaAdam, RATE);
   }
-}
-
-function follow(calm: Float64Array, live: Float64Array): void {
-  for (let i = 0; i < calm.length; i++) calm[i]! += FOLLOW * (live[i]! - calm[i]!);
 }
 
 export const SAC: Algorithm = {

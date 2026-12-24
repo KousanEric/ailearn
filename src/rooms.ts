@@ -1,4 +1,4 @@
-// Five rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
+// The rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
 import { LEVELS } from './sim/judge.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
@@ -72,12 +72,14 @@ async function main(): Promise<void> {
   let status = await getJson<LiveStatus>('status');
   const [info, bones] = await Promise.all([getJson<ModelInfo>('model'), loadBones('crowd')]);
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
+  /** Rooms in which nobody has practised are not shown. */
+  const rooms = ALGORITHM_IDS.filter((id) => status.ais.some((a) => a.strategy === id));
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
   const summaries: HTMLElement[] = [];
   const texts: (() => void)[] = []; // everything that changes with the language
   const holds: { name: string; hold: HTMLElement }[] = [];
-  ALGORITHM_IDS.forEach((id, r) => {
+  rooms.forEach((id, r) => {
     const room = make('article');
     const h = make('h2');
     const sentence = make('p', '', 'way');
@@ -131,7 +133,7 @@ async function main(): Promise<void> {
     const attempts = status.ais.reduce((n, a) => n + a.attempts, 0);
     el('progress').textContent = w.attempts(attempts);
     document.body.dataset['attempts'] = String(attempts);
-    ALGORITHM_IDS.forEach((id, r) => {
+    rooms.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
       curves[r]?.update(ais, w.axis);
       const summary = summaries[r] as HTMLElement;

@@ -159,3 +159,6 @@ The laptop's charger is too weak for days of training. GitHub lends computers to
 
 **D-053 An AI that has learned a level goes on to the next one by itself.**
 It keeps its brain. Whatever only made sense under the old rules is forgotten: the pages in the notebook (they carry the old points) and the size of the variations (after a level they are tiny, and something new has to be found). Its hours start at zero for every level. The comparison of the rooms is about level 1 only.
+
+**D-054 Every event compares the five ways of practising that suit it best (asked for by the user), found by a qualifier.**
+Two candidates were added for the chair. TD3 is the careful cousin of SAC. MBPO learns to predict the world and practises in its imagination too. That is a new idea in the building, and athletes know it as mental training. GRPO was made for language models and has not learned anything in 24 hours of the pilot, so it may be the one that has to go. The rule for the qualifier was written down before TD3 and MBPO had started. SAC, TD3 and MBPO share one notebook (`book.ts`); after moving it there, SAC still gave exactly the same brain as in the cloud pilot.

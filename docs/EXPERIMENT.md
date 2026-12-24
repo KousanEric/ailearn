@@ -32,10 +32,31 @@ Room 1 is the control group. A way of practising that does no better than pure l
 
 Rooms 3 and 4 differ in one thing only. All other neighbours differ in several, so there we can say *which* room did better, but not which single habit was the reason.
 
+### The qualifier: which five are best suited?
+
+*Added on 2026-12-23, before any candidate had finished it. The five rooms above were the first choice; the final five may be others.*
+
+Every event of the sports day compares the five ways of practising that suit **that event** best, so they first have to qualify, as in real sports. Candidates for the chair are ways of practising that can learn finely graded movements from their own tries, each a well-known representative of a different idea:
+
+| Candidate | In plain words | Known as | Idea |
+|---|---|---|---|
+| Keep what worked | many copies, the better half leads | ES | evolution |
+| Compare with others | 8 tries from the same start | GRPO | comparing whole tries |
+| With a coach | every movement is judged | PPO | learning from fresh tries |
+| Think twice | notebook, one best movement, slow to change | TD3 | learning from old tries |
+| With a notebook | notebook, credit for variety | SAC | learning from old tries |
+| In its head | learns to predict, then also practises in its imagination | MBPO | learning a model of the world |
+
+- Three AIs per candidate (numbers 101 to 103), 24 hours of practice each. Pure luck takes part as the control group. It is not a candidate and is always in the final.
+- Order: first by how many of the three learned the task, then by the middle value of the hours they needed, then by how long they held the chair in the last test. **The best five go to the final.**
+- In the final everybody starts from zero with new numbers (1 to 5). The results of the qualifier do not count there. Otherwise whoever was lucky in the qualifier would take that luck along.
+- H1 to H4 below are adapted to the five finalists before the final starts, and then stay.
+
 ### What we left out, and why
 
 - **REINFORCE** (1992) is the grandparent of rooms 3 and 4: do more of what came before a good score. Both rooms contain this idea and improve it. A third room would have been nearly the same thing.
-- **TD3** is a close cousin of room 5: also a notebook and two careful coaches. A visitor would not see the difference.
+- **CMA-ES, ARS** are close relatives of ES. **TQC, REDQ, CrossQ** and other newer methods improve the machinery of SAC, not the way of practising: a visitor would not see a new idea.
+- **TD-MPC2, Dreamer** also have imagination, but they plan ahead during the test or need a much bigger brain. Here every AI must do the test with the same small brain and without aids. MBPO is the representative that fits.
 - **DPO, RLHF** and other methods made only for language models need people to compare answers. There is no such data here.
 
 ### Later: a sixth room

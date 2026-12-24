@@ -60,7 +60,7 @@ const tested = (m: { params: Float32Array; norm: Job['norm'] }): number => {
 
 describe('every way of learning really learns', () => {
   // SAC only tries things at random for its first 20 rounds.
-  const rounds: Record<AlgorithmId, number> = { luck: 20, es: 60, grpo: 40, ppo: 60, sac: 25 };
+  const rounds: Record<AlgorithmId, number> = { luck: 20, es: 60, grpo: 40, ppo: 60, td3: 25, sac: 25, mbpo: 25 };
   for (const [id, n] of Object.entries(rounds) as [AlgorithmId, number][]) {
     it(`${id}: ${n} rounds of a task with a known answer`, () => {
       const a = ALGORITHMS[id];

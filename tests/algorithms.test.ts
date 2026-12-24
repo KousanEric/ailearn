@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TASKS } from '../src/train/config.ts';
 import { Rng, exp, ln } from '../src/sim/det.ts';
 import { OBS_SIZE } from '../src/sim/policy.ts';
-import { newNotebook, writeDown } from '../src/train/algorithms/notebook.ts';
+import { newNotebook, writeDown } from '../src/train/algorithms/book.ts';
 import { GRPO, PPO, judge } from '../src/train/algorithms/twins.ts';
 import { MOVES, type Trace } from '../src/train/explore.ts';
 import { Net, clearDesk } from '../src/train/nn.ts';
