@@ -1,0 +1,8 @@
+{
+  "why": "Which five ways of practising suit back to back best? The rules are in docs/EXPERIMENT-EVENTS.md. Three new AIs for each of the six candidates, up to level 3, 36 hours for every level.",
+  "event": "backs",
+  "rooms": ["es", "grpo", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [201, 202, 203],
+  "hours": 36,
+  "climb": 3
+}
