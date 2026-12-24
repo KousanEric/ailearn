@@ -1,12 +1,10 @@
-// Did the winners of the chair final need muscles that never get weaker? They learned with the full strength of every
+// Did the winners of the first chair final need muscles that never get weaker? They learned with the full strength of every
 // joint at any speed. Here they sit the same new starts twice: like that, and with the muscles of src/sim/muscles.ts.
 //   node scripts/controls-chair.ts <starts> runs/chair-final/ppo-s1 ...
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import loadMujoco, { type MainModule, type MjData, type MjModel } from '@mujoco/mujoco';
+import loadMujoco from '@mujoco/mujoco';
 import { ChairAttempts } from '../src/sim/chairAttempt.ts';
-import { Muscles } from '../src/sim/muscles.ts';
-import { PERSON_JOINTS } from '../src/sim/pairBody.ts';
 import { Policy } from '../src/sim/policy.ts';
 import { TASKS } from '../src/train/config.ts';
 import { decodeFloats } from '../src/train/exported.ts';
@@ -18,21 +16,8 @@ const seeds = Array.from({ length: Number(starts) }, (_, i) => 2_000_000 + i);
 const mj = await loadMujoco();
 
 function room(human: boolean): ChairAttempts {
-  let muscles: Muscles | null = null;
-  const step = (model: MjModel, data: MjData): void => {
-    muscles?.update();
-    mj.mj_step(model, data);
-  };
-  const world = new ChairAttempts(new Proxy(mj, { get: (t, key) => (key === 'mj_step' ? step : Reflect.get(t, key)) }) as MainModule);
-  if (human) {
-    // The body of the chair event has the same joints and the same strength as one of the two people, up to the elbows.
-    const { model, data } = world.sim;
-    const joints = PERSON_JOINTS.slice(0, model.nu);
-    const speedAt = joints.map((_, i) => (model.jnt_dofadr as Int32Array)[(model.actuator_trnid as Int32Array)[2 * i]!]!);
-    const limit = model.actuator_forcerange as Float64Array;
-    if (joints.some((j, i) => limit[2 * i] !== -j.neg || limit[2 * i + 1] !== j.pos)) throw new Error('not the same body');
-    muscles = new Muscles(model, data, joints, speedAt);
-  }
+  const world = new ChairAttempts(mj);
+  world.sim.muscles.tireless = !human;
   return world;
 }
 const [before, human] = [room(false), room(true)];

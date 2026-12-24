@@ -38,6 +38,8 @@ export const MUSCLE_RULE = JSON.stringify(CURVES);
 
 /** The muscles of one or more people with the same joints, in actuator order. */
 export class Muscles {
+  /** Full strength at any speed, like all figures before 2026-12-24. Only for comparing. */
+  tireless = false;
   private readonly model: MjModel;
   private readonly data: MjData;
   private readonly speedAt: readonly number[];
@@ -56,6 +58,7 @@ export class Muscles {
 
   /** Before every physics step: how strong is every joint at the speed it has now? */
   update(): void {
+    if (this.tireless) return;
     const limit = this.model.actuator_forcerange as Float64Array;
     const speeds = this.data.qvel as Float64Array;
     this.each.forEach(({ smaller, larger, neg, pos }, i) => {

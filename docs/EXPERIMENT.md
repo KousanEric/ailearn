@@ -120,7 +120,7 @@ An AI is not a student. If the notebook wins here, that does not prove that note
 
 ## Changes after the start
 
-Nothing was changed. But we found a limitation after all but one of the 30 AIs had finished (2026-12-24).
+Nothing was changed in the first final. But we found a limitation after all but one of the 30 AIs had finished (2026-12-24).
 
 **The muscles never get tired of speed.** A real muscle pushes less the faster it moves. In this experiment every joint keeps its full strength at any speed ([D-077](DECISIONS.md)). Balancing is slow, so this hardly matters while the chair is held. But some AIs throw the chair back with a jerk that no person could make. We let every AI that had learned the task sit 100 new starting positions twice, with the muscles it learned with and with human muscles (`scripts/controls-chair.ts`):
 
@@ -141,3 +141,14 @@ Nothing was changed. But we found a limitation after all but one of the 30 AIs h
 Nobody practised with the human muscles, so a low number does not mean that this way of practising could not learn it with them. It means that what this AI learned needs superhuman speed.
 
 The first column shows something else too. An AI may try the exam again and again until it passes, so a few passed with some luck: on new starting positions they are slightly below 80.
+
+### The second final, with human muscles
+
+*Written on 2026-12-24, before it began.*
+
+We run the whole final again (`chair-final-human`). **Only the muscles are different.** The five ways of practising, the control group, the numbers 1 to 5, the 36 hours, the settings, the questions H1 to H5 and the rules for deciding stay exactly as they are on this page.
+
+- **The second final is the main result**, whatever comes out, because only there can the figures do what people can do.
+- The first final stays public and is reported next to it. If an answer is different in the two, we say so.
+- The five finalists were chosen in a qualifier with the old muscles. We do not repeat it. GRPO might have done better with the new ones; we cannot know.
+- When we wrote this, we knew the results of the first final, so H1 to H5 are no longer blind guesses. We do not change them.

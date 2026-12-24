@@ -33,7 +33,7 @@ export const EVENTS: Record<EventId, EventInfo> = {
     brain: SITTING_BRAIN,
     open: (mj) => new ChairAttempts(mj),
     goal: { 1: LEVELS[1].holdSeconds, 2: LEVELS[2].holdSeconds, 3: LEVELS[3].holdSeconds },
-    rulebook: (level) => chairModelXml() + JSON.stringify([RULES, levelAt(LEVELS, level), levelAt(LEVELS, level).pushes ? PUSH : null]),
+    rulebook: (level) => chairModelXml() + MUSCLE_RULE + JSON.stringify([RULES, levelAt(LEVELS, level), levelAt(LEVELS, level).pushes ? PUSH : null]),
   },
   backs: {
     brain: SITTING_BRAIN,

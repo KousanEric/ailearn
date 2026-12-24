@@ -2,6 +2,7 @@
 import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, test } from 'vitest';
 import { LEN } from '../src/sim/chairModel.ts';
+import { ChairSim } from '../src/sim/chairSim.ts';
 import { MUSCLE_RULE, Muscles, strengthLeft } from '../src/sim/muscles.ts';
 import { PERSON_JOINTS, personActuators, personXml } from '../src/sim/pairBody.ts';
 
@@ -83,4 +84,16 @@ test('from a squat this body jumps as high as people do, not higher', async () =
   expect(human).toBeGreaterThan(0.2);
   expect(human).toBeLessThan(0.37);
   expect(jump(TIRELESS, false)).toBeGreaterThan(0.65);
+});
+
+test('the person on the chair has the same muscles', async () => {
+  const sim = new ChairSim(await loadMujoco());
+  const nominal = PERSON_JOINTS.slice(0, sim.model.nu).flatMap((j) => [-j.neg, j.pos]);
+  const limits = (): number[] => Array.from(sim.model.actuator_forcerange as Float64Array);
+  (sim.data.qvel as Float64Array).fill(0);
+  sim.muscles.update();
+  expect(limits()).toEqual(nominal);
+  (sim.data.qvel as Float64Array).fill(3);
+  sim.muscles.update();
+  limits().forEach((x, i) => (i % 2 ? expect(x).toBeLessThan(0.7 * nominal[i]!) : expect(x).toBe(nominal[i])));
 });

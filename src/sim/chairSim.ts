@@ -12,6 +12,8 @@ import {
   STEPS_PER_ACTION,
   chairModelXml,
 } from './chairModel.ts';
+import { Muscles } from './muscles.ts';
+import { PERSON_JOINTS } from './pairBody.ts';
 
 const RAD = Math.PI / 180;
 
@@ -36,6 +38,7 @@ export class ChairSim {
   private readonly nominalInertia: Float64Array;
   private readonly seated: Float64Array;
   private readonly targets: Float64Array;
+  readonly muscles: Muscles;
   /** Physics steps since this object was created, settling included. */
   totalSteps = 0;
 
@@ -58,6 +61,10 @@ export class ChairSim {
     this.nominalMass = Float64Array.from(this.model.body_mass as Float64Array);
     this.nominalInertia = Float64Array.from(this.model.body_inertia as Float64Array);
     this.targets = new Float64Array(this.model.nu);
+    // Waist to elbows are the first joints of the people in the other events too, with the same strength.
+    const joints = PERSON_JOINTS.slice(0, this.model.nu);
+    const { actuator_trnid, jnt_dofadr } = this.model as unknown as Record<string, Int32Array>;
+    this.muscles = new Muscles(this.model, this.data, joints, joints.map((_, i) => jnt_dofadr![actuator_trnid![2 * i]!]!));
     this.seated = this.findSeatedPose();
   }
 
@@ -98,7 +105,10 @@ export class ChairSim {
 
   private advance(steps: number): void {
     (this.data.ctrl as Float64Array).set(this.targets);
-    for (let i = 0; i < steps; i++) this.mj.mj_step(this.model, this.data);
+    for (let i = 0; i < steps; i++) {
+      this.muscles.update();
+      this.mj.mj_step(this.model, this.data);
+    }
     this.totalSteps += steps;
   }
 
@@ -158,9 +168,7 @@ export class ChairSim {
 
   /** One 250 Hz physics step with the current joint targets. */
   stepOnce(): void {
-    (this.data.ctrl as Float64Array).set(this.targets);
-    this.mj.mj_step(this.model, this.data);
-    this.totalSteps++;
+    this.advance(1);
   }
 
   /** Push against the chest until told otherwise, in newtons. Plus is forwards. */

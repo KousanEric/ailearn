@@ -274,3 +274,9 @@ Whoever is quickest at the easy level is not the one who gets furthest. That is 
 
 **D-078 The race: the weight on the feet is the weight on the feet.**
 The two numbers described in D-074 now are what they were meant to be. The race starts again because of D-077, so nothing is lost by correcting them.
+
+**D-079 The chair final is run a second time, with human muscles.**
+Of the 11 AIs that had learned the task, 7 still pass with human muscles and 4 do not, two of them never. So the person on the chair now has the muscles of D-077 too, and the final starts again under the same rules ([EXPERIMENT.md](EXPERIMENT.md), "The second final"). The first final stays public in the branch `results/chair-final`. With `muscles.tireless` the old figures can still be simulated: they reproduce their old results exactly. The brains of the first final can no longer be watched live on the page, because they belong to another body.
+
+**D-080 The basics of the hopping duel, first pilot.**
+Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every level, with the sling from the race. The settings are first guesses. We may change them at most three times (`duel-basics-1` is round 1).
