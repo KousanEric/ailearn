@@ -120,4 +120,24 @@ An AI is not a student. If the notebook wins here, that does not prove that note
 
 ## Changes after the start
 
-None so far.
+Nothing was changed. But we found a limitation after all but one of the 30 AIs had finished (2026-12-24).
+
+**The muscles never get tired of speed.** A real muscle pushes less the faster it moves. In this experiment every joint keeps its full strength at any speed ([D-077](DECISIONS.md)). Balancing is slow, so this hardly matters while the chair is held. But some AIs throw the chair back with a jerk that no person could make. We let every AI that had learned the task sit 100 new starting positions twice, with the muscles it learned with and with human muscles (`scripts/controls-chair.ts`):
+
+| AI | as it learned | with human muscles |
+|---|---|---|
+| PPO 1 | 86 | 92 |
+| PPO 2 | 84 | 93 |
+| PPO 3 | 89 | 95 |
+| ES 2 | 97 | 94 |
+| ES 3 | 89 | 61 |
+| TD3 1 | 93 | 90 |
+| TD3 2 | 93 | 0 |
+| MBPO 2 | 78 | 82 |
+| MBPO 5 | 83 | 86 |
+| SAC 1 | 75 | 46 |
+| SAC 2 | 75 | 0 |
+
+Nobody practised with the human muscles, so a low number does not mean that this way of practising could not learn it with them. It means that what this AI learned needs superhuman speed.
+
+The first column shows something else too. An AI may try the exam again and again until it passes, so a few passed with some luck: on new starting positions they are slightly below 80.
