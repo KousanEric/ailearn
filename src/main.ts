@@ -291,7 +291,7 @@ function update(): void {
   el('view-class').hidden = !!mine && !hasClass(mine.config, mine.checkpoint);
   const many = player.lineup.length > 1;
   document.body.classList.toggle('row-view', many);
-  if (mine && many) el('result').textContent = player.isClass ? words.classHint[classKind[mine.config.strategy]](player.lineup.length) : words.rowHint;
+  if (mine && many) el('result').textContent = player.isClass ? [words.classHint[classKind[mine.config.strategy]](player.lineup.length), mine.checkpoint.help ? words.sling(Math.round(100 * mine.checkpoint.help)) : ''].join(' ').trim() : words.rowHint;
 
   goButton.hidden = source?.kind === 'recorded';
   goButton.textContent = training() ? words.pause : untouched || !source ? words.start : words.resume;

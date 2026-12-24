@@ -217,3 +217,6 @@ Two settings changed at the same time. PPO and GRPO begin with variations of 30%
 
 **D-067 Pictures are taken on GitHub's computers too.**
 Drawing without a graphics chip takes minutes on this laptop when it is busy. `pictures.yml` builds the page from the public results and photographs it, whenever the branch `pictures-wanted` is pushed.
+
+**D-068 The track on screen.**
+The race is run on tape on the gym floor: a lane of 1.22 m, a mark every metre, 10 m from line to line. The camera goes along with the runners. "Then and now" puts every stage of the training in its own lane. The band is drawn between the two real shins, and in the class the ropes of the sling are visible, together with how much weight they carry. Before this, the page could stay on "Loading" for ever when the skeleton arrived later than the first attempt, and the published rooms page asked for its results at the wrong address. Both are fixed.

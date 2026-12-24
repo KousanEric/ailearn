@@ -22,8 +22,10 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CHAIR, LEN } from '../sim/chairModel.ts';
+import { CHAIR, LEN, SLING_AT } from '../sim/chairModel.ts';
+import type { EventId } from '../sim/events.ts';
 import type { GeomInfo, JointInfo, ModelInfo } from '../sim/modelInfo.ts';
+import { Band } from './band.ts';
 import type { Bones } from './bones.ts';
 import { makeSimSpace, readQuat } from './coords.ts';
 import { NumberCloth, plywood } from './textures.ts';
@@ -35,6 +37,9 @@ const RUBBER = new MeshStandardMaterial({ color: '#24282A', roughness: 0.85 });
 const PLAIN = new Color('#ffffff');
 const MARKED = new Color('#D8572A');
 let wood: MeshStandardMaterial | null = null; // needs a page to draw on, so it is made late
+
+/** Length of the ropes: longer than any picture is high. */
+const ROPE = 7;
 
 type Kind = 'bone' | 'brass' | 'steel' | 'wood' | 'rubber';
 const material = (kind: Kind): MeshStandardMaterial => {
@@ -191,11 +196,14 @@ class Skeleton {
   readonly root = new Group();
   protected readonly nodes: Object3D[] = [];
   protected readonly info: ModelInfo;
+  private readonly hips: Object3D[];
+  /** Only the runners are tied together. */
+  private readonly tied: { band: Band; legs: [Object3D, Object3D]; at: [Matrix4, Matrix4] } | null = null;
   private readonly turn = new Quaternion();
   private readonly q0 = new Quaternion();
   private readonly q1 = new Quaternion();
 
-  constructor(info: ModelInfo) {
+  constructor(event: EventId, info: ModelInfo) {
     this.info = info;
     makeSimSpace(this.root);
     // Descriptions stored before anybody had several joints in one place have one `joint` instead of a list.
@@ -208,6 +216,16 @@ class Skeleton {
       this.nodes.push(node);
       (i === 0 ? this.root : (this.nodes[body.parent] ?? this.root)).add(node);
     }
+    this.hips = people(info).map((p) => this.node(`${p}pelvis`));
+    if (event === 'race') {
+      this.tied = { band: new Band(), legs: [this.node('a_shank_r'), this.node('b_shank_l')], at: [new Matrix4(), new Matrix4()] };
+      this.root.add(this.tied.band.mesh);
+    }
+  }
+
+  /** How far along the track they are: the middle between their hips, in metres. */
+  get metres(): number {
+    return this.hips.reduce((sum, h) => sum + h.position.x, 0) / this.hips.length;
   }
 
   protected node(name: string): Object3D {
@@ -234,6 +252,11 @@ class Skeleton {
       readQuat(node.quaternion, body.quat);
       for (const j of body.joints) node.quaternion.multiply(this.turn.setFromAxisAngle(axis.fromArray(j.axis), lerp(a, b, j.qposAdr, mix)));
     }
+    if (!this.tied) return;
+    const { band, legs, at } = this.tied;
+    this.root.updateMatrixWorld(true);
+    legs.forEach((leg, i) => at[i]!.copy(this.root.matrixWorld).invert().multiply(leg.matrixWorld));
+    band.update(at);
   }
 }
 
@@ -245,8 +268,8 @@ const clothMaterial = (cloth: NumberCloth): MeshStandardMaterial => new MeshStan
 /** Everybody who takes part in one attempt, seen from close by. */
 export class Figure extends Skeleton {
   private readonly cloths: ReturnType<typeof clothsFor>;
-  constructor(info: ModelInfo, bones: Bones) {
-    super(info);
+  constructor(event: EventId, info: ModelInfo, bones: Bones) {
+    super(event, info);
     const add = (body: string, mesh: Mesh): void => {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -272,9 +295,12 @@ export class Crowd {
   private readonly parts: { mesh: InstancedMesh; body: string }[] = [];
   private readonly shared: { cloth: NumberCloth; mesh: InstancedMesh }[] = [];
 
+  /** One rope for everybody who hangs in a sling. */
+  private readonly ropes: InstancedMesh | null = null;
+
   /** `numbers`: a different number for everybody, or the same one, which is much cheaper to draw. */
-  constructor(info: ModelInfo, bones: Bones, count: number, numbers: 'none' | 'own' | 'same' = 'none') {
-    this.members = Array.from({ length: count }, () => new CrowdMember(info));
+  constructor(event: EventId, info: ModelInfo, bones: Bones, count: number, numbers: 'none' | 'own' | 'same' = 'none') {
+    this.members = Array.from({ length: count }, () => new CrowdMember(event, info));
     if (numbers === 'own') for (const m of this.members) this.root.add(m.wearNumber());
     const add = (body: string, geometry: BufferGeometry, look: MeshStandardMaterial): InstancedMesh => {
       const mesh = new InstancedMesh(geometry, look, count);
@@ -290,6 +316,16 @@ export class Crowd {
       this.shared = clothsFor(info, 256).map(({ body, cloth }) => ({ cloth, mesh: add(body, clothShape(), clothMaterial(cloth)) }));
       this.mark([]);
     }
+    if (event === 'race') {
+      const rope = (this.ropes = new InstancedMesh(new CylinderGeometry(0.004, 0.004, ROPE, 6).translate(0, ROPE / 2, 0), STEEL, 2 * count));
+      rope.frustumCulled = rope.visible = false;
+      this.root.add(rope);
+    }
+  }
+
+  /** While they practise, a sling may carry a share of their weight. Its ropes go straight up. */
+  set sling(share: number) {
+    if (this.ropes) this.ropes.visible = share > 0;
   }
 
   /** The same number for the whole class. */
@@ -306,10 +342,13 @@ export class Crowd {
 
   /** Call after posing the members. */
   update(): void {
+    const { ropes } = this;
     this.members.forEach((s, i) => {
       s.root.updateMatrixWorld(true);
       for (const p of this.parts) p.mesh.setMatrixAt(i, s.world(p.body));
+      if (ropes?.visible) ['a_chest', 'b_chest'].forEach((chest, who) => ropes.setMatrixAt(2 * i + who, s.above(chest)));
     });
+    if (ropes?.visible) ropes.instanceMatrix.needsUpdate = true;
     for (const p of this.parts) p.mesh.instanceMatrix.needsUpdate = true;
   }
 }
@@ -331,6 +370,11 @@ export class CrowdMember extends Skeleton {
   }
   world(body: string): Matrix4 {
     return this.node(body).matrixWorld;
+  }
+  /** Where the rope of the sling begins: between the shoulders. */
+  above(chest: string): Matrix4 {
+    const at = new Vector3(0, 0, SLING_AT).applyMatrix4(this.world(chest));
+    return new Matrix4().makeTranslation(at);
   }
 }
 

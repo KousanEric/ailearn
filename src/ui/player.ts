@@ -2,7 +2,7 @@
 // The checkpoint and the movement always travel together, so a page cannot show one with the numbers of another.
 import type { AttemptResult } from '../sim/attempt.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
-import { Crowd, Figure } from '../stage/figure.ts';
+import { Crowd, type CrowdMember, Figure } from '../stage/figure.ts';
 import type { MainStage } from '../stage/mainStage.ts';
 import { type EventId, unitOf } from '../sim/events.ts';
 import { classSize, hasClass } from '../train/classroom.ts';
@@ -26,6 +26,7 @@ export interface Retest {
 
 /** Everything on the stage that belongs to one event. */
 interface Cast {
+  event: EventId;
   info: ModelInfo;
   /** How they sit before anything has been learned. */
   sitting: Float32Array;
@@ -100,14 +101,16 @@ export class Player {
     if (m.type === 'world') {
       const bones = await this.stage.bones;
       if (this.casts.has(m.event)) return;
-      const figure = new Figure(m.info, bones);
-      this.casts.set(m.event, { info: m.info, sitting: m.sitting, figure, row: null, crowd: null, size: classSize(m.event) });
+      const figure = new Figure(m.event, m.info, bones);
+      this.casts.set(m.event, { event: m.event, info: m.info, sitting: m.sitting, figure, row: null, crowd: null, size: classSize(m.event) });
       figure.pose(m.sitting, m.sitting, 0);
       figure.root.visible = m.event === this.event;
       if (this.showing) figure.number = String(this.showing.checkpoint.generation);
       this.stage.scene.add(figure.root);
       if (m.event === this.event) this.onReady();
     } else if (m.type === 'attempts') {
+      // On a slow connection the movements can be ready before the skeleton has arrived. They wait for it.
+      await this.stage.bones;
       const { pending } = this;
       const { cast } = this;
       if (m.ask !== pending?.ask || !pending.brains || !cast) return; // something else was chosen meanwhile
@@ -121,6 +124,7 @@ export class Player {
       this.time = 0;
       this.marked = [];
       cast.crowd?.mark([]);
+      if (cast.crowd) cast.crowd.sling = newest.checkpoint.help ?? 0;
       const wearers = pending.wholeClass ? [cast.crowd] : this.lineup.length > 1 ? (cast.row?.members ?? []) : [cast.figure];
       wearers.forEach((w, i) => w && (w.number = String(this.lineup[i]?.checkpoint.generation)));
       this.show(this.lineup.length);
@@ -134,14 +138,14 @@ export class Player {
   private async makeRow(cast: Cast, count: number): Promise<void> {
     const bones = await this.stage.crowdBones();
     if (cast.row) this.stage.scene.remove(cast.row.root);
-    cast.row = new Crowd(cast.info, bones, count, 'own');
+    cast.row = new Crowd(cast.event, cast.info, bones, count, 'own');
     cast.row.members.forEach((m, i) => m.root.position.copy(this.stage.placeInRow(i, count)));
     this.stage.scene.add(cast.row.root);
   }
   private async makeClass(cast: Cast): Promise<void> {
     const bones = await this.stage.crowdBones();
     if (cast.crowd) return;
-    cast.crowd = new Crowd(cast.info, bones, cast.size, 'same');
+    cast.crowd = new Crowd(cast.event, cast.info, bones, cast.size, 'same');
     cast.crowd.members.forEach((m, i) => m.root.position.copy(this.stage.placeInClass(i)));
     this.stage.scene.add(cast.crowd.root);
   }
@@ -214,13 +218,17 @@ export class Player {
     const { cast } = this;
     if (this.showing && cast) {
       this.time += dt * this.speed;
+      const metres: number[] = [];
       const group = this.isClass ? cast.crowd : this.lineup.length > 1 ? cast.row : null;
       this.lineup.forEach(({ result: { frames } }, k) => {
         const f = Math.min(frames.length - 1, this.time * 30);
         const i = Math.floor(f);
         const a = frames[i] as Float32Array;
-        (group ? group.members[k] : cast.figure)?.pose(a, frames[i + 1] ?? a, f - i);
+        const who = group ? (group.members[k] as CrowdMember) : cast.figure;
+        who.pose(a, frames[i + 1] ?? a, f - i);
+        metres[k] = who.metres;
       });
+      if (cast.event === 'race') this.stage.follow(metres, dt);
       group?.update();
       // The last pose stays until the next attempt is ready.
       const longest = Math.max(...this.lineup.map((p) => p.result.duration));

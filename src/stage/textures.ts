@@ -143,24 +143,25 @@ export function plywood(): Texture {
 }
 
 /**
- * What the sun paints on the floor: two tall windows with bars, slightly out of focus,
+ * What the sun paints on the floor: tall windows with bars, slightly out of focus,
  * because the windows are far away and the sun is not a point.
+ * `share`: how large three windows are in the picture. A wider beam needs smaller windows to paint the same floor.
  */
-export function windowLight(size = 1024): Texture {
+export function windowLight(size = 1024, windows = 3, share = 1): Texture {
   const [canvas, c] = paper(size, size);
   const haze = 'rgb(12,12,13)'; // a little light finds its way everywhere
   c.fillStyle = haze;
   c.fillRect(0, 0, size, size);
-  c.filter = `blur(${size / 330}px)`;
-  const w = size * 0.225;
-  const top = size * 0.13;
-  const h = size * 0.74;
-  for (const x of [0.105, 0.3875, 0.67]) {
-    const left = x * size;
+  c.filter = `blur(${(size * share) / 330}px)`;
+  const w = size * share * 0.225;
+  const h = size * share * 0.74;
+  const top = (size - h) / 2;
+  for (let n = 0; n < windows; n++) {
+    const left = size * (0.5 + (n - (windows - 1) / 2) * 0.2825 * share) - w / 2;
     c.fillStyle = 'rgb(255,255,255)';
     c.fillRect(left, top, w, h);
     c.fillStyle = 'rgb(28,28,30)';
-    const bar = size * 0.0062;
+    const bar = size * share * 0.0062;
     for (let i = 1; i < 3; i++) c.fillRect(left + (i * w) / 3 - bar / 2, top, bar, h);
     for (let i = 1; i < 5; i++) c.fillRect(left, top + (i * h) / 5 - bar / 2, w, bar);
   }
@@ -220,6 +221,18 @@ export class NumberCloth {
     c.fillText(text, size / 2, h * 0.54);
     this.texture.needsUpdate = true;
   }
+}
+
+/** A strip of floor, 34 cm deep, that begins half a metre before the start: 0, 1, 2 ... metres. */
+export function metreMarks(length: number): Texture {
+  const metre = 256;
+  const [canvas, c] = paper(metre * (length + 1), Math.round(metre * 0.34));
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = '#1E2422';
+  c.font = '600 84px "Barlow Semi Condensed", system-ui, sans-serif';
+  for (let x = 0; x <= length; x++) c.fillText(x === 0 || x === length ? `${x} m` : String(x), metre * (x + 0.5), canvas.height / 2 + 4);
+  return finish(canvas, true, false);
 }
 
 /** Two lines of text, painted on the floor in front of a figure: 1.3 x 0.4 m. */

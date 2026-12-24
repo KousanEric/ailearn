@@ -115,7 +115,7 @@ const senders = Array.from({ length: workers }, (_, i) =>
     else if (m.type === 'ready') {
       show('Physics engine', `loaded in ${Math.round(m.loadMs)} ms, ${Math.round(m.heapMB)} MB each`);
       show('Workers', `${workers} (browser reports ${navigator.hardwareConcurrency} threads)`);
-      void loadBones('close').then((bones) => scene.add((figure = new Figure(m.info, bones)).root));
+      void loadBones('close').then((bones) => scene.add((figure = new Figure('chair', m.info, bones)).root));
       senders[0]?.({ type: 'sit', seed });
     } else if (m.type === 'frame') {
       if (m.run !== currentRun) {

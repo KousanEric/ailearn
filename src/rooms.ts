@@ -179,7 +179,7 @@ async function main(): Promise<void> {
 
   async function poll(): Promise<void> {
     try {
-      status = await getJson<LiveStatus>('status');
+      status = await getJson<LiveStatus>(`${from}status`);
       write();
       for (const seat of seats) {
         const newest = aiOf(seat.name)?.tests.at(-1)?.generation ?? -1;

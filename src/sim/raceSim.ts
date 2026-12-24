@@ -1,6 +1,6 @@
 // Two people tied together at one leg, on a track. No rendering, no DOM.
 import type { MainModule, MjData, MjModel } from '@mujoco/mujoco';
-import { LEN } from './chairModel.ts';
+import { LEN, SLING_AT } from './chairModel.ts';
 import { Rng } from './det.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import { STAND, TIED, raceModelXml } from './raceModel.ts';
@@ -152,14 +152,13 @@ export class RaceSim {
   /** The sling is fixed between the shoulders and always pulls straight up. Its trolley runs along above them. */
   private pullUp(): void {
     const { xmat, xpos, xipos, xfrc_applied: push } = this.data as unknown as Record<string, Float64Array>;
-    const up = LEN.hipToShoulder - 0.1;
     for (const who of WHO) {
       const c = this.chest[who];
       const f = this.sling * this.weight[who];
       push![6 * c + 2] = f;
       // It holds the shoulders, not the centre of the chest: that also turns a leaning trunk upright.
-      const dx = xpos![3 * c]! + up * xmat![9 * c + 2]! - xipos![3 * c]!;
-      const dy = xpos![3 * c + 1]! + up * xmat![9 * c + 5]! - xipos![3 * c + 1]!;
+      const dx = xpos![3 * c]! + SLING_AT * xmat![9 * c + 2]! - xipos![3 * c]!;
+      const dy = xpos![3 * c + 1]! + SLING_AT * xmat![9 * c + 5]! - xipos![3 * c + 1]!;
       push![6 * c + 3] = dy * f;
       push![6 * c + 4] = -dx * f;
     }

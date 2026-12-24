@@ -37,14 +37,17 @@ jobs:
           done
           echo "RUNS=$(jq -r '[.results[] | "runs/" + .] | join(",")' pictures.json)" >> "$GITHUB_ENV"
       - run: npm run site
+      # Two at a time. A picture that takes more than four minutes is left out.
       - run: |
           npx vite preview --port 5180 --strictPort &
           sleep 3
           mkdir -p shots
-          jq -c '.pictures[]' pictures.json | while read -r p; do
-            get() { echo "$p" | jq -r "$1 // \"\""; }
-            node scripts/shot.ts "$(get .path)" "shots/$(get .file)" "$(get .size)" "$(get .wait)" "$(get .lang)" "$(get .press)" "$(get .after)" < /dev/null || echo "no picture: $p"
-          done
+          take() {
+            get() { echo "$1" | jq -r "$2 // \"\""; }
+            timeout 240 node scripts/shot.ts "$(get "$1" .path)" "shots/$(get "$1" .file)" "$(get "$1" .size)" "$(get "$1" .wait)" "$(get "$1" .lang)" "$(get "$1" .press)" "$(get "$1" .after)" < /dev/null || echo "no picture: $1"
+          }
+          export -f take
+          jq -c '.pictures[]' pictures.json | tr '\n' '\0' | xargs -0 -P 2 -n 1 bash -c 'take "$1"' _
           cp pictures.json shots/
       - run: |
           cd shots

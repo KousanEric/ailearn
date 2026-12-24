@@ -17,7 +17,7 @@ const info = await json<ModelInfo>('model');
 const view = await json<RecordedView>(`view/${ask.get('ai') ?? 'es-s101'}`);
 const frames = decodeFloats(view.attempts[Number(ask.get('attempt') ?? 0)]!.frames);
 const i = Math.min(Number(ask.get('frame') ?? 0), frames.length / info.nq - 1);
-const figure = new Figure(info, await stage.bones);
+const figure = new Figure('chair', info, await stage.bones);
 figure.number = ask.get('number') ?? String(view.generation);
 const pose = frames.subarray(i * info.nq, (i + 1) * info.nq);
 figure.pose(pose, pose, 0);

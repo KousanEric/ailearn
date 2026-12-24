@@ -30,6 +30,9 @@ const WALL_Y = 3.4; // metres behind the figure
 const PANEL = 1.25; // height of the green lower part
 const HEIGHT = 8;
 const WIDTH = 40;
+const END_X = -13; // the wall at the left end
+/** The sun shines on this much floor: from the middle to the edge, in metres. */
+const SUN = { chair: { x: 0.35, half: 4.62, windows: 3 }, track: { x: 5, half: 8.4, windows: 6 } } as const;
 
 export function setLook(renderer: WebGLRenderer): void {
   renderer.toneMapping = AgXToneMapping;
@@ -100,8 +103,9 @@ class FloorShade {
   }
 
   /** Look at a larger piece of the floor, with the same number of pixels. */
-  cover(width: number, depth: number): void {
+  cover(width: number, depth: number, x: number): void {
     const [w, d] = this.size;
+    this.eye.position.x = this.mesh.position.x = x;
     Object.assign(this.eye, { left: -width / 2, right: width / 2, top: depth / 2, bottom: -depth / 2 });
     this.eye.updateProjectionMatrix();
     this.mesh.scale.set(width / w, -depth / d, 1);
@@ -144,11 +148,14 @@ export class Gym {
   private readonly fixed = new Group();
   private readonly renderer: WebGLRenderer;
   private readonly scene: Scene;
+  private readonly sun = new SpotLight('#FFE3B8', 11, 0, 0.185, 0, 0);
+  private readonly close: boolean;
+  private lit: keyof typeof SUN | null = null;
 
   constructor(renderer: WebGLRenderer, scene: Scene, detail: 'close' | 'crowd') {
     this.renderer = renderer;
     this.scene = scene;
-    const close = detail === 'close';
+    const close = (this.close = detail === 'close');
     scene.environment = surroundings(renderer);
     scene.environmentIntensity = 0.5;
     scene.background = new Color('#dcdcd4');
@@ -165,33 +172,31 @@ export class Gym {
 
     const relief = blocks(close ? 1024 : 512);
     const wall = (from: number, to: number, paint: string, roughness: number, front: number): void => {
-      const map = relief.clone();
-      map.repeat.set(WIDTH / 1.6, (to - from) / 1.6);
-      map.offset.set(0, from / 1.6);
-      const mesh = new Mesh(new PlaneGeometry(WIDTH, to - from), new MeshStandardMaterial({ color: paint, roughness, bumpMap: map, bumpScale: 1.6 }));
-      mesh.position.copy(simToWorld(0, WALL_Y - front, (from + to) / 2));
-      mesh.receiveShadow = true;
-      this.fixed.add(mesh);
+      for (const end of [false, true]) {
+        const width = end ? deep : WIDTH;
+        const map = relief.clone();
+        map.repeat.set(width / 1.6, (to - from) / 1.6);
+        map.offset.set(0, from / 1.6);
+        const mesh = new Mesh(new PlaneGeometry(width, to - from), new MeshStandardMaterial({ color: paint, roughness, bumpMap: map, bumpScale: 1.6 }));
+        if (end) mesh.rotateY(Math.PI / 2);
+        mesh.position.copy(end ? simToWorld(END_X + front, WALL_Y - deep / 2, (from + to) / 2) : simToWorld(0, WALL_Y - front, (from + to) / 2));
+        mesh.receiveShadow = true;
+        this.fixed.add(mesh);
+      }
     };
     wall(PANEL, HEIGHT, '#ECEDE6', 0.9, 0);
     wall(0.1, PANEL, '#7FA08D', 0.55, 0.004);
-    const strip = new Mesh(new PlaneGeometry(WIDTH, 0.1), new MeshStandardMaterial({ color: '#3b4240', roughness: 0.6 }));
-    strip.position.copy(simToWorld(0, WALL_Y - 0.012, 0.05));
-    strip.receiveShadow = true;
-    this.fixed.add(strip);
+    wall(0, 0.1, '#3b4240', 0.6, 0.012);
 
     // The sun is a strong lamp far away, so its rays are almost parallel. The windows are a slide in front of it.
-    const sun = new SpotLight('#FFE3B8', 11, 0, 0.185, 0, 0);
-    sun.position.copy(simToWorld(-15.5, -11.5, 15.5));
-    sun.target.position.copy(simToWorld(0.35, 0.15, 0.55));
-    sun.map = windowLight(close ? 1024 : 512);
+    const { sun } = this;
     sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(close ? 2048 : 1024);
     sun.shadow.camera.near = 12;
     sun.shadow.camera.far = 36;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.006;
     sun.shadow.radius = 1.6;
+    this.light('chair');
     this.root.add(this.fixed, sun, sun.target, new HemisphereLight('#eaf0f4', '#cbb08a', close ? 1.45 : 1.5));
     this.shade = close ? new FloorShade(3.4, 2.2, 340) : new FloorShade(6.4, 2.6, 384);
     this.root.add(this.shade.mesh);
@@ -212,9 +217,26 @@ export class Gym {
     add(new RingGeometry(6.7, 6.75, 160, 1), 2.6, -5.35);
   }
 
+  /** A track is longer than the place around a chair, so more windows have to light it. */
+  light(place: keyof typeof SUN): void {
+    if (place === this.lit) return;
+    this.lit = place;
+    const { x, half, windows } = SUN[place];
+    const { sun } = this;
+    const size = (this.close ? 2048 : 1024) * (place === 'track' && this.close ? 1.5 : 1);
+    // It always shines from the same direction: only the beam gets wider.
+    sun.position.copy(simToWorld(x - 15.85, -11.5, 15.5));
+    sun.target.position.copy(simToWorld(x, 0.15, 0.55));
+    sun.angle = Math.atan(half / 24.67);
+    sun.map?.dispose();
+    sun.map = windowLight(this.close ? 1024 : 512, windows, SUN.chair.half / half);
+    sun.shadow.mapSize.setScalar(size);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  }
   /** The floor on which people are now, in metres: there they darken it where they stand. */
-  cover(width: number, depth: number): void {
-    this.shade.cover(width, depth);
+  cover(width: number, depth: number, x = 0): void {
+    this.shade.cover(width, depth, x);
   }
   /** Call once per picture, before drawing it. */
   update(): void {

@@ -33,6 +33,9 @@ export const LEN = {
   hipToShoulder: 0.288 * HEIGHT,
 } as const;
 
+/** A sling holds a person between the shoulders: this far above the origin of the chest. */
+export const SLING_AT = LEN.hipToShoulder - 0.1;
+
 export const CHAIR = {
   mass: 5,
   seatHeight: 0.46,
