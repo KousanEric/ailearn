@@ -78,6 +78,16 @@ Written down now so that we cannot pretend later that we knew it all along:
 
 Every algorithm starts from the settings its inventors or common textbooks recommend. The twins, rooms 3 and 4, share one set of settings. Pilot runs with other seeds (101 and up) may be used to fix faults, at most three rounds for each algorithm. After that, nothing is changed. The pilot AIs are not part of the result.
 
+### Pilot rounds so far (seed 101, not part of the result)
+
+| Round | What was wrong | What was changed |
+|---|---|---|
+| 1 | Rooms 3 and 4 shook so much while trying things out that an attempt lasted half a second | their first variations are 15% instead of 40% of a joint's way; room 5 studies after every 5 seconds of practice instead of every 20 |
+| 2 | Rooms 3 and 4 differed in more than the judge | they now practise in exactly the same way |
+| 3 (room 4 only) | The coach's own small errors were as large as the scores it had to judge | it sees the scores ten times larger, as the coaches in room 5 always did |
+
+Room 4 has used its three rounds. Its settings are final.
+
 ## What people may learn from it
 
 An AI is not a student. If the notebook wins here, that does not prove that notebooks help people. What it can do is show clearly *why* a habit helps a learner that has nothing else going for it, and give us a question that is worth testing on ourselves.

@@ -8,10 +8,13 @@ import { type ExportedCheckpoint, type ExportedRun, decodeFloats } from '../trai
 import { RolloutWorker } from '../train/rollouts.ts';
 
 /** `ask` comes back with the answer, so the page can ignore answers it no longer needs. */
-export type ToReplay = { type: 'show' | 'retest'; ask: number; config: ExportedRun['config']; checkpoint: ExportedCheckpoint; seed: number };
+export type ToReplay =
+  /** Every one of these brains gets one attempt, all from the same start. */
+  | { type: 'show'; ask: number; config: ExportedRun['config']; checkpoints: ExportedCheckpoint[]; seed: number }
+  | { type: 'retest'; ask: number; config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
 export type FromReplay =
   | { type: 'ready'; info: ModelInfo; sitting: Float32Array }
-  | { type: 'attempt'; ask: number; result: AttemptResult }
+  | { type: 'attempts'; ask: number; results: AttemptResult[] }
   | { type: 'retested'; ask: number; seconds: number[]; passed: number }
   | { type: 'error'; message: string };
 
@@ -29,25 +32,26 @@ ready = start();
 ready.catch((e: unknown) => post({ type: 'error', message: String(e) }));
 
 self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
-  const { type, ask, checkpoint: c, config, seed } = e.data;
+  const m = e.data;
   try {
     const worker = await ready;
-    const job = {
-      id: 0,
-      level: 1 as const,
-      weights: config.weights,
-      free: false,
-      params: decodeFloats(c.params),
-      norm: { mean: decodeFloats(c.mean), scale: decodeFloats(c.scale) },
-      record: type === 'show',
-      kind: { test: { seeds: type === 'show' ? [seed] : [...TEST_SEEDS] } },
-    };
-    const { results } = worker.run(job);
-    if (type === 'show') {
-      const result = results[0] as AttemptResult;
-      post({ type: 'attempt', ask, result }, result.frames.map((f) => f.buffer as ArrayBuffer));
+    const run = (c: ExportedCheckpoint, seeds: number[], record: boolean): AttemptResult[] =>
+      worker.run({
+        id: 0,
+        level: 1,
+        weights: m.config.weights,
+        free: false,
+        params: decodeFloats(c.params),
+        norm: { mean: decodeFloats(c.mean), scale: decodeFloats(c.scale) },
+        record,
+        kind: { test: { seeds } },
+      }).results;
+    if (m.type === 'show') {
+      const results = m.checkpoints.map((c) => run(c, [m.seed], true)[0] as AttemptResult);
+      post({ type: 'attempts', ask: m.ask, results }, results.flatMap((r) => r.frames.map((f) => f.buffer as ArrayBuffer)));
     } else {
-      post({ type: 'retested', ask, seconds: results.map((r) => +r.seconds.toFixed(3)), passed: results.filter((r) => r.success).length });
+      const results = run(m.checkpoint, [...TEST_SEEDS], false);
+      post({ type: 'retested', ask: m.ask, seconds: results.map((r) => +r.seconds.toFixed(3)), passed: results.filter((r) => r.success).length });
     }
   } catch (err) {
     post({ type: 'error', message: String(err) });

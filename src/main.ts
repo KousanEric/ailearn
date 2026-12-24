@@ -66,12 +66,17 @@ let opening = 0;
 let problem = '';
 /** Generation the visitor picked, or null to follow the newest test. */
 let picked: number | null = null;
+/** False: one figure from close by. True: the same AI at up to five stages of its training, side by side. */
+let row = false;
 
 const stage = new MainStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
 const curve = new Curve(el('curve'), (g) => pick(g));
 const panel = new AdvancedPanel(el('panel'));
 const player = new Player(stage, chooseBrain);
-player.onShow = update;
+player.onShow = () => {
+  writeFloor();
+  update();
+};
 player.onReady = update;
 player.onError = (message) => {
   problem = message;
@@ -84,12 +89,20 @@ const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.confi
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
 
-async function chooseBrain(): Promise<Brain | null> {
+/** Generation 0, three in between, and the one that is chosen: evenly spread over the tests so far. */
+function stages(tests: readonly { generation: number }[], last: number): number[] {
+  const upTo = tests.map((t) => t.generation).filter((g) => g <= last);
+  const count = innerWidth > innerHeight ? 5 : 3;
+  const spread = Array.from({ length: count }, (_, i) => upTo[Math.round((i * (upTo.length - 1)) / (count - 1))]);
+  return [...new Set(spread.filter((g) => g !== undefined))];
+}
+async function chooseBrain(): Promise<Brain[] | null> {
   const from = source;
   const generation = picked ?? newest();
   if (!from || generation === undefined) return null;
-  const checkpoint = await from.checkpoint(generation);
-  return checkpoint && from === source ? { run: runName(from), config: from.config, checkpoint } : null;
+  const list = await Promise.all((row ? stages(from.history.tests, generation) : [generation]).map((g) => from.checkpoint(g)));
+  if (from !== source || list.some((c) => !c)) return null;
+  return list.map((c) => ({ run: runName(from), config: from.config, checkpoint: c as ExportedCheckpoint }));
 }
 
 function pick(generation: number | null): void {
@@ -161,6 +174,9 @@ function buildControls(): void {
   el('advanced').textContent = words.advanced;
   el('language').textContent = words.other;
   el('newest').textContent = words.newest;
+  el('view-one').textContent = words.viewOne;
+  el('view-row').textContent = words.viewRow;
+  writeFloor();
   sourcePick.replaceChildren(new Option(words.here, 'browser'), ...(recorded.length ? [new Option(words.recorded, 'recorded')] : []));
   sourcePick.value = choice.kind;
   sourcePick.hidden = recorded.length === 0;
@@ -189,6 +205,16 @@ function buildControls(): void {
       source?.restart();
     },
   });
+}
+
+/** In the row, the floor says which stage of the training everybody comes from. */
+function writeFloor(): void {
+  if (player.lineup.length > 1) stage.write(player.lineup.map(({ checkpoint: c }) => [words.generation(c.generation), words.success(percent(c))]));
+}
+function setRow(on: boolean): void {
+  row = on;
+  if (newest() !== undefined) void player.next();
+  update();
 }
 
 const percent = (c: { passed: number; of: number }): number => Math.round((100 * c.passed) / c.of);
@@ -226,6 +252,11 @@ function update(): void {
     source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${story ? words.milestone(story) : words.noMilestone}` : story ? words.milestone(story) : words.noMilestone;
   curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation) });
 
+  for (const [id, on] of [['view-one', !row], ['view-row', row]] as const) el(id).setAttribute('aria-pressed', String(on));
+  const many = player.lineup.length > 1;
+  document.body.classList.toggle('row-view', many);
+  if (mine && many) el('result').textContent = words.rowHint;
+
   goButton.hidden = source?.kind === 'recorded';
   goButton.textContent = training() ? words.pause : untouched || !source ? words.start : words.resume;
   goButton.disabled = !player.ready || (state !== 'training' && state !== 'ready' && state !== 'failed');
@@ -246,6 +277,8 @@ async function exportRun(kind: 'json' | 'csv'): Promise<void> {
 
 goButton.onclick = toggle;
 el('newest').onclick = () => pick(null);
+el('view-one').onclick = () => setRow(false);
+el('view-row').onclick = () => setRow(true);
 sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
 strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as AlgorithmId });
 el('language').onclick = () => {

@@ -213,3 +213,15 @@ export class NumberCloth {
     this.texture.needsUpdate = true;
   }
 }
+
+/** Two lines of text, painted on the floor in front of a figure: 1.3 x 0.4 m. */
+export function floorText(first: string, second: string): Texture {
+  const [canvas, c] = paper(832, 256);
+  c.textAlign = 'center';
+  c.fillStyle = '#1E2422';
+  c.font = '600 104px "Barlow Semi Condensed", "Noto Sans SC", system-ui, sans-serif';
+  c.fillText(first, 416, 104, 800);
+  c.font = '500 88px "Barlow Semi Condensed", "Noto Sans SC", system-ui, sans-serif';
+  c.fillText(second, 416, 214, 800);
+  return finish(canvas, true, false);
+}

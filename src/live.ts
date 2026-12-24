@@ -45,7 +45,7 @@ async function poll(): Promise<void> {
   setTimeout(poll, 1500);
 }
 
-async function chooseBrain(): Promise<Brain | null> {
+async function chooseBrain(): Promise<Brain[] | null> {
   const run = currentRun();
   const generation = wanted ?? run?.tests.at(-1)?.generation;
   if (!run || generation === undefined) return null;
@@ -53,7 +53,7 @@ async function chooseBrain(): Promise<Brain | null> {
   if (!r.ok) throw new Error(`generation ${generation} is not available`);
   const { config, checkpoint } = (await r.json()) as { config: ExportedRun['config']; checkpoint: ExportedCheckpoint };
   if (config.world !== worldHash()) throw new Error('this run used different physics or rules');
-  return { run: run.name, config, checkpoint };
+  return [{ run: run.name, config, checkpoint }];
 }
 
 /** One plain sentence about the latest real event in this run. */

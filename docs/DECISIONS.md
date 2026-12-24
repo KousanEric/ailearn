@@ -124,3 +124,14 @@ Every bone is a formula ("how far is this point from the surface?"), and neighbo
 **D-043 This computer's graphics driver crashes under load.** Three restarts in one day, two with a crash report from the display system. Screenshots are now drawn by the processor, one page at a time. The trainer saves every five minutes instead of only at tests.
 
 **D-044 Phase 3 started while level 1 was still being learned (asked for by the user).** The original rule was "learning first, pictures second". The training runs in the background either way. Nothing is published before an AI has really learned the task.
+
+**D-045 The heavy sums run in a small WebAssembly program (kernel/kernel.ts).**
+SAC needed about 25 minutes of computing for one hour of practice, so five AIs would have needed days. The kernel computes 8 rows side by side and is about 10 times faster than the old code on the three networks used here; both gave the same numbers up to about 0.01%. It uses no "relaxed" instructions, so all browsers get identical results. It counts with single precision (about 7 digits). Weights and the learning state are still kept with full precision.
+
+**D-046 Pilot, round 3 for PPO: the coach sees scores ten times larger.**
+A moment is worth at most 0.08 points. The coach's own errors were about as large, so its praise was partly noise. SAC's coaches had always seen the scores times ten. With the same scale, PPO got 38% closer to perfect in 60 rounds of the small test task instead of 16%.
+
+**D-047 "Then and now": one AI at up to five stages of its training, side by side.**
+All five start from the same position at the same moment and are simulated just now. The floor in front of each figure says which generation it is and how well that generation did in its 20 tests. On phones there are three.
+
+**D-048 The battery guard.** This laptop runs on a 30 W charger and needs up to 61 W, so long training empties the battery although it is plugged in. `scripts/guard.ts` freezes the trainer below 20% and wakes it above 40%.

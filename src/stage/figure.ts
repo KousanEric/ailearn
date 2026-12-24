@@ -254,8 +254,9 @@ export class Crowd {
   readonly members: CrowdMember[];
   private readonly parts: { mesh: InstancedMesh; body: string }[] = [];
 
-  constructor(info: ModelInfo, bones: Bones, count: number) {
+  constructor(info: ModelInfo, bones: Bones, count: number, numbers = false) {
     this.members = Array.from({ length: count }, () => new CrowdMember(info));
+    if (numbers) for (const m of this.members) this.root.add(m.wearNumber());
     for (const { body, kind, geometry } of pieces(info, bones, false)) {
       const mesh = new InstancedMesh(geometry, material(kind), count);
       mesh.frustumCulled = false;
@@ -277,6 +278,18 @@ export class Crowd {
 }
 
 export class CrowdMember extends Skeleton {
+  private cloth: NumberCloth | null = null;
+  /** Everything else is drawn for the whole crowd at once, but every number is a different piece of cloth. */
+  wearNumber(): Group {
+    this.cloth = new NumberCloth(undefined, 256);
+    const mesh = new Mesh(clothShape(), new MeshStandardMaterial({ map: this.cloth.texture, roughness: 0.95, side: DoubleSide }));
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.node('chest').add(mesh);
+    return this.root;
+  }
+  set number(text: string) {
+    this.cloth?.write(text);
+  }
   world(body: string): Matrix4 {
     return this.node(body).matrixWorld;
   }

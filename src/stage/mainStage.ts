@@ -1,12 +1,28 @@
-// One figure in the gym, seen from close by. Only draws; never influences the training.
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+// One figure in the gym, seen from close by, or a row of them. Only draws; never influences the training.
+import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
 import { type Bones, loadBones } from './bones.ts';
 import { simToWorld } from './coords.ts';
 import { Gym, setLook } from './gym.ts';
+import { floorText } from './textures.ts';
+
+/** Where the camera stands: seen from `at`, this far away, at this angle around and above. */
+interface Shot {
+  at: Vector3;
+  far: number;
+  around: number;
+  above: number;
+  /** Moves the picture sideways and up, as a share of its size, to keep room for text. */
+  aside: number;
+  down: number;
+}
+const RAD = Math.PI / 180;
+const GAP = 1.45; // metres between two figures in a row
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export class MainStage {
   readonly scene = new Scene();
   readonly bones: Promise<Bones> = loadBones('close');
+  private rowBones: Promise<Bones> | null = null;
   private readonly renderer = new WebGLRenderer({ antialias: true });
   private readonly camera = new PerspectiveCamera(30, 1, 0.1, 60);
   private readonly gym: Gym;
@@ -14,18 +30,70 @@ export class MainStage {
   /** Height of the opaque strip at the bottom. The picture ends where it begins. */
   private readonly strip: () => number;
   private side = 0;
+  private count = 1;
+  private from: Shot;
+  private to: Shot;
+  private started = -Infinity;
+  /** What the visitor added by dragging and scrolling. It stays until the view changes. */
+  private readonly drag = { around: 0, above: 0, zoom: 1 };
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   /** ?still: only one picture every ten seconds, for screenshots on computers that draw without a graphics chip. */
   private readonly wait = new URLSearchParams(location.search).has('still') && !location.pathname.includes('look') ? 10000 : 0;
   private drawn = -Infinity;
+  private fixed = false;
+  private readonly signs = new Group();
 
   constructor(strip: number | (() => number) = 0) {
     this.strip = typeof strip === 'number' ? () => strip : strip;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     setLook(this.renderer);
-    document.body.prepend(this.renderer.domElement);
+    const canvas = this.renderer.domElement;
+    document.body.prepend(canvas);
     this.gym = new Gym(this.renderer, this.scene, 'close');
+    this.scene.add(this.signs);
+    this.from = this.to = this.best();
     addEventListener('resize', () => this.resize());
     this.resize();
+    canvas.style.touchAction = 'pan-y';
+    canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId);
+    canvas.onpointermove = (e) => {
+      if (!canvas.hasPointerCapture(e.pointerId)) return;
+      this.drag.around = Math.max(-75, Math.min(60, this.drag.around - e.movementX * 0.25));
+      this.drag.above = Math.max(-1.5, Math.min(55, this.drag.above + e.movementY * 0.2));
+    };
+    canvas.addEventListener('wheel', (e) => (this.drag.zoom = Math.max(0.5, Math.min(1.6, this.drag.zoom * Math.exp(e.deltaY * 0.001)))), { passive: true });
+  }
+
+  crowdBones(): Promise<Bones> {
+    return (this.rowBones ??= loadBones('crowd'));
+  }
+  placeInRow(i: number, count: number): Vector3 {
+    return simToWorld((i - (count - 1) / 2) * GAP - 0.15, 0, 0);
+  }
+  /** Two lines on the floor in front of every figure of the row. An empty list removes them. */
+  write(lines: readonly (readonly [string, string])[]): void {
+    for (const m of this.signs.children as Mesh<PlaneGeometry, MeshStandardMaterial>[]) {
+      m.geometry.dispose();
+      m.material.map?.dispose();
+      m.material.dispose();
+    }
+    this.signs.clear();
+    lines.forEach(([a, b], i) => {
+      const m = new Mesh(new PlaneGeometry(1.3, 0.4), new MeshStandardMaterial({ map: floorText(a, b), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }));
+      m.rotateX(-Math.PI / 2);
+      m.position.copy(this.placeInRow(i, lines.length)).add(simToWorld(0.3, -0.72, 0.003));
+      m.receiveShadow = true;
+      this.signs.add(m);
+    });
+  }
+  /** How many figures there are. The camera takes 0.8 seconds to move to its new place. */
+  set people(n: number) {
+    if (n === this.count) return;
+    this.from = this.now();
+    Object.assign(this.drag, { around: 0, above: 0, zoom: 1 });
+    this.count = n;
+    this.to = this.best();
+    this.started = this.calm.matches ? -Infinity : performance.now();
   }
 
   /** Width of a panel that covers the right side: the figure moves out of its way. */
@@ -38,27 +106,59 @@ export class MainStage {
    * Wide screens: the figure is in the right half and the left wall is free for text.
    * Phones: the text is above, so the figure is placed low, with its feet just above the strip.
    */
-  private resize(): void {
+  private best(): Shot {
     const height = innerHeight - this.strip();
     const wide = innerWidth > innerHeight;
-    this.camera.aspect = innerWidth / height;
-    this.camera.position.copy(wide ? simToWorld(2.65, -3.55, 0.98) : simToWorld(3.0, -4.45, 1.2));
-    this.camera.lookAt(simToWorld(0.12, 0, wide ? 0.8 : 1.12));
-    if (wide) this.camera.setViewOffset(innerWidth, height, this.side * 0.4 - innerWidth * 0.18, 0, innerWidth, height);
-    else this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix();
-    this.renderer.setSize(innerWidth, height);
+    const aspect = innerWidth / height;
+    if (this.count > 1) {
+      const width = this.count * GAP + 0.5;
+      const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), 5.5);
+      return { at: simToWorld(0, 0, 0.7), far, around: -78, above: 5, aside: 0, down: wide ? 0.2 : 0.16 };
+    }
+    return wide
+      ? { at: simToWorld(0.12, 0, 0.8), far: 4.36, around: -54.5, above: 2.4, aside: 0.18 - (this.side * 0.4) / innerWidth, down: 0 }
+      : { at: simToWorld(0.12, 0, 1.1), far: 5.3, around: -57, above: 1.5, aside: 0, down: 0 };
+  }
+  private now(): Shot {
+    const t = Math.min(1, (performance.now() - this.started) / 800);
+    const k = t * t * (3 - 2 * t);
+    const { from: a, to: b } = this;
+    return {
+      at: a.at.clone().lerp(b.at, k),
+      far: mix(a.far, b.far, k) * this.drag.zoom,
+      around: mix(a.around, b.around, k) + this.drag.around,
+      above: Math.max(0.5, mix(a.above, b.above, k) + this.drag.above),
+      aside: mix(a.aside, b.aside, k),
+      down: mix(a.down, b.down, k),
+    };
+  }
+  private resize(): void {
+    this.to = this.from = this.best();
+    this.renderer.setSize(innerWidth, innerHeight - this.strip());
+    this.drawn = -Infinity;
   }
 
   /** For looking around while working on the pictures. */
   look(from: readonly [number, number, number], at: readonly [number, number, number]): void {
+    this.fixed = true;
     this.camera.clearViewOffset();
+    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.updateProjectionMatrix();
     this.camera.position.copy(simToWorld(...from));
     this.camera.lookAt(simToWorld(...at));
   }
 
   render(): void {
     if (performance.now() - this.drawn < this.wait) return;
+    if (!this.fixed) {
+      const s = this.now();
+      const [w, h] = [innerWidth, innerHeight - this.strip()];
+      const flat = Math.cos(s.above * RAD) * s.far;
+      this.camera.position.copy(s.at).add(simToWorld(flat * Math.cos(s.around * RAD), flat * Math.sin(s.around * RAD), Math.sin(s.above * RAD) * s.far));
+      this.camera.lookAt(s.at);
+      this.camera.aspect = w / h;
+      this.camera.setViewOffset(w, h, -s.aside * w, -s.down * h, w, h); // also updates the projection
+    }
     this.gym.update();
     this.gym.draw(this.camera);
     this.drawn = performance.now();
