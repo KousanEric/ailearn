@@ -1,0 +1,132 @@
+{
+ "results": {
+  "chair": [
+   "chair-final"
+  ],
+  "backs": [
+   "backs-pilot-1"
+  ],
+  "race": [
+   "race-pilot-2"
+  ]
+ },
+ "pictures": [
+  {
+   "path": "rooms.html?still&event=chair",
+   "file": "rooms-chair.png",
+   "size": "1440x1900",
+   "wait": "frames>=3",
+   "lang": "zh",
+   "press": "",
+   "after": "1"
+  },
+  {
+   "path": "rooms.html?still&event=chair",
+   "file": "rooms-chair-en.png",
+   "size": "1440x1900",
+   "wait": "frames>=3",
+   "lang": "en",
+   "press": "",
+   "after": "1"
+  },
+  {
+   "path": "rooms.html?still&event=backs",
+   "file": "rooms-backs.png",
+   "size": "1440x1900",
+   "wait": "frames>=3",
+   "lang": "zh",
+   "press": "",
+   "after": "1"
+  },
+  {
+   "path": "rooms.html?still&event=race",
+   "file": "rooms-race.png",
+   "size": "1440x1900",
+   "wait": "frames>=3",
+   "lang": "zh",
+   "press": "",
+   "after": "1"
+  },
+  {
+   "path": "index.html?still&watch=backs-td3-s101",
+   "file": "backs-one.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "",
+   "after": "14"
+  },
+  {
+   "path": "index.html?still&watch=backs-td3-s101",
+   "file": "backs-row.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "view-row",
+   "after": "31"
+  },
+  {
+   "path": "index.html?still&watch=backs-sac-s101",
+   "file": "backs-class.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "view-class",
+   "after": "31"
+  },
+  {
+   "path": "index.html?still&watch=race-ppo-s102",
+   "file": "race-one.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "",
+   "after": "14"
+  },
+  {
+   "path": "index.html?still&watch=race-ppo-s102",
+   "file": "race-row.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "view-row",
+   "after": "31"
+  },
+  {
+   "path": "index.html?still&watch=race-ppo-s102",
+   "file": "race-class.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "view-class",
+   "after": "31"
+  },
+  {
+   "path": "index.html?still&watch=race-ppo-s102-level2",
+   "file": "race-steps-class.png",
+   "size": "1440x900",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "view-class",
+   "after": "31"
+  },
+  {
+   "path": "index.html?still&watch=race-ppo-s102",
+   "file": "race-phone.png",
+   "size": "390x844",
+   "wait": "generation>=1",
+   "lang": "zh",
+   "press": "",
+   "after": "14"
+  },
+  {
+   "path": "rooms.html?still&event=chair",
+   "file": "rooms-phone.png",
+   "size": "390x844",
+   "wait": "frames>=3",
+   "lang": "zh",
+   "press": "",
+   "after": "1"
+  }
+ ]
+}
