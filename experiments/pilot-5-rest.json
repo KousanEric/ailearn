@@ -1,0 +1,7 @@
+{
+  "why": "The same for the qualifier: MBPO number 103 of pilot-5 was cut off after 18.5 of its 24 hours.",
+  "rooms": ["mbpo"],
+  "seeds": [103],
+  "hours": 24,
+  "from": 51506790007
+}
