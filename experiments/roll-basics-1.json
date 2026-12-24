@@ -1,0 +1,8 @@
+{
+  "why": "Log rolling, step 2, first pilot: can they learn the basics alone, before anybody meets an opponent? Level 1 stand on a locked log for 10 seconds, 2 turn a heavy log, 3 stay on the free log, 4 keep up with a log that a motor turns forwards and backwards. Human muscles.",
+  "event": "roll",
+  "rooms": ["ppo", "sac", "td3", "es"],
+  "seeds": [101, 102],
+  "hours": 48,
+  "climb": 4
+}

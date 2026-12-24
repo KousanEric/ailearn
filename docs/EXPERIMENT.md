@@ -45,7 +45,19 @@ Every event of the sports day compares the five ways of practising that suit **t
 - In the final everybody starts from zero with new numbers (1 to 5). The results of the qualifier do not count there. Otherwise whoever was lucky in the qualifier would take that luck along.
 
 <!-- qualifier -->
-**Result: GRPO is out.** None of its three AIs learned the task, none ever passed a single one of the 20 tests, and in the last test the middle value was 0 seconds for all three. When this was written, four AIs of TD3 and MBPO were still practising. They could no longer change who is in the final, only the order.
+**Result: GRPO is out.** None of its three AIs learned the task, and in the last test the middle value was 0 seconds for all three.
+
+| Place | Way of practising | Learned | Hours each AI needed |
+|---|---|---|---|
+| 1 | SAC | 2 of 3 | 10.8, 14.3, not learned |
+| 2 | ES | 2 of 3 | 14.0, 14.6, not learned |
+| 3 | TD3 | 2 of 3 | 6.3, 20.0, not learned |
+| 4 | PPO | 2 of 3 | 18.3, 23.5, not learned |
+| 5 | MBPO | 1 of 3 | 7.8, not learned, not learned |
+| out | GRPO | 0 of 3 | |
+| control | Pure luck (two AIs) | 0 of 2 | |
+
+The five finalists were fixed on 2026-12-23, when four AIs of TD3 and MBPO were still practising. They could no longer change who is in the final, only the order.
 
 Why GRPO does badly here: it judges a try as a whole. If a try did worse than the others, even three perfect seconds at the start count as bad. That works well for language models, where a whole answer is right or wrong, which is what it was invented for. In 14 seconds of balancing, with 700 movements, hardly anything is left of the difference that one movement made.
 <!-- /qualifier -->
@@ -141,6 +153,24 @@ Nothing was changed in the first final. But we found a limitation after all but 
 Nobody practised with the human muscles, so a low number does not mean that this way of practising could not learn it with them. It means that what this AI learned needs superhuman speed.
 
 The first column shows something else too. An AI may try the exam again and again until it passes, so a few passed with some luck: on new starting positions they are slightly below 80.
+
+### Result of the first final (old muscles)
+
+*Evaluated on 2026-12-24 by the rules above, with `scripts/compare.ts`, after the last of the 30 AIs had finished.*
+
+| Room | Learned | Hours each AI needed | Last test, average of the 5 AIs (worst to best) |
+|---|---|---|---|
+| PPO | 3 of 5 | 9.3, 14.0, 18.0 | 6.1 s (0.3 to 10) |
+| SAC | 2 of 5 | 17.0, 20.8 | 6.6 s (0 to 10) |
+| TD3 | 2 of 5 | 3.0, 20.5 | 5.1 s (1.5 to 10) |
+| MBPO | 2 of 5 | 2.0, 27.0 | 4.8 s (0.2 to 10) |
+| ES | 2 of 5 | 9.2, 13.3 | 4.4 s (0 to 10) |
+| Pure luck | 0 of 5 | | 0.0 s (0 to 0.1) |
+
+- **Main result (hours until learned): no clear difference in any of the nine comparisons**, not even against pure luck. The nearest is PPO against pure luck, with 20 of 25 pairs.
+- Second result (last test): PPO, TD3 and MBPO held the chair longer than pure luck in 25 of 25 pairs. For SAC and ES it was 22 of 25, one short of clear.
+- So H1 is supported for three of the five ways, and only by the second result. H2 to H5 are open: this final does not show that any way of practising is better than another.
+- Inside every learning room some AIs held the chair for 10 seconds and others for less than 2. That is far more than the difference between the averages of these rooms (4.4 to 6.6 seconds).
 
 ### The second final, with human muscles
 

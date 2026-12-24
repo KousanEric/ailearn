@@ -295,3 +295,6 @@ Every official match is written down: both generations, the seed, the places, wh
 - *Who has lost.* Whoever touches the mat with anything, or the log with anything but the feet; whose feet are both off the log for more than 0.6 s (the highest jump of a person takes 0.5 s); whose foot crosses the middle line; who touches the opponent beyond the middle line. If the log turns more slowly than 0.5 rad/s for more than 5 s, it is a draw.
 - *Both ends are the same.* The brain knows an inner and an outer leg, not a left and a right one, so it can stand at either end. The same untrained brain against itself won 51 of 100 matches at one end and 49 at the other.
 - *Speed on this laptop, one processor thread, all measured in turns:* 5,600 steps a second alone on the log and 3,100 in a duel on it; hopping 7,600 and 5,500. One simulated hour on the log takes 2.7 minutes alone and 4.9 minutes in a duel.
+
+**D-083 The basics of log rolling, first pilot. (2026-12-24)**
+Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every level, the same plan as for the hopping duel (D-080). The settings are first guesses. We may change them at most three times (`roll-basics-1` is round 1). A duel is only practised by AIs that pass the last basic level at least 80 times out of 100.
