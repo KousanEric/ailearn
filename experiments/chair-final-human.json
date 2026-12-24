@@ -1,0 +1,7 @@
+{
+  "why": "The final for the chair again, now with human muscles. Everything else is the same as in chair-final: docs/EXPERIMENT.md, the second final.",
+  "event": "chair",
+  "rooms": ["luck", "es", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [1, 2, 3, 4, 5],
+  "hours": 36
+}
