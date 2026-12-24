@@ -1,0 +1,8 @@
+{
+  "why": "Back to back, second pilot: getting off the floor (level 1) was learned by four of five. Can they go on to standing upright together (level 2) and to partners of different weight (level 3)? Nothing else has changed.",
+  "event": "backs",
+  "rooms": ["td3", "sac", "es", "ppo"],
+  "seeds": [101],
+  "hours": 24,
+  "climb": 3
+}
