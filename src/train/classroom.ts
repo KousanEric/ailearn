@@ -1,4 +1,4 @@
-// The whole class: 36 practice tries (18 if two people try together) of one stored brain, exactly as it practised at that moment of its training.
+// The whole class: 36 practice tries (18 if two people try together, 12 if three do) of one stored brain, exactly as it practised at that moment of its training.
 // Nothing is recorded for this. The brain, the way it varies and the random numbers are all known, so the
 // same tries can be done again. tests/classroom.test.ts compares them with the ones the AI learned from.
 import { ALGORITHMS } from './algorithms/index.ts';
@@ -9,8 +9,8 @@ import { TASKS } from './config.ts';
 import { type ExportedCheckpoint, type ExportedRun, decodeFloats, readExplore } from './exported.ts';
 import type { Job } from './rollouts.ts';
 
-/** 36 figures: attempts of one person each, or half as many of two. */
-export const classSize = (event: EventId): number => (event === 'chair' ? 36 : 18);
+/** 36 figures: attempts of one person each, half as many of two, or a third as many of three. */
+export const classSize = (event: EventId): number => (event === 'chair' ? 36 : event === 'toss' ? 12 : 18);
 /** In every row of the class, everybody starts in exactly the same way. */
 export const ROWS = 6;
 

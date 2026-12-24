@@ -88,6 +88,14 @@ export class Player {
     if (!this.cast) this.send({ type: 'world', event });
   }
 
+  private jobNames: readonly string[] = [];
+  /** Toss and catch: small words on the chests, in the language of the page. */
+  set jobs(names: readonly string[]) {
+    this.jobNames = names;
+    const team = this.casts.get('toss');
+    if (team) team.figure.jobs = names;
+  }
+
   /** Is a whole class on screen? */
   get isClass(): boolean {
     return this.lineup.length > 5;
@@ -105,6 +113,7 @@ export class Player {
       this.casts.set(m.event, { event: m.event, info: m.info, sitting: m.sitting, figure, row: null, crowd: null, size: classSize(m.event) });
       figure.pose(m.sitting, m.sitting, 0);
       figure.root.visible = m.event === this.event;
+      if (m.event === 'toss') figure.jobs = this.jobNames;
       if (this.showing) figure.number = String(this.showing.checkpoint.generation);
       this.stage.scene.add(figure.root);
       if (m.event === this.event) this.onReady();
@@ -256,12 +265,13 @@ export class Player {
     // The word stays for a second; the push itself lasts a tenth of one.
     const push = pushes.find((p) => this.time >= p.at && this.time < p.at + 1);
     if (this.time < duration) {
-      const far = unitOf(event, level) === 'metres' && this.cast ? w.amount(Math.max(0, this.cast.figure.metres), 'metres') : '';
+      const far = event === 'race' && unitOf(event, level) === 'metres' && this.cast ? w.amount(Math.max(0, this.cast.figure.metres), 'metres') : '';
       const log = event === 'roll' && this.cast ? w.log(this.cast.figure.logSpeed) : '';
       return [w.attemptNow(this.time), far, log, push ? w.pushed(push.force > 0) : ''].filter(Boolean).join(w.code === 'zh' ? '，' : ', ');
     }
     const share = facts?.['shareA'];
     const work = share === undefined || !facts?.['work'] ? '' : ` ${w.shares(Math.round(100 * share))}`;
-    return (success ? w.attemptWon(amount(seconds)) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, amount(seconds))) + work;
+    const high = event === 'toss' && facts?.['height'] ? ` ${w.tossed(facts['height'])}` : '';
+    return (success ? w.attemptWon(amount(seconds)) : w.attemptLost(failed ? (w.why[failed] ?? failed) : null, amount(seconds))) + high + work;
   }
 }

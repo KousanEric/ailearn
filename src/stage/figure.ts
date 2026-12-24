@@ -29,7 +29,8 @@ import { Band } from './band.ts';
 import type { Bones } from './bones.ts';
 import { makeSimSpace, readQuat } from './coords.ts';
 import { type LogKind, logPieces } from './log.ts';
-import { NumberCloth, carpet, plywood } from './textures.ts';
+import { NumberCloth, canvasCloth, carpet, plywood } from './textures.ts';
+import { MATS, type TossKind, tossPieces } from './toss.ts';
 
 const BONE = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
 const BRASS = new MeshStandardMaterial({ color: '#B8903F', roughness: 0.32, metalness: 1 });
@@ -37,20 +38,24 @@ const STEEL = new MeshStandardMaterial({ color: '#4A5560', roughness: 0.42, meta
 const RUBBER = new MeshStandardMaterial({ color: '#24282A', roughness: 0.85 });
 const PAINT = new MeshStandardMaterial({ color: '#F4F2EA', roughness: 0.6 });
 const MATTRESS = new MeshStandardMaterial({ color: '#75826F', roughness: 0.78 });
+const SEAM = new MeshStandardMaterial({ color: '#7A6A4C', roughness: 0.9 });
+const RED = new MeshStandardMaterial({ color: '#A8432F', roughness: 0.55 });
 const PLAIN = new Color('#ffffff');
 const MARKED = new Color('#D8572A');
 // These need a page to draw on, so they are made late.
 let wood: MeshStandardMaterial | null = null;
 let pile: MeshStandardMaterial | null = null;
+let canvas: MeshStandardMaterial | null = null;
 
 /** Length of the ropes: longer than any picture is high. */
 const ROPE = 7;
 
-type Kind = 'bone' | 'brass' | 'steel' | 'wood' | 'rubber' | LogKind;
+type Kind = 'bone' | 'brass' | 'steel' | 'wood' | 'rubber' | LogKind | TossKind;
 const material = (kind: Kind): MeshStandardMaterial => {
   if (kind === 'wood') return (wood ??= new MeshStandardMaterial({ map: plywood(), roughness: 0.42 }));
   if (kind === 'carpet') return (pile ??= new MeshStandardMaterial({ map: carpet(), roughness: 0.96 }));
-  return { bone: BONE, brass: BRASS, steel: STEEL, rubber: RUBBER, paint: PAINT, mat: MATTRESS }[kind];
+  if (kind === 'canvas') return (canvas ??= new MeshStandardMaterial({ map: canvasCloth(), roughness: 0.95 }));
+  return { bone: BONE, brass: BRASS, steel: STEEL, rubber: RUBBER, paint: PAINT, mat: MATTRESS, seam: SEAM, red: RED }[kind];
 };
 /** Everything that moves together and is made of the same stuff becomes one mesh. */
 interface Piece {
@@ -156,7 +161,7 @@ function chair(info: ModelInfo): Piece[] {
 }
 
 /** The names of everybody's body parts begin with one of these. A person alone has no prefix. */
-const people = (info: ModelInfo): string[] => ['', 'a_', 'b_'].filter((p) => info.bodies.some((b) => b.name === `${p}pelvis`));
+const people = (info: ModelInfo): string[] => ['', 'a_', 'b_', 'c_'].filter((p) => info.bodies.some((b) => b.name === `${p}pelvis`));
 
 const pieces = (info: ModelInfo, bones: Bones, close: boolean): Piece[] => [
   ...people(info).flatMap((p) => [
@@ -165,6 +170,7 @@ const pieces = (info: ModelInfo, bones: Bones, close: boolean): Piece[] => [
   ]),
   ...(info.bodies.some((b) => b.name === 'chair') ? chair(info) : []),
   ...(info.bodies.some((b) => b.name === 'log') ? logPieces().map(({ body, kind, parts }) => ({ body, kind, geometry: join(parts) })) : []),
+  ...(info.bodies.some((b) => b.name === 'd_pelvis') ? tossPieces(info).map(({ body, kind, parts }) => ({ body, kind, geometry: join(parts) })) : []),
 ];
 
 /** The cloth number on the chest, 20 x 18 cm, held by four pins. It always shows the generation on screen. */
@@ -224,6 +230,11 @@ class Skeleton {
       (i === 0 ? this.root : (this.nodes[body.parent] ?? this.root)).add(node);
     }
     this.hips = people(info).map((p) => this.node(`${p}pelvis`));
+    if (event === 'toss') {
+      // Seen from the feet of the dummy and from the side: in between the two bases, and the third one looks at the viewer.
+      this.root.rotateZ(-1.13);
+      this.node('world').position.z = MATS;
+    }
     if (event === 'race') {
       this.tied = { band: new Band(), legs: [this.node('a_shank_r'), this.node('b_shank_l')], at: [new Matrix4(), new Matrix4()] };
       this.root.add(this.tied.band.mesh);
@@ -281,9 +292,9 @@ class Skeleton {
   }
 }
 
-/** Partners can be told apart: the first one wears a solid cloth, the second one a white cloth with a border. */
+/** Partners can be told apart: the first one wears a solid cloth, the second one a white cloth with a border. In a team of three, the one with the other job wears the solid cloth. */
 const clothsFor = (info: ModelInfo, size?: number): { body: string; cloth: NumberCloth }[] =>
-  people(info).map((p, i, all) => ({ body: `${p}chest`, cloth: new NumberCloth(all.length === 1 ? 'plain' : i === 0 ? 'solid' : 'border', undefined, size) }));
+  people(info).map((p, i, all) => ({ body: `${p}chest`, cloth: new NumberCloth(all.length === 1 ? 'plain' : i === (all.length === 3 ? 2 : 0) ? 'solid' : 'border', undefined, size) }));
 const clothMaterial = (cloth: NumberCloth): MeshStandardMaterial => new MeshStandardMaterial({ map: cloth.texture, roughness: 0.95, side: DoubleSide });
 
 /** Everybody who takes part in one attempt, seen from close by. */
@@ -308,6 +319,10 @@ export class Figure extends Skeleton {
   /** The number on the chest: the generation this figure belongs to. */
   set number(text: string) {
     for (const c of this.cloths) c.cloth.write(text);
+  }
+  /** Small words below the numbers: what everybody's job is. */
+  set jobs(names: readonly string[]) {
+    this.cloths.forEach((c, i) => c.cloth.label(names[i] ?? ''));
   }
   /** Two who are not the same: a number for each, and the one in place `solid` wears the blue cloth. */
   versus(numbers: readonly [string, string], solid: 0 | 1): void {
@@ -345,7 +360,7 @@ export class Crowd {
       this.shared = clothsFor(info, 256).map(({ body, cloth }) => ({ cloth, mesh: add(body, clothShape(), clothMaterial(cloth)) }));
       this.mark([]);
     }
-    if (event === 'race' || event === 'duel' || event === 'roll') {
+    if (event === 'race' || event === 'duel' || event === 'roll' || event === 'toss') {
       const rope = (this.ropes = new InstancedMesh(new CylinderGeometry(0.004, 0.004, ROPE, 6).translate(0, ROPE / 2, 0), STEEL, this.chests.length * count));
       rope.frustumCulled = rope.visible = false;
       this.root.add(rope);

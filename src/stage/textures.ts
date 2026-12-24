@@ -142,6 +142,23 @@ export function plywood(): Texture {
   return finish(canvas, true);
 }
 
+/** Unbleached canvas: a coarse weave with thicker threads here and there. */
+export function canvasCloth(): Texture {
+  const rng = new Rng(21);
+  const [canvas, c] = paper(512, 512);
+  c.fillStyle = 'rgb(196,181,148)';
+  c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 256; i++) {
+    const [across, down] = [rng.range(0.82, 1.12), rng.range(0.82, 1.12)];
+    c.fillStyle = shade([196, 181, 148], across, 0.5);
+    c.fillRect(0, 2 * i, 512, 1.2);
+    c.fillStyle = shade([196, 181, 148], down, 0.5);
+    c.fillRect(2 * i, 0, 1.2, 512);
+  }
+  const t = finish(canvas, true);
+  t.repeat.set(3, 3);
+  return t;
+}
 /** Short, dense carpet, as it is glued around logs for log rolling. */
 export function carpet(): Texture {
   const rng = new Rng(9);
@@ -189,6 +206,7 @@ export class NumberCloth {
   readonly texture: Texture;
   private readonly c: CanvasRenderingContext2D;
   private shown = '';
+  private small = '';
   private look: 'plain' | 'solid' | 'border';
   private readonly color: string;
   private readonly size: number;
@@ -208,6 +226,12 @@ export class NumberCloth {
     const again = look !== this.look;
     this.look = look;
     this.write(text, again);
+  }
+  /** A small word below the number. */
+  label(text: string): void {
+    if (text === this.small) return;
+    this.small = text;
+    this.write(this.shown, true);
   }
   write(text: string, again = false): void {
     if (text === this.shown && text && !again) return;
@@ -234,13 +258,17 @@ export class NumberCloth {
     c.fillStyle = look === 'solid' ? '#F4F1E8' : this.color;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    let px = h * 0.72;
+    let px = h * (this.small ? 0.58 : 0.72);
     c.font = `600 ${px}px "Barlow Semi Condensed", system-ui, sans-serif`;
     const wide = c.measureText(text).width;
     const room = size * (look === 'border' ? 0.74 : 0.8);
     if (wide > room) px *= room / wide;
     c.font = `600 ${px}px "Barlow Semi Condensed", system-ui, sans-serif`;
-    c.fillText(text, size / 2, h * 0.54);
+    c.fillText(text, size / 2, h * (this.small ? 0.42 : 0.54));
+    if (this.small) {
+      c.font = `600 ${h * 0.19}px "Barlow Semi Condensed", "Noto Sans SC", system-ui, sans-serif`;
+      c.fillText(this.small, size / 2, h * 0.79, room);
+    }
     this.texture.needsUpdate = true;
   }
 }

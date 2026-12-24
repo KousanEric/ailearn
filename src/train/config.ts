@@ -42,6 +42,12 @@ const hop = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'due
 // faster and faster during practice, from a quarter of the speed in the test (2 of 8 rad/s) to all of it.
 const ROLL: RewardWeights = { alive: 0.5, upright: 1, top: 1, tread: 0, jerk: 0.2, effort: 0.2 };
 const roll = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'roll', level, weights: { ...ROLL, ...change }, free: true, sling: { first: level === 4 ? 0.75 : 0.6, less: 0.05, enough: 0.75 } });
+// Three people and a dummy. `carry` is for a dummy that lies calmly on the arms of two or more, `hold` for a catch as the
+// rules demand it. `swing` pays once for every bit of upward speed that nobody had reached before in this attempt, and
+// `flight` for every bit of height without hands, up to the height that is asked for and not more.
+const TOSS: RewardWeights = { alive: 0.2, stand: 0.5, carry: 1, hold: 3, swing: 0, flight: 0, soft: 0.05, jerk: 0.2, effort: 0.2 };
+const BOTH: RewardWeights = { carry: 0.5, swing: 2, flight: 8 };
+const toss = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'toss', level, weights: { ...TOSS, ...change }, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
 export const TASKS: Record<EventId, PerLevel<Task>> = {
   chair: {
     1: { event: 'chair', level: 1, weights: { ...CHAIR, feetOff: 0 }, free: false },
@@ -51,6 +57,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
   roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
+  toss: { 1: toss(1), 2: toss(2), 3: toss(3, { carry: 0.2, swing: 3, flight: 10 }), 4: toss(4, BOTH), 5: toss(5, BOTH) },
   duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3), 4: hop(4) },
 };
 

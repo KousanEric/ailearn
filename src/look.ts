@@ -23,6 +23,7 @@ const frames = decodeFloats(view.attempts[Number(ask.get('attempt') ?? 0)]!.fram
 const i = Math.min(Number(ask.get('frame') ?? 0), frames.length / info.nq - 1);
 const figure = new Figure(event, info, await stage.bones);
 figure.number = ask.get('number') ?? String(view.generation);
+if (event === 'toss') figure.jobs = ['BASE', 'BASE', 'BACK'];
 const pose = frames.subarray(i * info.nq, (i + 1) * info.nq);
 figure.pose(pose, pose, 0);
 stage.scene.add(figure.root);

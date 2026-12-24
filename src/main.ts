@@ -190,6 +190,7 @@ function buildControls(): void {
   curve.amount = amount;
   el('event').textContent = `${words.title} · ${words.atLevel(eventWords().name, level)}`;
   el('safety').textContent = words.safety;
+  player.jobs = words.tossJobs;
   el('advanced').textContent = words.advanced;
   el('language').textContent = words.other;
   el('rooms-link').textContent = words.rooms.title;

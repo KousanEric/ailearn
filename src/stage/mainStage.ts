@@ -28,6 +28,7 @@ const LAYOUT = {
   duel: { gap: 1.6, inRow: 3, along: 2.4, away: 1.2 },
   // In a group, every log points away from the viewer.
   roll: { gap: 1.7, inRow: 6, along: 1.6, away: 4.1 },
+  toss: { gap: 2.7, inRow: 3, along: 3.1, away: 2.9 },
 } as const satisfies Record<EventId, object>;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -100,7 +101,7 @@ export class MainStage {
   /** Rows run along the wall, the first one in front. */
   placeInClass(i: number): Vector3 {
     const { inRow, along, away } = this.layout;
-    const rows = (this.layout === LAYOUT.chair ? 36 : 18) / inRow;
+    const rows = (this.layout === LAYOUT.chair ? 36 : this.layout === LAYOUT.toss ? 12 : 18) / inRow;
     return simToWorld(((i % inRow) - (inRow - 1) / 2) * along, (Math.floor(i / inRow) - (rows - 1) / 2) * away, 0);
   }
   private get racing(): boolean {
@@ -110,7 +111,8 @@ export class MainStage {
   set event(event: EventId) {
     if (this.layout === LAYOUT[event]) return;
     this.layout = LAYOUT[event];
-    this.gym.light(this.racing ? 'track' : 'chair');
+    // Who tosses something high needs light up there, too.
+    this.gym.light(this.racing || event === 'toss' ? 'track' : 'chair');
     this.track.root.visible = this.racing;
     Object.assign(this.run, { x: 0, spread: 0 });
     this.move(this.count);
@@ -200,6 +202,7 @@ export class MainStage {
     else if (this.racing) this.gym.cover(3 + this.run.spread, n * LANE + 1, this.run.x);
     else if (this.ring.visible) this.gym.cover(this.pair.apart + 2.6, 3, this.pair.x);
     else if (this.layout === LAYOUT.roll) this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 6.6, n > 1 ? 6.6 : 3.2);
+    else if (this.layout === LAYOUT.toss) this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 4.6, 4.2);
     else this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 3.4, 2.2);
   }
 
@@ -243,6 +246,12 @@ export class MainStage {
       return wide
         ? { at: simToWorld(0, 0, 1.3), far: 7.2, around: -90, above: 3, aside: 0.2 - (this.side * 0.4) / innerWidth, down: 0 }
         : { at: simToWorld(0, 0, 2.1), far: 11.5, around: -90, above: 3, aside: 0, down: 0 };
+    }
+    if (this.layout === LAYOUT.toss) {
+      // Room for the highest point above and for all three pairs of feet below.
+      return wide
+        ? { at: simToWorld(0, 0, 1.22), far: 6.6, around: -84, above: 1, aside: 0.17 - (this.side * 0.4) / innerWidth, down: 0 }
+        : { at: simToWorld(0, 0, 1.7), far: 9, around: -84, above: 1, aside: 0, down: 0 };
     }
     if (this.layout === LAYOUT.backs) {
       return wide
