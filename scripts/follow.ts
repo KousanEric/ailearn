@@ -1,12 +1,14 @@
 // Brings a training on GitHub's computers to the rooms page on this one, once a minute:
 //   node scripts/follow.ts pilot-2        then: RUNS=runs/pilot-2 npm run dev
+// A second name is the folder to put it in, for an experiment that adds AIs to another one:
+//   node scripts/follow.ts chair-final-human-more chair-final-human
 // Ends when the finished results have arrived.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
-const [name = ''] = process.argv.slice(2);
-if (!/^[\w-]+$/.test(name)) throw new Error('which experiment?');
-const folder = `runs/${name}`;
+const [name = '', into = name] = process.argv.slice(2);
+if (![name, into].every((x) => /^[\w-]+$/.test(x))) throw new Error('which experiment?');
+const folder = `runs/${into}`;
 mkdirSync(folder, { recursive: true });
 const git = (...args: string[]): Buffer => execFileSync('git', args, { maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'ignore'] });
 const unpack = (branch: string): void => {

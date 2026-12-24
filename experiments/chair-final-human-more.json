@@ -1,0 +1,7 @@
+{
+  "why": "Five more AIs for every room of chair-final-human, so that each room has ten. Decided before any of them began: docs/EXPERIMENT.md, 'Ten AIs in every room instead of five'.",
+  "event": "chair",
+  "rooms": ["luck", "es", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [6, 7, 8, 9, 10],
+  "hours": 36
+}

@@ -198,7 +198,7 @@ The first final could not tell the five ways of practising apart, and could not 
 
 By hours until learned, ten AIs see a clear difference between PPO and SAC in 18% of cases, and in all the other comparisons of H2 to H5 in 2% or less.
 
-- **What changes:** the numbers 6 to 10 join the numbers 1 to 5 in every room, also in the control group (`chair-final-human-more`). That makes 60 AIs.
+- **What changes:** the numbers 6 to 10 join the numbers 1 to 5 in every room, also in the control group (`chair-final-human-more`). That makes 60 AIs. The program has grown since the first five were started (new events), so we let AI 6 of every room practise for a quarter of an hour with both versions: the brains are the same, byte for byte.
 - **The rule for ten against ten: at least 79 of the 100 pairs.** By chance alone that happens in 2.9% of cases. The old rule, 23 of 25, happens in 3.2%, so the new one is no easier. (78 pairs would be 3.6%.) `src/train/compare.ts` counts all possible orders to find this number.
 - **No result before the end.** Everybody can watch the AIs practise, but the page gives no answer to H1 to H5 until all AIs that belong to the question have finished. Whoever looks earlier and stops when the result is nice will find something by chance.
 - **If the time is too short:** if not all 60 have finished on 10 January 2027, only the numbers 1 to 5 count, with the old rule. The date decides that, not the results.
