@@ -9,6 +9,8 @@ import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, s
 
 /** Test attempts whose movements are kept, so the rooms page can show them. */
 const KEEP_MOVEMENTS = 4;
+/** Save this often between tests too, so a crash of the computer costs minutes, not hours. */
+const SAVE_EVERY = 5 * 60 * 1000;
 
 export interface AiSpec {
   root: string;
@@ -61,12 +63,19 @@ export class Trainee {
     const { learner } = this;
     let last: GenerationRow | null = null;
     let told = 0;
-    const t0 = performance.now();
+    let t0 = performance.now();
+    let saved = t0;
     while (!learner.testDue) {
       last = (await learner.advance(run)).rows[0] as GenerationRow;
       if (performance.now() - told > 4000) {
         this.write('now.json', JSON.stringify(last)); // lets the page show that it is working
         told = performance.now();
+      }
+      if (performance.now() - saved > SAVE_EVERY) {
+        saved = performance.now();
+        this.thinking += (saved - t0) / 1000;
+        t0 = saved;
+        this.save();
       }
     }
     this.thinking += (performance.now() - t0) / 1000;
@@ -96,8 +105,12 @@ export class Trainee {
       else if (row.type === 'end') note += row.learnedAt !== null ? ', LEARNED' : ', practice time used up';
     }
     // Last, so an interruption anywhere above only means that this slice is done again.
-    this.write('state.bin', serialize({ mind, counters, thinking: this.thinking }));
+    this.save();
     return note;
+  }
+  private save(): void {
+    const { mind, counters } = this.learner.snapshot;
+    this.write('state.bin', serialize({ mind, counters, thinking: this.thinking }));
   }
 }
 

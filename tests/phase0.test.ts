@@ -6,7 +6,7 @@ import { ChairSim } from '../src/sim/chairSim.ts';
 import { Rng } from '../src/sim/det.ts';
 import { describeModel } from '../src/sim/modelInfo.ts';
 import { makeSimSpace, readQuat, simToWorld } from '../src/stage/coords.ts';
-import { Figure } from '../src/stage/figure.ts';
+import { CrowdMember } from '../src/stage/figure.ts';
 import { Object3D } from 'three';
 
 let sim: ChairSim;
@@ -30,7 +30,7 @@ describe('coordinates', () => {
     expect([q.w, q.x, q.y, q.z]).toEqual([0.5, 0.1, 0.2, 0.3]);
   });
   it('draws every body where MuJoCo says it is', () => {
-    const figure = new Figure(describeModel(mj, sim.model));
+    const figure = new CrowdMember(describeModel(mj, sim.model));
     sim.reset(3);
     sim.setSymmetricTargets([0.3, 0.8, 1.9, -0.5, 2.2, 1.4]); // a pose far from sitting
     for (let i = 0; i < 40; i++) sim.hold();

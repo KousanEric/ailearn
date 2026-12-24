@@ -11,6 +11,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { simToWorld } from './stage/coords.ts';
+import { loadBones } from './stage/bones.ts';
 import { Figure } from './stage/figure.ts';
 import type { FromWorker, ToWorker } from './workers/phase0.worker.ts';
 
@@ -114,8 +115,7 @@ const senders = Array.from({ length: workers }, (_, i) =>
     else if (m.type === 'ready') {
       show('Physics engine', `loaded in ${Math.round(m.loadMs)} ms, ${Math.round(m.heapMB)} MB each`);
       show('Workers', `${workers} (browser reports ${navigator.hardwareConcurrency} threads)`);
-      figure = new Figure(m.info);
-      scene.add(figure.root);
+      void loadBones('close').then((bones) => scene.add((figure = new Figure(m.info, bones)).root));
       senders[0]?.({ type: 'sit', seed });
     } else if (m.type === 'frame') {
       if (m.run !== currentRun) {

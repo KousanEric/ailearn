@@ -12,6 +12,9 @@
     "progress": "node scripts/progress.ts"
   },
   "dependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "@fontsource/barlow-semi-condensed": "5.3.1",
+    "@fontsource/noto-sans-sc": "5.3.2",
     "@mujoco/mujoco": "4.2.0",
     "three": "0.188.0"
   },

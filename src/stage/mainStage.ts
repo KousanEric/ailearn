@@ -1,21 +1,15 @@
-// A plain stage for phases 0 to 2. The gym and the skeleton come in phase 3.
-import {
-  Color,
-  DirectionalLight,
-  HemisphereLight,
-  Mesh,
-  MeshStandardMaterial,
-  PerspectiveCamera,
-  PlaneGeometry,
-  Scene,
-  WebGLRenderer,
-} from 'three';
+// One figure in the gym, seen from close by. Only draws; never influences the training.
+import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { type Bones, loadBones } from './bones.ts';
 import { simToWorld } from './coords.ts';
+import { Gym, setLook } from './gym.ts';
 
-export class SimpleStage {
+export class MainStage {
   readonly scene = new Scene();
+  readonly bones: Promise<Bones> = loadBones('close');
   private readonly renderer = new WebGLRenderer({ antialias: true });
-  private readonly camera = new PerspectiveCamera(30, 1, 0.1, 50);
+  private readonly camera = new PerspectiveCamera(30, 1, 0.1, 60);
+  private readonly gym: Gym;
 
   /** Height of the opaque strip at the bottom. The picture ends where it begins. */
   private readonly strip: () => number;
@@ -23,19 +17,10 @@ export class SimpleStage {
 
   constructor(strip: number | (() => number) = 0) {
     this.strip = typeof strip === 'number' ? () => strip : strip;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    setLook(this.renderer);
     document.body.prepend(this.renderer.domElement);
-    this.scene.background = new Color('#ECEDE6');
-    const floor = new Mesh(new PlaneGeometry(200, 200), new MeshStandardMaterial({ color: '#C8A06A', roughness: 0.7 }));
-    floor.rotateX(-Math.PI / 2);
-    floor.receiveShadow = true;
-    const sun = new DirectionalLight('#FFF1D6', 2.6);
-    sun.position.set(-2, 4, 3);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
-    this.scene.add(floor, sun, new HemisphereLight('#FFFFFF', '#B99C74', 1.3));
+    this.gym = new Gym(this.renderer, this.scene, 'close');
     addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -54,15 +39,23 @@ export class SimpleStage {
     const height = innerHeight - this.strip();
     const wide = innerWidth > innerHeight;
     this.camera.aspect = innerWidth / height;
-    this.camera.position.copy(wide ? simToWorld(1.3, -4.2, 1.05) : simToWorld(1.6, -5.3, 1.3));
-    this.camera.lookAt(simToWorld(0.1, 0, wide ? 0.9 : 1.15));
+    this.camera.position.copy(wide ? simToWorld(2.65, -3.55, 0.98) : simToWorld(3.0, -4.45, 1.2));
+    this.camera.lookAt(simToWorld(0.12, 0, wide ? 0.8 : 1.12));
     if (wide) this.camera.setViewOffset(innerWidth, height, this.side * 0.4 - innerWidth * 0.18, 0, innerWidth, height);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth, height);
   }
 
+  /** For looking around while working on the pictures. */
+  look(from: readonly [number, number, number], at: readonly [number, number, number]): void {
+    this.camera.clearViewOffset();
+    this.camera.position.copy(simToWorld(...from));
+    this.camera.lookAt(simToWorld(...at));
+  }
+
   render(): void {
-    this.renderer.render(this.scene, this.camera);
+    this.gym.update();
+    this.gym.draw(this.camera);
   }
 }

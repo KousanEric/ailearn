@@ -1,0 +1,14 @@
+/* All fonts are served by this page itself. All three have the SIL Open Font License 1.1. */
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow-semi-condensed/latin-500.css';
+@import '@fontsource/barlow-semi-condensed/latin-600.css';
+/* Cut into about 100 small files: a browser only fetches the characters it needs. */
+@import '@fontsource/noto-sans-sc/400.css';
+@import '@fontsource/noto-sans-sc/600.css';
+
+:root {
+  --text: 'Barlow', 'Noto Sans SC', system-ui, sans-serif;
+  --figures: 'Barlow Semi Condensed', 'Noto Sans SC', system-ui, sans-serif;
+}

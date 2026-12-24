@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AI Sports Day · Live training</title>
     <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #ecede6; color: #1e2422; font: 15px/1.5 system-ui, sans-serif; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #ecede6; color: #1e2422; font: 15px/1.5 var(--text); }
       canvas { position: fixed; inset: 0 0 186px; width: 100%; display: block; }
       main { position: fixed; top: 24px; left: 28px; max-width: min(620px, calc(100vw - 56px)); }
       h1 { font-size: 15px; font-weight: 500; margin: 0 0 10px; }
       a { color: inherit; }
-      .big { font-size: clamp(34px, 5vw, 76px); line-height: 1.08; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .big { font-family: var(--figures); font-size: clamp(34px, 5vw, 76px); line-height: 1.08; font-weight: 600; font-variant-numeric: tabular-nums; }
       .small { font-variant-numeric: tabular-nums; margin: 6px 0 0; }
       #status { position: fixed; top: 24px; right: 28px; text-align: right; }
       #state { font-weight: 600; }

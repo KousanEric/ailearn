@@ -1,7 +1,7 @@
 // Live view of training that is running on this computer.
 // Numbers come from the trainer's own log. The figure is the newest tested brain, simulated here and now.
 import { LEVELS } from './sim/judge.ts';
-import { SimpleStage } from './stage/simpleStage.ts';
+import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
 import { worldHash } from './train/config.ts';
@@ -12,7 +12,7 @@ import { EN } from './ui/words.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-const player = new Player(new SimpleStage(186), chooseBrain);
+const player = new Player(new MainStage(186), chooseBrain);
 player.onShow = () => drawNumbers();
 player.onError = (message) => (el('detail').textContent = message);
 const curve = new Curve(el('curve'), (g) => {
@@ -76,7 +76,7 @@ function drawNumbers(): void {
   if (pick.options.length !== runs.length) pick.replaceChildren(...runs.map((r) => new Option(runLabel(r), r.name)));
   else runs.forEach((r, i) => ((pick.options[i] as HTMLOptionElement).text = runLabel(r)));
   pick.value = chosenRun;
-  el('room').textContent = `${roomName(run)}, AI ${run.number}: ${EN.ways[run.strategy].sentence}`;
+  el('room').textContent = `${roomName(run)}, AI ${run.number}: ${EN.ways[run.strategy].sentence} ${EN.ways[run.strategy].differs}`;
   el('milestone').textContent = milestone(run);
   const mine = player.showing?.run === run.name ? player.showing : null;
   curve.update({ tests: run.tests, exams: run.exams, trainedTo: run.generation, showing: mine?.checkpoint.generation ?? null });

@@ -113,3 +113,14 @@ GRPO needs that to compare. PPO does not, but does it too, to be a true twin. Th
 
 **D-039 The small test task was unfair and too short.**
 Every algorithm must learn a small task with a known answer before it may touch the chair. In that task some moments were much harder than others, which drowned the coach's judgement in luck, and SAC was stopped before it had even begun to learn. Now all moments are equally hard, tries are short, and SAC gets its random warm-up plus real learning rounds.
+
+**D-040 The skeleton is grown, not modelled.**
+Every bone is a formula ("how far is this point from the surface?"), and neighbouring shapes melt into each other, which gives joints that look like joints. `scripts/bones` turns the formulas into triangles and stores them in public/skeleton.bin (2.5 MB, close-up and crowd version). The gaps between bones are darker because the same formulas say how closed-in a point is. No model was downloaded, so there is no licence to check.
+
+**D-041 The picture follows the physics, not the other way round.** Seat, backrest, legs, soles, sitting bones and spine are where the physics has its simple shapes. Only decoration was added (rails under the seat, rubber feet, rivets), and it touches nobody.
+
+**D-042 One lamp with a slide is the sun.** A distant spotlight with a drawing of tall windows in front of it gives window light on the floor, the wall and the figure, all matching. All surfaces are drawn by the program when the page starts.
+
+**D-043 This computer's graphics driver crashes under load.** Three restarts in one day, two with a crash report from the display system. Screenshots are now drawn by the processor, one page at a time. The trainer saves every five minutes instead of only at tests.
+
+**D-044 Phase 3 started while level 1 was still being learned (asked for by the user).** The original rule was "learning first, pictures second". The training runs in the background either way. Nothing is published before an AI has really learned the task.

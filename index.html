@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AI Sports Day</title>
     <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
     <style>
       :root { --ink: #1e2422; --ink2: #5c6662; --paper: #f6f6f1; --wall: #ecede6; --strip: 158px; }
-      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink); font: 15px/1.45 system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink); font: 15px/1.45 var(--text); }
       canvas { position: fixed; inset: 0; width: 100%; display: block; }
       main { position: fixed; top: 24px; left: 28px; max-width: min(56vw, 900px); }
       h1 { font-size: 15px; font-weight: 500; margin: 0 0 10px; }
       p { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-      .big { font-size: clamp(44px, 6.6vw, 104px); line-height: 1.04; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+      .big { font-family: var(--figures); font-size: clamp(44px, 6.6vw, 104px); line-height: 1.04; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
       .big:empty { display: none; }
       #result { margin-top: 12px; font-size: 18px; }
       #intro { margin-top: 12px; max-width: 30em; }
@@ -44,7 +45,7 @@
         :root { --strip: 280px; }
         main { top: 12px; left: 16px; right: 16px; max-width: none; }
         h1 { margin-bottom: 4px; }
-        .big { font-size: 42px; }
+        .big { font-family: var(--figures); font-size: 42px; }
         #result { margin-top: 6px; font-size: 15px; }
         #intro { margin-top: 6px; }
         #status { z-index: 1; top: auto; bottom: 0; height: calc(var(--strip) - 6px); left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 0 12px; align-content: start; text-align: left; font-size: 13px; pointer-events: none; }

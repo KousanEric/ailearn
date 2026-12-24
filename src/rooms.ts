@@ -2,6 +2,7 @@
 import { LEVELS } from './sim/judge.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
+import { loadBones } from './stage/bones.ts';
 import { RoomsStage } from './stage/roomsStage.ts';
 import { ALGORITHM_IDS } from './train/algorithms/index.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
@@ -46,7 +47,7 @@ function decode(v: RecordedView, nq: number): Playing {
 async function main(): Promise<void> {
   el('goal').textContent = String(LEVELS[1].minTiltDeg);
   let status = await getJson<LiveStatus>('status');
-  const info = await getJson<ModelInfo>('model');
+  const [info, bones] = await Promise.all([getJson<ModelInfo>('model'), loadBones('crowd')]);
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
@@ -79,7 +80,7 @@ async function main(): Promise<void> {
   });
 
   const perRoom = numbers.length;
-  const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, info, viewBoxes, perRoom);
+  const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, info, bones, viewBoxes, perRoom);
   const seats: Seat[] = holds.map((t, i) => ({
     ...t,
     member: (stage.crowds[Math.floor(i / perRoom)] as RoomsStage['crowds'][number]).members[i % perRoom] as CrowdMember,
@@ -126,9 +127,13 @@ async function main(): Promise<void> {
     setTimeout(poll, 4000);
   }
 
+  // ?still: draw one picture as soon as everybody is there, then stop (for screenshots on slow computers).
+  const still = new URLSearchParams(location.search).has('still');
   let last = 0;
   function draw(now: number): void {
-    requestAnimationFrame(draw);
+    const tested = status.ais.filter((a) => a.tests.length).length;
+    if (still && seats.filter((s) => s.next || s.view).length < tested) return void setTimeout(() => draw(performance.now()), 300);
+    if (!still) requestAnimationFrame(draw);
     if (now - last < 31) return; // 30 pictures a second, to leave the processor to the training
     last = now;
     for (const seat of seats) {

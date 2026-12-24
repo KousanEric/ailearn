@@ -1,6 +1,6 @@
 // The main page: watch an AI learn, in this browser or in a run trained before.
 import { LEVELS } from './sim/judge.ts';
-import { SimpleStage } from './stage/simpleStage.ts';
+import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
 import { milestones, stuckFor } from './train/history.ts';
 import { BrowserSource, RecordedSource, type Source } from './train/source.ts';
@@ -67,7 +67,7 @@ let problem = '';
 /** Generation the visitor picked, or null to follow the newest test. */
 let picked: number | null = null;
 
-const stage = new SimpleStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
+const stage = new MainStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
 const curve = new Curve(el('curve'), (g) => pick(g));
 const panel = new AdvancedPanel(el('panel'));
 const player = new Player(stage, chooseBrain);
@@ -78,6 +78,8 @@ player.onError = (message) => {
   update();
 };
 
+/** With the room number, because the notes compare rooms by number. */
+const wayName = (id: AlgorithmId): string => `${ALGORITHM_IDS.indexOf(id) + 1}. ${words.ways[id].name} (${words.ways[id].short})`;
 const runName = (s: Source): string => `${s.kind}-${s.config.strategy}-${s.config.runSeed}`;
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
@@ -163,9 +165,9 @@ function buildControls(): void {
   sourcePick.value = choice.kind;
   sourcePick.hidden = recorded.length === 0;
   const offered = choice.kind === 'recorded' ? ALGORITHM_IDS.filter((s) => recorded.some((r) => r.strategy === s)) : ALGORITHM_IDS;
-  strategyPick.replaceChildren(...offered.map((s) => new Option(`${words.ways[s].name} (${words.ways[s].short})`, s)));
+  strategyPick.replaceChildren(...offered.map((s) => new Option(wayName(s), s)));
   strategyPick.value = choice.strategy;
-  strategyPick.title = words.ways[choice.strategy].sentence;
+  strategyPick.title = `${words.ways[choice.strategy].sentence} ${words.ways[choice.strategy].differs}`;
   panel.build(words, choice, choice.seed, MOST_WORKERS, choice.kind === 'browser', {
     change(s) {
       Object.assign(choice, s);
@@ -208,7 +210,8 @@ function update(): void {
   el('where').textContent =
     problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');
   el('intro').hidden = !untouched;
-  el('intro').textContent = `${words.ways[choice.strategy].name} (${words.ways[choice.strategy].short}): ${words.ways[choice.strategy].sentence}`;
+  const way = words.ways[choice.strategy];
+  el('intro').textContent = `${wayName(choice.strategy)}: ${way.sentence} ${way.differs}`;
 
   const label = source?.kind === 'recorded' ? words.pretrained : untouched ? words.notStarted : problem && !source ? words.states.failed : state === 'ready' && !player.ready ? words.states.loading : words.states[state];
   el('state').textContent = [label, isReplay ? words.replay : '', choice.slow && c ? words.slow : ''].filter(Boolean).join(' · ');

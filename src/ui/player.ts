@@ -2,7 +2,7 @@
 // The checkpoint and the movement always travel together, so a page cannot show one with the numbers of another.
 import type { AttemptResult } from '../sim/chairAttempt.ts';
 import { Figure } from '../stage/figure.ts';
-import type { SimpleStage } from '../stage/simpleStage.ts';
+import type { MainStage } from '../stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRun } from '../train/exported.ts';
 import type { FromReplay, ToReplay } from '../workers/replay.worker.ts';
 import type { Words } from './words.ts';
@@ -27,7 +27,7 @@ export class Player {
   onShow = (): void => {};
   onReady = (): void => {};
   onError = (_message: string): void => {};
-  private readonly stage: SimpleStage;
+  private readonly stage: MainStage;
   private readonly choose: () => Promise<Brain | null>;
   private readonly worker = new Worker(new URL('../workers/replay.worker.ts', import.meta.url), { type: 'module' });
   private readonly retests = new Map<number, (m: Extract<FromReplay, { type: 'retested' }>) => void>();
@@ -39,11 +39,11 @@ export class Player {
   private last = 0;
 
   /** `choose` says which brain comes next, or null for none. */
-  constructor(stage: SimpleStage, choose: () => Promise<Brain | null>) {
+  constructor(stage: MainStage, choose: () => Promise<Brain | null>) {
     this.stage = stage;
     this.choose = choose;
     this.worker.onerror = (e) => this.onError(e.message || 'the physics engine did not start');
-    this.worker.onmessage = (e: MessageEvent<FromReplay>) => this.receive(e.data);
+    this.worker.onmessage = (e: MessageEvent<FromReplay>) => void this.receive(e.data).catch((x: unknown) => this.onError(String(x)));
   }
 
   /** Has the physics engine started, so there is a figure to look at? */
@@ -56,11 +56,12 @@ export class Player {
     return this.pending !== null;
   }
 
-  private receive(m: FromReplay): void {
+  private async receive(m: FromReplay): Promise<void> {
     if (m.type === 'ready') {
-      this.figure = new Figure(m.info);
+      this.figure = new Figure(m.info, await this.stage.bones);
       this.sitting = m.sitting;
       this.figure.pose(m.sitting, m.sitting, 0);
+      if (this.showing) this.figure.number = String(this.showing.checkpoint.generation);
       this.stage.scene.add(this.figure.root);
       this.onReady();
     } else if (m.type === 'attempt') {
@@ -68,6 +69,7 @@ export class Player {
       this.showing = { ...this.pending.brain, result: m.result };
       this.pending = null;
       this.time = 0;
+      if (this.figure) this.figure.number = String(this.showing.checkpoint.generation);
       this.onShow();
     } else if (m.type === 'retested') {
       this.retests.get(m.ask)?.(m);
@@ -101,7 +103,9 @@ export class Player {
   clear(): void {
     this.showing = null;
     this.pending = null;
-    if (this.sitting) this.figure?.pose(this.sitting, this.sitting, 0);
+    if (!this.figure || !this.sitting) return;
+    this.figure.pose(this.sitting, this.sitting, 0);
+    this.figure.number = '';
   }
 
   /** The 20 tests again, compared with the results stored when this brain was first tested. */

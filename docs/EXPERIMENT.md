@@ -70,7 +70,7 @@ Written down now so that we cannot pretend later that we knew it all along:
 ## How we decide
 
 - Two rooms are called different only if the AIs of one room are better in at least 23 of the 25 possible pairs (one AI from each room; a tie counts half). By pure chance alone, 5 against 5 look that different in only about 3 of 100 cases. Otherwise we say "no clear difference".
-- Only the seven comparisons needed for H1 to H4 count as results: rooms 2 to 5 against room 1, and rooms 3 against 2, 4 against 3 and 5 against 4. Whoever compares everything with everything will always find something by chance, so any other difference is called a hint. Even with seven comparisons, there is a chance of up to 1 in 5 that one of them looks different by pure luck. One result alone is therefore weaker than several that point the same way.
+- Only the seven comparisons needed for H1 to H4 count as results: rooms 2 to 5 against room 1, and rooms 3 against 2, 4 against 3 and 5 against 4. Whoever compares everything with everything will always find something by chance, so any other difference is called a hint. Even with seven comparisons, there is a chance of about 1 in 5 that one of them looks different by pure luck. One result alone is therefore weaker than several that point the same way.
 - We report every AI, also the ones that fail.
 - With 5 AIs per room and one task, the result is about **this task, with these settings**. It does not show that one method is better in general.
 
