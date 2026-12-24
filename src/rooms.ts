@@ -83,6 +83,9 @@ async function main(): Promise<void> {
   const levels = Object.keys(EVENTS[event].goal).length;
   const climbs = event !== 'chair';
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
+  /** At most five next to each other, or nobody could see what they do. Ten AIs get two pictures, one above the other. */
+  const PER_VIEW = Math.min(5, numbers.length);
+  const rows = Array.from({ length: Math.ceil(numbers.length / PER_VIEW) }, (_, r) => numbers.slice(r * PER_VIEW, (r + 1) * PER_VIEW));
   /** Pure luck gets no room. It is the control group: a grey line in every curve and the last line of the standings. */
   const rooms = ALGORITHM_IDS.filter((id) => id !== 'luck' && status.ais.some((a) => a.strategy === id));
   const aiOf = (id: AlgorithmId, n: number): LiveAi | undefined => status.ais.find((a) => a.strategy === id && a.number === n);
@@ -90,7 +93,7 @@ async function main(): Promise<void> {
   const curves: MiniCurves[] = [];
   const summaries: HTMLElement[] = [];
   const texts: (() => void)[] = []; // everything that changes with the language
-  const holds: { id: AlgorithmId; number: number; hold: HTMLElement }[] = [];
+  const holds: { id: AlgorithmId; number: number; hold: HTMLElement; view: number; place: number }[] = [];
   rooms.forEach((id) => {
     const room = make('article');
     const h = make('h2');
@@ -102,23 +105,27 @@ async function main(): Promise<void> {
       sentence.textContent = way.sentence;
       differs.textContent = way.differs;
     });
-    const view = make('div', '', 'view');
-    const ais = make('div', '', 'ais');
-    numbers.forEach((n, i) => {
-      const button = make('button', '', 'ai');
-      const name = (): string => aiOf(id, n)?.name ?? `${id}-s${n}`;
-      texts.push(() => (button.title = words.rooms.watch));
-      button.onclick = () => (location.href = LIVE ? `./live.html?event=${event}&ai=${name()}` : `./index.html?watch=${event}-${name()}`);
-      const hold = make('b', '…');
-      button.append(hold, make('span', `AI ${i + 1}`));
-      ais.append(button);
-      holds.push({ id, number: n, hold });
+    const pictures = rows.flatMap((row, r) => {
+      const view = make('div', '', 'view');
+      const ais = make('div', '', 'ais');
+      ais.style.gridTemplateColumns = `repeat(${PER_VIEW}, minmax(0, 1fr))`;
+      row.forEach((n, i) => {
+        const button = make('button', '', 'ai');
+        const name = (): string => aiOf(id, n)?.name ?? `${id}-s${n}`;
+        texts.push(() => (button.title = words.rooms.watch));
+        button.onclick = () => (location.href = LIVE ? `./live.html?event=${event}&ai=${name()}` : `./index.html?watch=${event}-${name()}`);
+        const hold = make('b', '…');
+        button.append(hold, make('span', `AI ${r * PER_VIEW + i + 1}`));
+        ais.append(button);
+        holds.push({ id, number: n, hold, view: viewBoxes.length, place: i });
+      });
+      viewBoxes.push(view);
+      return [view, ais];
     });
     const mini = make('div', '', 'mini');
     const summary = make('p');
-    room.append(h, sentence, differs, view, ais, summary, mini);
+    room.append(h, sentence, differs, ...pictures, summary, mini);
     el('rooms').append(room);
-    viewBoxes.push(view);
     summaries.push(summary);
     curves.push(new MiniCurves(mini, EVENTS[event].goal[1]));
   });
@@ -126,18 +133,19 @@ async function main(): Promise<void> {
   const standings = make('article', '', 'standings');
   el('rooms').append(standings);
 
-  const perRoom = numbers.length;
-  const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, event, info, bones, viewBoxes, perRoom);
-  const seats: Seat[] = holds.map((t, i) => ({
-    ...t,
-    member: (stage.crowds[Math.floor(i / perRoom)] as RoomsStage['crowds'][number]).members[i % perRoom] as CrowdMember,
+  const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, event, info, bones, viewBoxes, PER_VIEW);
+  const seats: Seat[] = holds.map(({ id, number, hold, view, place }) => ({
+    id,
+    number,
+    hold,
+    member: (stage.crowds[view] as RoomsStage['crowds'][number]).members[place] as CrowdMember,
     view: null,
     next: null,
     loading: '',
     attempt: 0,
     since: 0,
   }));
-  for (const seat of seats) seat.member.root.scale.setScalar(0); // nobody is shown before there is a real test to show
+  for (const crowd of stage.crowds) for (const m of crowd.members) m.root.scale.setScalar(0); // nobody is shown before there is a real test to show
 
   function write(): void {
     const w = words.rooms;

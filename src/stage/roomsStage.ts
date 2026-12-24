@@ -1,5 +1,5 @@
-// Five groups of figures, each drawn into its own part of the page. All stand in the same gym:
-// one group is shown at a time, so five pictures need only one floor, one wall and one sun.
+// Groups of figures, each drawn into its own part of the page. All stand in the same gym:
+// one group is shown at a time, so all pictures need only one floor, one wall and one sun.
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { EventId } from '../sim/events.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
@@ -33,10 +33,10 @@ export class RoomsStage {
   private readonly high: number;
   private readonly racing: boolean;
 
-  constructor(canvas: HTMLCanvasElement, event: EventId, info: ModelInfo, bones: Bones, views: HTMLElement[], perRoom: number) {
+  constructor(canvas: HTMLCanvasElement, event: EventId, info: ModelInfo, bones: Bones, views: HTMLElement[], perView: number) {
     this.views = views;
     const { step, lanes, high } = LAYOUT[event];
-    this.width = 0.6 + perRoom * step;
+    this.width = 0.6 + perView * step;
     this.high = high;
     this.racing = event === 'race';
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -46,15 +46,15 @@ export class RoomsStage {
     this.gym = new Gym(this.renderer, this.scene, 'crowd');
     if (this.racing) {
       const track = new Track();
-      track.show(perRoom);
+      track.show(perView);
       this.scene.add(track.root);
       this.gym.light('track');
     }
     this.crowds = views.map(() => {
-      const crowd = new Crowd(event, info, bones, perRoom);
+      const crowd = new Crowd(event, info, bones, perView);
       crowd.members.forEach((m, i) => {
-        if (this.racing) m.root.position.copy(simToWorld(0, ((perRoom - 1) / 2 - i) * LANE, 0));
-        else m.root.position.copy(simToWorld((event === 'chair' ? -0.25 : 0) + (i - (perRoom - 1) / 2) * step, lanes[i % 2 ? 1 : 0], 0));
+        if (this.racing) m.root.position.copy(simToWorld(0, ((perView - 1) / 2 - i) * LANE, 0));
+        else m.root.position.copy(simToWorld((event === 'chair' ? -0.25 : 0) + (i - (perView - 1) / 2) * step, lanes[i % 2 ? 1 : 0], 0));
       });
       crowd.root.visible = false;
       this.scene.add(crowd.root);
