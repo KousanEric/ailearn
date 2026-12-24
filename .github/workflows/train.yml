@@ -1,0 +1,43 @@
+# Trains the AIs on GitHub's computers, one job for each AI, and keeps everything they wrote.
+# Anybody can start it in a copy of this repository and must get the same brains, bit by bit.
+name: Train the rooms
+on:
+  workflow_dispatch:
+    inputs:
+      rooms:
+        description: Rooms (JSON list)
+        default: '["luck","es","grpo","ppo","sac"]'
+      seeds:
+        description: AI numbers (JSON list). 1 to 5 are the experiment, 101 and up are pilots.
+        default: '[1,2,3,4,5]'
+      hours:
+        description: Hours of practice for each AI
+        required: true
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        room: ${{ fromJSON(inputs.rooms) }}
+        seed: ${{ fromJSON(inputs.seeds) }}
+    env:
+      ROOM: ${{ matrix.room }}
+      SEED: ${{ matrix.seed }}
+      HOURS: ${{ inputs.hours }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.0
+      - run: npm ci
+      # Stops half an hour before the time limit, so that what has been learned so far can still be saved.
+      - run: timeout 320m node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --threads 1 || [ $? -eq 124 ]
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.room }}-s${{ matrix.seed }}
+          path: runs/cloud
