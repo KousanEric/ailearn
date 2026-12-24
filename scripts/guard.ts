@@ -1,0 +1,37 @@
+// Keeps a weak charger from emptying the battery during long training (macOS):
+//   node scripts/guard.ts <file with the trainer's process number> [pause below %] [go on above %]
+// Freezes the trainer while the battery is low and wakes it up later. Nothing is lost while it is frozen.
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const [file = '', low = '20', high = '40'] = process.argv.slice(2);
+const pid = Number(readFileSync(file, 'utf8'));
+const command = (): string => {
+  try {
+    return execFileSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' });
+  } catch {
+    return '';
+  }
+};
+if (!command().includes('scripts/rooms.ts')) throw new Error(`process ${pid} is not a trainer`);
+// The display driver of this computer has crashed while switching the screen off, so keep it on.
+spawn('caffeinate', ['-di', '-w', String(pid)], { stdio: 'ignore' });
+let frozen = false;
+const say = (text: string): void => console.log(`${new Date().toLocaleTimeString('en', { hour12: false })}  ${text}`);
+const look = (): void => {
+  if (!command().includes('scripts/rooms.ts')) return say('training is over');
+  const charge = Number(/(\d+)%/.exec(execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }))?.[1] ?? 100);
+  if (!frozen && charge < Number(low)) {
+    process.kill(pid, 'SIGSTOP');
+    frozen = true;
+    say(`battery ${charge}%: training paused`);
+  } else if (frozen && charge >= Number(high)) {
+    process.kill(pid, 'SIGCONT');
+    frozen = false;
+    say(`battery ${charge}%: training goes on`);
+  }
+  setTimeout(look, 30000);
+};
+process.on('exit', () => frozen && process.kill(pid, 'SIGCONT'));
+for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => process.exit());
+look();

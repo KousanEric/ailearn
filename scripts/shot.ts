@@ -10,7 +10,7 @@ const page = await browser.newPage({ viewport: { width, height } });
 const problems: string[] = [];
 page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
 page.on('pageerror', (e) => problems.push(e.message));
-await page.goto(`http://localhost:5180/${path}`);
+await page.goto(`http://localhost:5180/${path}`, { timeout: 170000 });
 const [key, least] = wait.split('>=');
 if (key) await page.waitForFunction(([k, n]) => Number(document.body.dataset[k as string]) >= Number(n), [key, least], { timeout: 170000 }).catch((e: Error) => problems.push(e.message));
 await page.waitForTimeout(1500);

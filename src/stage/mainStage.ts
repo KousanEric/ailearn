@@ -14,6 +14,9 @@ export class MainStage {
   /** Height of the opaque strip at the bottom. The picture ends where it begins. */
   private readonly strip: () => number;
   private side = 0;
+  /** ?still: only one picture every ten seconds, for screenshots on computers that draw without a graphics chip. */
+  private readonly wait = new URLSearchParams(location.search).has('still') && !location.pathname.includes('look') ? 10000 : 0;
+  private drawn = -Infinity;
 
   constructor(strip: number | (() => number) = 0) {
     this.strip = typeof strip === 'number' ? () => strip : strip;
@@ -55,7 +58,9 @@ export class MainStage {
   }
 
   render(): void {
+    if (performance.now() - this.drawn < this.wait) return;
     this.gym.update();
     this.gym.draw(this.camera);
+    this.drawn = performance.now();
   }
 }
