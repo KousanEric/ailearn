@@ -1,0 +1,8 @@
+{
+  "why": "Hopping duel, step 2, second round of settings (D-087): the next mark no longer drowns the balance when level 3 begins. The same levels and hours as in the first round. Without ES, which did not learn level 1 in 48 hours in the first round; GRPO and MBPO are new.",
+  "event": "duel",
+  "rooms": ["ppo", "sac", "td3", "grpo", "mbpo"],
+  "seeds": [111, 112],
+  "hours": 48,
+  "climb": 4
+}
