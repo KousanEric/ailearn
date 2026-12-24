@@ -12,7 +12,7 @@ export const MATS = 0.05; // m
 /** Mats of 2 m x 1.25 m, two rows of three. */
 const [LONG, WIDE] = [2, 1.25];
 /** The pole stands next to the feet of the dummy: not behind it, or it would show another height from every place. */
-const POLE = { x: 0.15, y: 1.62, high: 3, width: 0.05 } as const;
+const POLE = { x: 0.15, y: 1.62, high: 2.5, width: 0.05 } as const;
 
 export function tossPieces(info: ModelInfo): { body: string; kind: TossKind; parts: BufferGeometry[] }[] {
   const canvas = new Map<string, BufferGeometry[]>();
