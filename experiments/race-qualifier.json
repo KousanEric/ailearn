@@ -1,0 +1,8 @@
+{
+  "why": "Which five ways of practising suit the three-legged race best? The rules are in docs/EXPERIMENT-EVENTS.md. Three new AIs for each of the six candidates, up to level 5, 60 hours for every level.",
+  "event": "race",
+  "rooms": ["es", "grpo", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [201, 202, 203],
+  "hours": 60,
+  "climb": 5
+}
