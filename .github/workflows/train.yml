@@ -1,33 +1,48 @@
-# Trains the AIs on GitHub's computers, one job for each AI, and keeps everything they wrote.
-# Anybody can start it in a copy of this repository and must get the same brains, bit by bit.
-name: Train the rooms
+# Trains the AIs on GitHub's computers, one job for each AI.
+# It starts when a new file in experiments/ is pushed: what is going to be tried is public before it begins.
+# At the end every log and every tested brain is stored in the branch results/<name of the file>.
+name: Train
 on:
-  workflow_dispatch:
-    inputs:
-      rooms:
-        description: Rooms (JSON list)
-        default: '["luck","es","grpo","ppo","sac"]'
-      seeds:
-        description: AI numbers (JSON list). 1 to 5 are the experiment, 101 and up are pilots.
-        default: '[1,2,3,4,5]'
-      hours:
-        description: Hours of practice for each AI
-        required: true
+  push:
+    branches: [main]
+    paths: ['experiments/*.json']
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.read.outputs.name }}
+      rooms: ${{ steps.read.outputs.rooms }}
+      seeds: ${{ steps.read.outputs.seeds }}
+      hours: ${{ steps.read.outputs.hours }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: read
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          file=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'experiments/*.json')
+          if [ "$(echo "$file" | grep -c .)" != 1 ]; then echo "push exactly one new file in experiments/, not: $file"; exit 1; fi
+          echo "name=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
+          for key in rooms seeds hours; do echo "$key=$(jq -ce ".$key" "$file")" >> "$GITHUB_OUTPUT"; done
+          cat "$GITHUB_OUTPUT"
+
   train:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        room: ${{ fromJSON(inputs.rooms) }}
-        seed: ${{ fromJSON(inputs.seeds) }}
+        room: ${{ fromJSON(needs.plan.outputs.rooms) }}
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     env:
       ROOM: ${{ matrix.room }}
       SEED: ${{ matrix.seed }}
-      HOURS: ${{ inputs.hours }}
+      HOURS: ${{ needs.plan.outputs.hours }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,8 +51,38 @@ jobs:
       - run: npm ci
       # Stops half an hour before the time limit, so that what has been learned so far can still be saved.
       - run: timeout 320m node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --threads 1 || [ $? -eq 124 ]
+      - run: lscpu | grep 'Model name' > "runs/cloud/$ROOM-s$SEED/computer.txt"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ matrix.room }}-s${{ matrix.seed }}
           path: runs/cloud
+
+  store:
+    needs: [plan, train]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      NAME: ${{ needs.plan.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: found
+          merge-multiple: true
+      - run: |
+          find found -name state.bin -delete # only needed to continue the training, and big
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git rev-parse HEAD)
+          git checkout --orphan "results/$NAME"
+          git rm -rfq --cached .
+          mv found "$RUNNER_TEMP/found"
+          git clean -fdxq
+          mv "$RUNNER_TEMP/found"/* .
+          echo "Trained by the program at commit $commit, experiment $NAME." > README.md
+          git add -A
+          git commit -qm "Results of $NAME"
+          git push origin "results/$NAME"

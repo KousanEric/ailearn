@@ -1,0 +1,6 @@
+{
+  "why": "Does training work on GitHub's computers, how fast is it, and does the same brain come out as on our own computer?",
+  "rooms": ["ppo"],
+  "seeds": [101],
+  "hours": 0.5
+}

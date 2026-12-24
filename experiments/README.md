@@ -1,0 +1,6 @@
+# Experiments
+
+One file for each experiment. Pushing a new file starts it on GitHub's computers, so what is going to be tried is public before anybody knows the result. The logs and all tested brains are then stored in the branch `results/<name>`.
+
+- `pilot-…`: trying out whether the program and the task work. Not part of the comparison.
+- `rooms`: the comparison itself, by the rules in [docs/EXPERIMENT.md](../docs/EXPERIMENT.md).
