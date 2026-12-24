@@ -17,7 +17,7 @@ export function answer(hypothesis: Finding['hypothesis'], ais: readonly LiveAi[]
   const needed = rooms.length * PER_ROOM;
   if (done < needed || rooms.some((id) => of(id).length < PER_ROOM)) return f.open(done, needed);
   const results = planned.map(({ first, second }) => ({ first, second, ...compareRooms(summarise(first, of(first)), summarise(second, of(second))) }));
-  if (hypothesis === 'H1') return f.luck(results.filter((r) => r.hours === 'first' || (r.hours !== 'second' && r.hold === 'first')).length);
+  if (hypothesis === 'H1') return f.luck(results.filter((r) => r.hours === 'first' || (r.hours !== 'second' && r.hold === 'first')).length, results.length);
   const r = results[0]!;
   const [a, b] = [w.ways[r.first].name, w.ways[r.second].name];
   if (r.hours === 'first') return f.sooner(a, b, r.byHours, r.pairs);

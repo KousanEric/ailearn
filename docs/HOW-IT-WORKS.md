@@ -22,11 +22,14 @@ Practise, learn from it, repeat. This is the only part that differs between the 
 
 | Room | It practises | Then it learns like this |
 |---|---|---|
-| 1 Pure luck | 64 new random brains, one try each | It keeps the best brain so far. Nothing else. |
-| 2 ES | 64 slightly changed copies of its brain, one try each | It moves the brain a little towards the better half of the copies. |
-| 3 GRPO | One brain. From each starting position 8 tries, with small random variations | A try that beat the other 7 makes all its movements more likely; a worse one makes them less likely. |
-| 4 PPO | Exactly like room 3 | A second network, the coach, predicts how many points are still to come. A movement after which things look better than predicted becomes more likely. |
-| 5 SAC | 5 seconds at a time | Everything goes into a notebook (the latest 100 minutes). For every new moment it studies 64 random old ones. Two coaches rate them, and the stricter one counts. |
+| Pure luck | 64 new random brains, one try each | It keeps the best brain so far. Nothing else. |
+| ES | 64 slightly changed copies of its brain, one try each | It moves the brain a little towards the better half of the copies. |
+| PPO | One brain, about 80 seconds of tries, with small random variations | A second network, the coach, predicts how many points are still to come. A movement after which things look better than predicted becomes more likely. |
+| TD3 | 5 seconds at a time, with a little shaking | Everything goes into a notebook (the latest 100 minutes). For every new moment it studies 64 random old ones. Two coaches rate them, and the stricter one counts. The habit changes only at every second study step. |
+| SAC | 5 seconds at a time, with as much variation as it finds useful | The same notebook and the same coaches. Variety earns extra credit, and the habit changes at every study step. |
+| MBPO | Like SAC | It also learns to predict what happens next. Three quarters of what it studies are short moments it has imagined. |
+
+GRPO was in the qualifier and did not reach the final ([why](EXPERIMENT.md#the-qualifier-which-five-are-best-suited)).
 
 What an AI "learns" is always the same thing: those 2,731 numbers change a tiny bit.
 
@@ -39,7 +42,7 @@ After every 15 minutes of practice (simulated time) the AI takes 20 tests from s
 - AI 1 starts with the same brain in every room. So does AI 2, and so on.
 - All rooms get the same body, points, rules and hours of practice.
 - The questions, the numbers of AIs and the rule for "clearly better" were written down before the experiment began: [EXPERIMENT.md](EXPERIMENT.md).
-- Room 1 shows what luck alone can do. A method that does not beat it has taught nothing.
+- Pure luck shows what is possible without learning. A method that does not beat it has taught nothing.
 
 ## 6. What makes it repeatable
 

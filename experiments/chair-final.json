@@ -1,0 +1,6 @@
+{
+  "why": "The final for the chair, level 1, by the rules of docs/EXPERIMENT.md: the five ways of practising that won the qualifier, and pure luck as the control group. Five new AIs for each. The settings do not change any more.",
+  "rooms": ["luck", "es", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [1, 2, 3, 4, 5],
+  "hours": 36
+}

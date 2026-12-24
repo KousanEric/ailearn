@@ -2,15 +2,18 @@
 
 **What is the best way to practise?** Every student asks this question. We let AIs answer it, live, in a browser.
 
-Five rooms, one task: tip a school chair back 12° or more and hold it for 10 seconds, in a physics simulation. Every AI has the same body, the same first brain, the same rules and the same hours of practice. Only one thing is different from room to room: **the way it practises.**
+Five ways of practising, one task: tip a school chair back 12° or more and hold it for 10 seconds, in a physics simulation. Every AI has the same body, the same first brain, the same rules and the same hours of practice. Only one thing is different from room to room: **the way it practises.**
 
-| Room | The way of practising | Known as |
+| Room | How it practises | Known as |
 |---|---|---|
-| 1 | Pure luck | control group: random search, no learning |
-| 2 | Keep what worked | ES, Evolution Strategies |
-| 3 | Compare with others | GRPO, Group Relative Policy Optimization |
-| 4 | With a coach | PPO, Proximal Policy Optimization |
-| 5 | With a notebook | SAC, Soft Actor-Critic |
+| Keep what worked | 64 copies try, the better half leads | ES, Evolution Strategies |
+| With a coach | somebody judges every single movement | PPO, Proximal Policy Optimization |
+| Think twice | a notebook of old tries, slow to change a habit | TD3, Twin Delayed Deep Deterministic Policy Gradient |
+| With a notebook | a notebook of old tries, and credit for variety | SAC, Soft Actor-Critic |
+| In its head | like SAC, and it also practises in its imagination | MBPO, Model-Based Policy Optimization |
+| Pure luck | learns nothing, only draws again | control group |
+
+These five won their places in a qualifier. The other events, standing up back to back and the three-legged race, get their own five.
 
 How the rooms differ, in everyday words, and the rules of the experiment, written down before it started: [docs/EXPERIMENT.md](docs/EXPERIMENT.md).
 
@@ -64,7 +67,7 @@ The skeleton, the chair and the gym are made by the program itself. No 3D models
 
 [MuJoCo](https://mujoco.org) (Apache 2.0), [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [Vitest](https://vitest.dev) (MIT), fonts [Barlow](https://github.com/jpt/barlow) and [Noto Sans SC](https://github.com/notofonts/noto-cjk) (SIL Open Font License 1.1).
 
-The algorithms: [ES](https://arxiv.org/abs/1703.03864) (Salimans and others, 2017), [GRPO](https://arxiv.org/abs/2402.03300) (Shao and others, 2024), [PPO](https://arxiv.org/abs/1707.06347) (Schulman and others, 2017), [SAC](https://arxiv.org/abs/1812.05905) (Haarnoja and others, 2018).
+The algorithms: [ES](https://arxiv.org/abs/1703.03864) (Salimans and others, 2017), [PPO](https://arxiv.org/abs/1707.06347) (Schulman and others, 2017), [TD3](https://arxiv.org/abs/1802.09477) (Fujimoto and others, 2018), [SAC](https://arxiv.org/abs/1812.05905) (Haarnoja and others, 2018), [MBPO](https://arxiv.org/abs/1906.08253) (Janner and others, 2019), and in the qualifier [GRPO](https://arxiv.org/abs/2402.03300) (Shao and others, 2024).
 
 ## AI disclosure
 

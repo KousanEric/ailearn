@@ -220,3 +220,7 @@ Drawing without a graphics chip takes minutes on this laptop when it is busy. `p
 
 **D-068 The track on screen.**
 The race is run on tape on the gym floor: a lane of 1.22 m, a mark every metre, 10 m from line to line. The camera goes along with the runners. "Then and now" puts every stage of the training in its own lane. The band is drawn between the two real shins, and in the class the ropes of the sling are visible, together with how much weight they carry. Before this, the page could stay on "Loading" for ever when the skeleton arrived later than the first attempt, and the published rooms page asked for its results at the wrong address. Both are fixed.
+
+**D-069 The five finalists for the chair: ES, PPO, TD3, SAC and MBPO.**
+GRPO is out: none of its three AIs passed one test in 24 hours of practice. The rule for this was written down before the qualifier began. The four AIs that were still practising could only change the order. The questions changed with the finalists. New are "does it help to practise in your head?" (MBPO against SAC) and "many ways, or one early?" (SAC against TD3); "a coach for every step" is now compared with looking only at the score (PPO against ES), because the twin of PPO is gone. That is nine planned comparisons instead of seven, so the chance that one of them fools us is about 1 in 4 instead of 1 in 5, and EXPERIMENT.md says so.
+Every AI of the final gets 36 hours instead of 24. In the qualifier one AI needed 23.5 hours, so 24 would cut off some that are nearly there.

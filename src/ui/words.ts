@@ -16,13 +16,16 @@ export interface Way {
 
 /** One question the experiment answers, what research on people says about it, and something to try. */
 export interface Finding {
-  hypothesis: 'H1' | 'H2' | 'H3' | 'H4';
+  hypothesis: 'H1' | 'H2' | 'H3' | 'H4' | 'H5';
   question: string;
   people: string;
   sources: readonly { text: string; link: string }[];
   tryIt: string;
 }
 const SOURCES = {
+  practice: { text: 'Macnamara et al., 2014', link: 'https://doi.org/10.1177/0956797614535810' },
+  mental: { text: 'Toth et al., 2020', link: 'https://doi.org/10.1016/j.psychsport.2020.101672' },
+  doubts: { text: 'He et al., 2016', link: 'https://doi.org/10.1371/journal.pcbi.1005023' },
   variety: { text: 'Wu et al., 2014', link: 'https://doi.org/10.1038/nn.3616' },
   feedback: { text: 'Wisniewski et al., 2020', link: 'https://doi.org/10.3389/fpsyg.2019.03087' },
   movement: { text: 'Oppici et al., 2021', link: 'https://doi.org/10.1080/1750984X.2021.1986849' },
@@ -205,7 +208,7 @@ export const EN = {
       short: 'PPO',
       full: 'Proximal Policy Optimization',
       sentence: 'After every round of tries, a coach goes through each movement: did it make things better or worse?',
-      differs: 'The twin of “Compare with others”: same tries, same small steps, only the judge is different. Here every movement is judged by itself. Even in a bad try, three perfect seconds at the start can earn praise.',
+      differs: 'Unlike “Keep what worked”, it does not stop at the final score: every movement is judged by itself. Even in a bad try, three perfect seconds at the start can earn praise. It learns from a try once and then forgets it.',
     },
     td3: {
       name: 'Think twice',
@@ -267,7 +270,7 @@ export const EN = {
     people: 'People',
     tryIt: 'Try it',
     open: (done: number, of: number) => `No answer yet. ${done} of ${of} AIs have finished practising.`,
-    luck: (n: number) => (n === 4 ? 'All four ways of learning clearly beat pure luck.' : n === 0 ? 'No way of learning clearly beat pure luck here.' : `${n} of the 4 ways of learning clearly beat pure luck.`),
+    luck: (n: number, of: number) => (n === of ? `All ${of} ways of learning clearly beat pure luck.` : n === 0 ? 'No way of learning clearly beat pure luck here.' : `${n} of the ${of} ways of learning clearly beat pure luck.`),
     sooner: (a: string, b: string, won: number, of: number) => `Yes, clearly. "${a}" learned it sooner than "${b}" in ${won} of ${of} pairs of AIs.`,
     longer: (a: string, b: string, won: number, of: number) => `Partly. Neither room clearly learned it sooner, but "${a}" got further than "${b}" in ${won} of ${of} pairs of AIs.`,
     other: (a: string, b: string, won: number, of: number) => `No, the other way round: "${b}" did better than "${a}" in ${won} of ${of} pairs of AIs.`,
@@ -277,30 +280,37 @@ export const EN = {
       {
         hypothesis: 'H1',
         question: 'Is practice more than luck?',
-        people: 'People whose movements vary more at the start tended to learn a new movement faster. Not every later study found this.',
-        sources: [SOURCES.variety],
-        tryIt: 'New at something? Do not repeat the same try. Change one small thing each time and watch what happens.',
+        people: 'In sports, the amount of serious practice explains about 18% of the differences between people. That is a lot for one habit, but most of the difference has other reasons.',
+        sources: [SOURCES.practice],
+        tryIt: 'Do not only count hours. After every practice, write down one thing you will do differently next time.',
       },
       {
         hypothesis: 'H2',
-        question: 'Is it enough to look at your score?',
-        people: 'Feedback helps students, and it helps more the more information it carries. That is the result of 435 studies with over 61,000 learners.',
-        sources: [SOURCES.feedback],
-        tryIt: 'Do not only write down your mark. Write down what you did before it: how you studied, when, and for how long.',
-      },
-      {
-        hypothesis: 'H3',
-        question: 'Should somebody judge every single step?',
-        people: 'Beginners learn a movement better when they hear what to change than when they only hear the result. A mere description of the movement helps less than the result. (19 studies of mixed quality.)',
-        sources: [SOURCES.movement],
+        question: 'Does it help when somebody judges every step, not only the final score?',
+        people: 'Feedback helps students, and it helps more the more information it carries (435 studies, over 61,000 learners). Beginners learn a movement better when they hear what to change than when they only hear the result.',
+        sources: [SOURCES.feedback, SOURCES.movement],
         tryIt: 'Film yourself or ask a friend: which second went wrong, and what should I change? Then keep the good seconds.',
       },
       {
-        hypothesis: 'H4',
+        hypothesis: 'H3',
         question: 'Should you go back to old tries?',
         people: 'Coming back to something after a break beats cramming: a review of 317 experiments. And while rats sleep, their brains replay what they did that day.',
         sources: [SOURCES.spacing, SOURCES.sleep],
         tryIt: 'Keep a notebook of your mistakes, and open it again next week.',
+      },
+      {
+        hypothesis: 'H4',
+        question: 'Does it help to practise in your head?',
+        people: 'Yes: imagining a movement without moving makes people better at it, in a review of 37 studies.',
+        sources: [SOURCES.mental],
+        tryIt: 'Before your next free throw or vocabulary test, close your eyes and go through it once, second by second.',
+      },
+      {
+        hypothesis: 'H5',
+        question: 'Try many ways, or settle on one early?',
+        people: 'People whose movements vary more at the start learned a new movement faster in one well-known study. A later one found no such rule. Nobody knows for sure yet.',
+        sources: [SOURCES.variety, SOURCES.doubts],
+        tryIt: 'New at something? Change one small thing each time and watch what happens. Settle on one way later.',
       },
     ] as readonly Finding[],
   },
@@ -436,7 +446,7 @@ export const ZH: Words = {
     luck: { name: '纯靠运气', short: '对照组', full: '随机搜索，不学习', sentence: '什么都不学。每轮随机试 64 个新大脑，留下运气最好的。', differs: '和其他房间都不同：它从不在原有的基础上改进。谁赢不了这间，就等于什么都没学到。' },
     es: { name: '留下好的', short: 'ES', full: '进化策略', sentence: '64 个略有不同的分身各试一次，下一个大脑向较好的一半靠拢。', differs: '和「纯靠运气」不同，它会在原有的基础上改进。和其他房间不同，它只看最后总分，从不问是哪个动作得的分。' },
     grpo: { name: '和别人比', short: 'GRPO', full: '组内相对策略优化', sentence: '从同一个起点试 8 次，以后多做较好那几次里的动作。', differs: '和「有教练」是双胞胎：试法一样，步子一样小，只有打分的人不同。这里整次一起算：只要这次不如别的几次，连开头完美的三秒也算差。' },
-    ppo: { name: '有教练', short: 'PPO', full: '近端策略优化', sentence: '每轮练完，教练逐个动作点评：这一下让情况变好还是变坏？', differs: '和「和别人比」是双胞胎：试法一样，步子一样小，只有打分的人不同。这里逐个动作算：哪怕整次很糟，开头完美的三秒也能受表扬。' },
+    ppo: { name: '有教练', short: 'PPO', full: '近端策略优化', sentence: '每轮练完，教练逐个动作点评：这一下让情况变好还是变坏？', differs: '和「留下好的」不同，它不只看最后总分，而是逐个动作点评：哪怕整次很糟，开头完美的三秒也能受表扬。每次尝试只学一遍，学完就忘。' },
     td3: { name: '三思而行', short: 'TD3', full: '双延迟深度确定性策略梯度', sentence: '有笔记本和两位教练。教练学两次，它才改一次习惯。', differs: '是「记笔记」的表亲：笔记本一样，教练人数一样。但它对每种情况只认准一个最好的动作，尝试不同做法没有加分，改习惯的次数也只有一半。' },
     sac: { name: '记笔记', short: 'SAC', full: '柔性演员-评论家', sentence: '把每一刻都记下来，反复翻看旧笔记，还有两位教练。尝试不同做法有额外加分。', differs: '和「有教练」一样，每个动作都有人点评。但那间学完一轮就忘掉，这间会把同一次摔倒翻出来看几十遍。' },
     mbpo: { name: '在脑中练', short: 'MBPO', full: '基于模型的策略优化', sentence: '先学会预测接下来会发生什么，再在想象里多练一些短短的片段。', differs: '学习方法和「记笔记」一样。但它看的内容只有四分之一真的发生过，其余是它自己想象出来的，每次只想象十分之一秒。' },
@@ -479,17 +489,18 @@ export const ZH: Words = {
     people: '关于人的研究',
     tryIt: '试试看',
     open: (done, of) => `还没有答案。${of} 个 AI 里有 ${done} 个练完了。`,
-    luck: (n) => (n === 4 ? '四种学习方法都明显胜过纯靠运气。' : n === 0 ? '在这里，没有一种学习方法明显胜过运气。' : `4 种学习方法里，有 ${n} 种明显胜过纯靠运气。`),
+    luck: (n, of) => (n === of ? `${of} 种学习方法都明显胜过纯靠运气。` : n === 0 ? '在这里，没有一种学习方法明显胜过运气。' : `${of} 种学习方法里，有 ${n} 种明显胜过纯靠运气。`),
     sooner: (a, b, won, of) => `是，很明显。${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”先学会。`,
     longer: (a, b, won, of) => `部分是。谁先学会看不出明显差别，但 ${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”成绩更好。`,
     other: (a, b, won, of) => `不是，正好相反：${of} 对 AI 里，有 ${won} 对是“${b}”比“${a}”做得好。`,
     none: (a, b) => `在这个任务里，“${a}”和“${b}”没有明显差别。`,
     rule: '25 对里至少有 23 对一致，我们才说“明显”。纯靠运气出现这种情况的机会，大约是 100 次里 3 次。',
     items: [
-      { hypothesis: 'H1', question: '练习比碰运气强吗？', people: '学新动作时，一开始变化较多的人往往学得更快。不过后来的研究并不都这么认为。', sources: [SOURCES.variety], tryIt: '刚开始学什么东西？别每次都一模一样。每次只改一个小地方，看看会怎样。' },
-      { hypothesis: 'H2', question: '只看分数够吗？', people: '反馈能帮助学生，而且信息越具体，帮助越大。这是 435 项研究、6.1 万多名学习者的结果。', sources: [SOURCES.feedback], tryIt: '别只记下考了几分。记下之前做了什么：怎么学的、什么时候学的、学了多久。' },
-      { hypothesis: 'H3', question: '需要有人点评每一步吗？', people: '初学者听到“该怎么改”，比只听到结果学得更好。如果只是描述动作，反而不如告诉结果。（19 项研究，质量不一。）', sources: [SOURCES.movement], tryIt: '把自己拍下来，或请朋友看：哪一秒出了错？该怎么改？做得好的那几秒要保留。' },
-      { hypothesis: 'H4', question: '要不要回头看以前的尝试？', people: '隔一段时间再复习，胜过临时抱佛脚：这是一篇汇总了 317 个实验的综述。老鼠睡觉时，大脑也会重放当天的经历。', sources: [SOURCES.spacing, SOURCES.sleep], tryIt: '准备一本错题本，下星期再翻开看一遍。' },
+      { hypothesis: 'H1', question: '练习比碰运气强吗？', people: '在体育里，认真练习的多少大约能解释人与人之间 18% 的差别。对一个习惯来说已经很多，但大部分差别另有原因。', sources: [SOURCES.practice], tryIt: '别只数练了几小时。每次练完写下一件事：下次要改哪里。' },
+      { hypothesis: 'H2', question: '有人点评每一步，比只看总分强吗？', people: '反馈能帮助学生，而且信息越具体，帮助越大（435 项研究，6.1 万多名学习者）。初学者听到“该怎么改”，比只听到结果学得更好。', sources: [SOURCES.feedback, SOURCES.movement], tryIt: '把自己拍下来，或请朋友看：哪一秒出了错？该怎么改？做得好的那几秒要保留。' },
+      { hypothesis: 'H3', question: '要不要回头看以前的尝试？', people: '隔一段时间再复习，胜过临时抱佛脚：这是一篇汇总了 317 个实验的综述。老鼠睡觉时，大脑也会重放当天的经历。', sources: [SOURCES.spacing, SOURCES.sleep], tryIt: '准备一本错题本，下星期再翻开看一遍。' },
+      { hypothesis: 'H4', question: '在脑子里练，有用吗？', people: '有用：一篇汇总了 37 项研究的综述发现，只在脑中想象动作、身体不动，也能让人做得更好。', sources: [SOURCES.mental], tryIt: '下次罚球或听写之前，闭上眼睛，一秒一秒地在脑子里过一遍。' },
+      { hypothesis: 'H5', question: '多试几种做法，还是早早认准一种？', people: '一项著名研究发现，一开始动作变化较多的人学得更快。后来另一项研究没有发现这种规律，目前还没有定论。', sources: [SOURCES.variety, SOURCES.doubts], tryIt: '刚开始学什么东西？每次只改一个小地方，看看会怎样。以后再固定下来。' },
     ],
   },
   safety: '模拟演示，请勿模仿。',
