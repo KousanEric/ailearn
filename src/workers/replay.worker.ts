@@ -30,8 +30,11 @@ const engine = loadMujoco({ locateFile: () => wasmUrl });
 const ready = engine.then((mj) => new RolloutWorker(mj));
 ready.catch((e: unknown) => post({ type: 'error', message: String(e) }));
 
-self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
-  const m = e.data;
+/** One after the other: the page needs the description of the world before the first attempt in it. */
+let queue = Promise.resolve();
+self.onmessage = (e: MessageEvent<ToReplay>): void => void (queue = queue.then(() => answer(e.data)));
+
+async function answer(m: ToReplay): Promise<void> {
   try {
     const worker = await ready;
     if (m.type === 'world') {
@@ -62,4 +65,4 @@ self.onmessage = async (e: MessageEvent<ToReplay>): Promise<void> => {
   } catch (err) {
     post({ type: 'error', message: String(err) });
   }
-};
+}

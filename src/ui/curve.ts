@@ -113,7 +113,9 @@ export class Curve {
     }
     for (const e of exams) {
       const x = this.x(e.generation);
-      add('text', { fill: INK, 'font-size': 12, x: x + 10, y: y(0.5) - 6 }, this.words.exam(e.passed, e.of));
+      // Near the right end there is only room on the left.
+      const flip = x > this.right - 230;
+      add('text', { fill: INK, 'font-size': 12, x: x + (flip ? -10 : 10), y: y(0.5) - 6, ...(flip && { 'text-anchor': 'end' }) }, this.words.exam(e.passed, e.of));
     }
     this.svg.setAttribute('aria-label', this.words.label(trainedTo, tests.at(-1)?.passed ?? 0, tests.at(-1)?.of ?? 20));
   }

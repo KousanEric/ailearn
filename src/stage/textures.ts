@@ -230,7 +230,7 @@ export function metreMarks(length: number): Texture {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillStyle = '#1E2422';
-  c.font = '600 84px "Barlow Semi Condensed", system-ui, sans-serif';
+  c.font = '600 66px "Barlow Semi Condensed", system-ui, sans-serif';
   for (let x = 0; x <= length; x++) c.fillText(x === 0 || x === length ? `${x} m` : String(x), metre * (x + 0.5), canvas.height / 2 + 4);
   return finish(canvas, true, false);
 }

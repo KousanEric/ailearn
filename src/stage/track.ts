@@ -20,12 +20,13 @@ export class Track {
   private readonly ends = tape('#D8572A', 1);
   private readonly ticks = tape('#1F4E79', 1);
   private readonly numbers = new MeshStandardMaterial({ map: metreMarks(LENGTH), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 });
-  private lanes = 0;
+  private shown = 0;
 
-  /** The lanes lie next to each other, the same number on both sides of y = 0. */
-  show(lanes: number): void {
-    if (lanes === this.lanes) return;
-    this.lanes = lanes;
+  /** The lanes lie next to each other, the same number on both sides of y = 0. `marks`: start, finish and metres. */
+  show(lanes: number, marks = true): void {
+    const wanted = marks ? lanes : -lanes;
+    if (wanted === this.shown) return;
+    this.shown = wanted;
     for (const m of this.root.children as Mesh<PlaneGeometry>[]) m.geometry.dispose();
     this.root.clear();
     const near = (-lanes * LANE) / 2;
@@ -39,11 +40,12 @@ export class Track {
     for (let i = 0; i <= lanes; i++) {
       const y = near + i * LANE;
       add(LENGTH + BEFORE + AFTER, TAPE, (LENGTH + AFTER - BEFORE) / 2, y, this.lines);
-      for (let x = 1; x < LENGTH; x++) add(0.03, 0.16, x, y, this.ticks);
+      for (let x = 1; marks && x < LENGTH; x++) add(0.03, 0.16, x, y, this.ticks);
     }
+    if (!marks) return;
     for (const x of [0, LENGTH]) add(0.07, lanes * LANE + TAPE, x, 0, this.ends);
     // Metres from the start, painted in front of the nearest lane.
     // Stretched away from the viewer, like writing on a road.
-    add(LENGTH + 1, 0.7, LENGTH / 2, near - 0.48, this.numbers);
+    add(LENGTH + 1, 0.6, LENGTH / 2, near - 0.42, this.numbers);
   }
 }

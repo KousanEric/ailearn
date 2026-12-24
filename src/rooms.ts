@@ -146,7 +146,7 @@ async function main(): Promise<void> {
       if (!ais.length) return void (summary.textContent = w.nobody);
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
       const learned = ais.filter((a) => a.learnedAt !== null).length;
-      summary.textContent = `${w.learned(learned, ais.length)} ${least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
+      summary.textContent = `${w.learned(learned, ais.length)} ${learned === ais.length ? '' : least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
     });
     // The questions were written down for the chair. Other events only show who learned what.
     el('findings').hidden = event !== 'chair';

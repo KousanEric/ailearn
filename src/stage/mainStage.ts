@@ -135,8 +135,12 @@ export class MainStage {
     lines.forEach(([a, b], i) => {
       const m = new Mesh(new PlaneGeometry(1.3, 1), new MeshStandardMaterial({ map: floorText(a, b), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }));
       m.rotateX(-Math.PI / 2);
-      m.position.copy(this.placeInRow(i, lines.length)).add(this.racing ? simToWorld(-0.95, 0, 0.003) : simToWorld(0.3, -0.95, 0.003));
-      if (this.racing) m.scale.setScalar(0.9);
+      m.position.copy(this.placeInRow(i, lines.length)).add(this.racing ? simToWorld(0.85, 0, 0.003) : simToWorld(0.3, -0.95, 0.003));
+      // The lanes are seen from the front: the writing is in front of the runners and faces the viewer.
+      if (this.racing) {
+        m.rotateOnWorldAxis(new Vector3(0, 1, 0), Math.PI / 2);
+        m.scale.setScalar(0.85);
+      }
       m.receiveShadow = true;
       this.signs.add(m);
     });
@@ -165,7 +169,7 @@ export class MainStage {
     Object.assign(this.drag, { around: 0, above: 0, zoom: 1 });
     this.count = n;
     this.sharper(Math.min(devicePixelRatio, 2));
-    if (this.racing) this.track.show(n > 5 ? 6 : n);
+    if (this.racing) this.track.show(n > 5 ? 6 : n, n <= 5); // a class does not start on the line
     this.to = this.best();
     this.started = this.calm.matches ? -Infinity : performance.now();
   }
@@ -205,7 +209,7 @@ export class MainStage {
     }
     if (this.count > 1) {
       const width = this.count * this.layout.gap + 1;
-      const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), 5.5);
+      const far = Math.max(width / (2 * Math.tan(15 * RAD) * aspect), this.layout === LAYOUT.chair ? 5.5 : 7.4);
       return { at: simToWorld(0, 0, 0.7), far, around: -78, above: 11, aside: 0, down: wide ? 0.14 : 0.16 };
     }
     if (this.layout === LAYOUT.backs) {
