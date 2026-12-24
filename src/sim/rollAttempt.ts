@@ -16,7 +16,8 @@ const ONE_WEIGHT = 60 * 9.81;
 const TORQUE_LIMIT = PERSON_JOINTS.map((j) => Math.max(j.neg, j.pos));
 const FOOT_MIDDLE = LEN.foot * 0.24;
 const HALF_SOLE = 0.045;
-export const ROLL_BRAIN: BrainShape = { obs: 92, hidden: 64, act: ROLL_MOVES, moves: ROLL_MOVES, first: 0.1, vary: 0.3 };
+/** At level 1 the log is locked: its speed (sense 79) and how quickly it gets faster (80) count as varying by 1 rad/s and 2 rad/s² from the beginning. */
+export const ROLL_BRAIN: BrainShape = { obs: 92, hidden: 64, act: ROLL_MOVES, moves: ROLL_MOVES, first: 0.1, vary: 0.3, least: { 79: 1, 80: 2 } };
 
 const bell = (x: number): number => 1 / (1 + x * x);
 

@@ -324,3 +324,22 @@ Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every le
 - *A second reason, which needs no change.* Two other senses say where to go: to the next mark, or in a duel to the opponent. Somebody who has not yet learned level 3 (hopping to marks) has never seen a goal a metre away, and falls. Only AIs that have passed levels 3 and 4 will begin with duels. In a trial run the others are not told where the opponent is.
 - *Before the training of the duels begins,* everybody who has passed the basics has to beat the untrained brain in such a trial run. The running basics are not touched by any of this.
 - *Log rolling* has senses about the opponent too and will need the same step.
+
+**D-087 Senses that wake up at a later level: second round of settings for the hopping duel and log rolling. (2026-12-24)**
+- *What we saw.* In the first pilot of the hopping duel, TD3 number 102 passed level 2 (hopping on the spot) in every one of its 20 tests. Then level 3 began, hopping to marks. In the next 19 hours of practice not one test attempt was passed, and the sling still carried as much as on the first day.
+- *Why.* It is the fault of D-086 again, at another place. Every sense is divided by how much it has varied so far. "How far away is the next mark?" hardly varies as long as there is nowhere to go: by 0.1 m, because it is then the distance to the spot on which one should stay. So on the first day of level 3, a mark one metre away was more than the largest value a brain can read, and it drowned the balance: the same brain that had hopped for 10 seconds fell after 0.8.
+- *The check.* The same stored brain, without any more practice, 30 new starts at every level. Only the smallest allowed spread of these two senses was changed:
+
+| The next mark counts as varying by at least | Level 2 passed | Level 3 passed | Stays up at level 3 (median) | Marks reached in all 30 |
+|---|---|---|---|---|
+| as it was (they had varied by 0.11 m and 0.10 m) | 30 of 30 | 0 of 30 | 0.8 s | 0 |
+| 0.25 m | 30 of 30 | 0 of 30 | 0.9 s | 3 |
+| 0.5 m | 30 of 30 | 7 of 30 | 4.0 s | 37 |
+| **1 m** | 28 of 30 | 2 of 30 | 10.0 s (the whole attempt) | 35 |
+| 2 m | 26 of 30 | 0 of 30 | 10.0 s | 17 |
+
+- *What we chose.* 1 m, for three reasons: nobody forgets to stand, there is still a pull towards the mark, and it is the same natural size that the senses about the opponent get before the first duel. It is one brain of one way of practising, so the table shows the fault clearly but does not prove that 1 m is the best number.
+- *The same trap elsewhere.* We measured all senses of all events at all levels. In log rolling the log is locked at level 1, so its speed, and how quickly it gets faster, would have arrived a hundred times too large at level 2. They now count as varying by at least 1 rad/s and 2 rad/s². In the toss, "how high it still has to go" is always zero until level 3 and now counts as varying by 1 m. The rule is `least` in the shape of the brain; `tests/wakingSenses.test.ts` checks it in all three events and for all six ways of practising.
+- *What it does not touch.* The chair and back to back have no such senses. Their training is unchanged, checked byte for byte for the chair.
+- *An honest limit of the race.* The race has it too: "which leg comes next" is always zero at level 1. Its qualifier is running and keeps its rule, which is the same for everybody. But ways of practising that recover badly from such a shock may look worse there than they are.
+- *Rounds.* `duel-basics-2` and `roll-basics-2` are the second of at most three rounds of settings. For log rolling the first round had not begun yet. Everybody starts from zero, two AIs for every way of practising. On the log all six ways take part, because each event has to choose its own five. In the hopping duel ES is left out: both of its AIs practised level 1, standing on one foot, for the full 48 hours and never passed it. That leaves five.

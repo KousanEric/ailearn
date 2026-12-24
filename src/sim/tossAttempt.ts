@@ -19,7 +19,8 @@ const WHO = [0, 1, 2] as const;
 const FOOT_MIDDLE = LEN.foot * 0.24;
 /** From the elbow to the middle of the hand. */
 const HAND = LEN.forearm + LEN.hand / 2;
-export const TOSS_BRAIN: BrainShape = { obs: 125, hidden: 64, act: TOSS_MOVES, moves: TOSS_MOVES, first: 0.1, vary: 0.3 };
+/** Until level 3 nothing has to be tossed: how high it still has to go (sense 123) counts as varying by 1 m from the beginning. */
+export const TOSS_BRAIN: BrainShape = { obs: 125, hidden: 64, act: TOSS_MOVES, moves: TOSS_MOVES, first: 0.1, vary: 0.3, least: { 123: 1 } };
 
 /** The way everybody looks: A towards minus y, B towards plus y, C towards plus x. */
 const AHEAD = PLACES.map(({ looks }) => (looks === 0 ? [1, 0] : [0, Math.sign(looks)]) as [number, number]);

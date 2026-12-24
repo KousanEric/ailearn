@@ -19,7 +19,8 @@ const HEEL = -LEN.foot * 0.26;
 const TOE = LEN.foot * 0.74;
 const MID = (HEEL + TOE) / 2;
 /** Untrained brains begin with small movements, as in the race, and for the same reason. */
-export const DUEL_BRAIN: BrainShape = { obs: 74, hidden: 64, act: DUEL_MOVES, moves: DUEL_MOVES, first: 0.1, vary: 0.3 };
+/** Until level 3 there is nowhere to go: the next mark (senses 61 and 62) counts as varying by 1 m from the beginning. */
+export const DUEL_BRAIN: BrainShape = { obs: 74, hidden: 64, act: DUEL_MOVES, moves: DUEL_MOVES, first: 0.1, vary: 0.3, least: { 61: 1, 62: 1 } };
 /** Where to go, seen from the own foot: the next mark, or in a duel the opponent. */
 export const GOAL_SENSES = [61, 63] as const;
 /** The senses that are about the opponent: the first one, and the one after the last. All zero for somebody who is alone. */

@@ -29,7 +29,7 @@ export const ES: Algorithm = {
   learn(m, runSeed, results) {
     const mind = m as EsMind;
     const state: EsState = { ...mind, generation: mind.round };
-    const next = update(state, es, runSeed, results.flatMap((r) => r.results.map((a) => a.score)), results.flatMap((r) => r.obsStats));
+    const next = update(state, es, runSeed, results.flatMap((r) => r.results.map((a) => a.score)), results.flatMap((r) => r.obsStats), mind.shape.least);
     Object.assign(mind, { round: next.generation, params: next.params, adamM: next.adamM, adamV: next.adamV, obsStats: next.obsStats, norm: next.norm });
   },
 };

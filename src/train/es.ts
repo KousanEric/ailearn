@@ -1,6 +1,6 @@
 // Evolution strategy: try many slightly different brains, move towards the ones that did better.
 import { Rng, fillNoise, mixSeed } from '../sim/det.ts';
-import { type ObsNorm, SITTING_BRAIN, initialParams, neutralNorm } from '../sim/policy.ts';
+import { type BrainShape, type ObsNorm, SITTING_BRAIN, initialParams, neutralNorm } from '../sim/policy.ts';
 
 export interface EsConfig {
   pairs: number; // every pair is one random change and its exact opposite
@@ -85,12 +85,12 @@ export function newState(runSeed: number, shape = SITTING_BRAIN): EsState {
 }
 
 /** One parameter update. Returns a new state; the old one stays valid as a checkpoint. */
-export function update(state: EsState, cfg: EsConfig, runSeed: number, scores: readonly number[], obsStats: readonly Float64Array[]): EsState {
-  return applyWeights(state, cfg, runSeed, rankWeights(scores, cfg.ranking), obsStats);
+export function update(state: EsState, cfg: EsConfig, runSeed: number, scores: readonly number[], obsStats: readonly Float64Array[], least?: BrainShape['least']): EsState {
+  return applyWeights(state, cfg, runSeed, rankWeights(scores, cfg.ranking), obsStats, least);
 }
 
 /** The same update for any way of deciding how much each sample counts. */
-export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, weights: readonly number[], obsStats: readonly Float64Array[]): EsState {
+export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, weights: readonly number[], obsStats: readonly Float64Array[], least?: BrainShape['least']): EsState {
   const size = state.params.length;
   const step = new Float64Array(size);
   for (let p = 0; p < cfg.pairs; p++) {
@@ -122,10 +122,11 @@ export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, wei
   }
   const sums = Float64Array.from(state.obsStats);
   for (const s of obsStats) for (let i = 0; i < sums.length; i++) sums[i] = (sums[i] as number) + (s[i] as number);
-  return { generation: t, params, adamM, adamV, obsStats: sums, norm: normFrom(sums) };
+  return { generation: t, params, adamM, adamV, obsStats: sums, norm: normFrom(sums, least) };
 }
 
-export function normFrom(sums: Float64Array): ObsNorm {
+/** `least`: see BrainShape. */
+export function normFrom(sums: Float64Array, least: BrainShape['least'] = {}): ObsNorm {
   const obs = (sums.length - 1) / 2;
   const n = sums[2 * obs] as number;
   const norm = neutralNorm(obs);
@@ -134,7 +135,7 @@ export function normFrom(sums: Float64Array): ObsNorm {
     const mean = (sums[i] as number) / n;
     const variance = Math.max(0, (sums[obs + i] as number) / n - mean * mean);
     norm.mean[i] = mean;
-    norm.scale[i] = 1 / Math.sqrt(variance + 1e-4);
+    norm.scale[i] = Math.min(1 / Math.sqrt(variance + 1e-4), 1 / (least[i] ?? 0));
   }
   return norm;
 }

@@ -16,7 +16,7 @@ function alone(id: AlgorithmId): Mind {
   const mind = ALGORITHMS[id].start(3, DUEL_BRAIN);
   const { obs } = DUEL_BRAIN;
   mind.obsStats = Float64Array.from({ length: 2 * obs + 1 }, (_, i) => (i === 2 * obs ? 1000 : about(i % obs) ? 0 : i < obs ? 100 : 500));
-  mind.norm = normFrom(mind.obsStats);
+  mind.norm = normFrom(mind.obsStats, mind.shape.least);
   return mind;
 }
 const seen = (opponent: number): Float64Array => Float64Array.from({ length: DUEL_BRAIN.obs }, (_, i) => (about(i) ? opponent * (1 + (i % 3)) : 0.3 * Math.sin(i)));

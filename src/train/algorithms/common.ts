@@ -71,7 +71,7 @@ export const oneByOne = (brain: Brain, runSeed: number, task: Task, how: Explore
 /** Remember the average and spread of everything seen, so all inputs of the brain have a similar size. */
 export function noteWhatWasSeen(mind: Mind, results: readonly JobResult[]): void {
   for (const r of results) for (const s of r.obsStats) for (let i = 0; i < s.length; i++) mind.obsStats[i]! += s[i]!;
-  mind.norm = normFrom(mind.obsStats);
+  mind.norm = normFrom(mind.obsStats, mind.shape.least);
 }
 
 /** Exactly what Policy does with its inputs. */

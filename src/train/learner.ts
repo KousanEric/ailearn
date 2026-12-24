@@ -109,9 +109,9 @@ export class Learner {
     this.task = task;
     const { brain } = EVENTS[task.event];
     this.s = from ?? { mind: algorithm.start(seed, brain), counters: newCounters() };
-    // Runs stored before every event had its own size of brain did not write the size down.
+    // What an event says about its brains holds for stored ones too: old runs did not write the size down, or not all of it.
     const { mind } = this.s as { mind: Partial<Record<'notebook' | 'dreams', Partial<Mind>>> & Partial<Mind> };
-    for (const part of [mind, mind.notebook, mind.dreams]) if (part) part.shape ??= brain;
+    for (const part of [mind, mind.notebook, mind.dreams]) if (part) part.shape = brain;
   }
 
   get snapshot(): Snapshot {

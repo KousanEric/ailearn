@@ -31,7 +31,7 @@ export function meetOpponents<M extends Mind>(mind: M, senses: Senses): M {
   // As if these senses had varied by about 1 (a metre, a metre per second) all the time. What is really seen is added from now on.
   const n = m.obsStats[2 * obs]!;
   for (let i = senses[0]; i < senses[1]; i++) [m.obsStats[i], m.obsStats[obs + i]] = [0, n];
-  m.norm = normFrom(m.obsStats);
+  m.norm = normFrom(m.obsStats, mind.shape.least);
   return mind;
 }
 

@@ -15,6 +15,12 @@ export interface BrainShape {
   readonly first?: number;
   /** How much PPO and GRPO vary every movement at the beginning, as a share of the full movement. 0.15 if left out. */
   readonly vary?: number;
+  /**
+   * Senses that stay (almost) still at the first levels and come to life at a later one: how much they count as varying
+   * at least, in their own unit. Every sense is divided by how much it has varied so far. Without this, "the next mark is
+   * 1 m away" drowned everything else on the first day it meant anything, and whoever could stand forgot it (D-087).
+   */
+  readonly least?: Readonly<Record<number, number>>;
 }
 /**
  * The brain for sitting events. Its answers: 6 movements that left and right do together, then 5 differences
