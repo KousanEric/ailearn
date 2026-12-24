@@ -337,8 +337,36 @@ export class HopAttempts implements EventSim {
   }
 }
 
+/**
+ * How a match was won. knocked: the two touched less than a second before the loser lost. dodged: the loser charged,
+ * missed, and lost less than a second later. alone: the loser simply lost, or broke the rule about heads.
+ */
+export type How = 'knocked' | 'dodged' | 'alone';
+export const HOW = {
+  /** A charge: the standing foot came this much closer to where the other one stood, within `within` seconds. Falling over is not a charge. */
+  charge: 0.5, // m
+  /** A dodge: the winner has hopped this far away from that place. Standing still is not dodging. */
+  away: 0.25, // m
+  within: 1, // s
+} as const;
+/** Where both feet were, fifty times a second, since the last touch: [ax, ay, bx, by]. The last one is the moment of losing. */
+export function dodged(path: readonly (readonly number[])[], winner: 0 | 1): boolean {
+  const n = Math.round(HOW.within / CONTROL_DT);
+  const [w, l] = [2 * winner, 2 - 2 * winner];
+  const apart = (a: readonly number[], i: number, b: readonly number[], j: number): number => length(a[i]! - b[j]!, a[i + 1]! - b[j + 1]!);
+  const end = path.length - 1;
+  for (let from = Math.max(0, end - 2 * n); from < end; from++) {
+    const was = path[from]!;
+    if (apart(path[end]!, w, was, w) < HOW.away) continue;
+    for (let to = Math.max(from + 1, end - n); to <= Math.min(end, from + n); to++) if (apart(was, l, was, w) - apart(path[to]!, l, was, w) >= HOW.charge) return true;
+  }
+  return false;
+}
+
 export interface Match extends Verdict {
   seed: number;
+  /** null for a draw. */
+  how: How | null;
   physicsSteps: number;
   bumps: number;
   separations: number;
@@ -368,6 +396,8 @@ export class Duels {
     const frames: Float32Array[] = record ? [sim.qposCopy()] : [];
     for (const l of last) l.fill(0);
     let steps = 0;
+    let [touched, fair] = [-Infinity, 0];
+    let path: number[][] = [];
     while (!judge.verdict) {
       // Both look before either of them moves.
       if (steps % STEPS_PER_ACTION === 0) {
@@ -385,12 +415,25 @@ export class Duels {
         sim.takePlaces();
         senses.begin();
         for (const l of last) l.fill(0);
+        path = [];
+        touched = -Infinity;
+      }
+      // Nobody has lost yet: from the first loss on, only the time for a draw is still running.
+      if (!judge.watch[0].lost && !judge.watch[1].lost) {
+        if (senses.around.touching) {
+          touched = steps;
+          path = [];
+        } else if (steps % STEPS_PER_ACTION === 0) path.push([...people[0].foot, ...people[1].foot]);
+        fair = steps;
       }
       if (record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
       if (steps % STEPS_PER_ACTION === 0 || judge.verdict) moment?.(people);
     }
     const verdict = judge.verdict;
-    return { ...verdict, seed, physicsSteps: sim.totalSteps - before, bumps: judge.bumps, separations: judge.separations, hops: [judge.watch[0].allHops, judge.watch[1].allHops], frames };
+    const { winner } = verdict;
+    const own = winner !== null && verdict.losses[1 - winner] === 'head';
+    const how = winner === null ? null : own ? 'alone' : (fair - touched) * TIMESTEP < HOW.within ? 'knocked' : dodged(path, winner) ? 'dodged' : 'alone';
+    return { ...verdict, seed, how, physicsSteps: sim.totalSteps - before, bumps: judge.bumps, separations: judge.separations, hops: [judge.watch[0].allHops, judge.watch[1].allHops], frames };
   }
 }
 
@@ -475,6 +518,7 @@ export class DuelAttempts implements EventSim {
       physicsSteps: m.physicsSteps,
       maxOverlap: senses.around.overlap,
       pushes: [],
+      match: { place: me, how: m.how, other: m.losses[1 - me] ?? null },
       facts: { place: me, void: m.void ? 1 : 0, bumps: m.bumps, separations: m.separations, hops: m.hops[me], bothOut: draw && m.losses[me] ? 1 : 0 },
       frames: m.frames,
     };

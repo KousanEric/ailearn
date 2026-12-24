@@ -23,6 +23,8 @@ export interface AttemptResult {
   pushes: { at: number; force: number }[];
   /** Numbers worth knowing that only this event has. */
   facts: Record<string, number>;
+  /** Only in a duel: the learner's place (0 = A, 1 = B), how the winner won, and why the other one lost. */
+  match?: { place: 0 | 1; how: 'knocked' | 'dodged' | 'alone' | null; other: string | null };
   /** 30 fps states, only when recording. */
   frames: Float32Array[];
 }

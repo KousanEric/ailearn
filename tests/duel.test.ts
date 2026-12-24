@@ -3,7 +3,7 @@ import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, test } from 'vitest';
 import type { Actor } from '../src/sim/attempt.ts';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
-import { DUEL_BRAIN, Duels, HopAttempts, marksFor, pushFor } from '../src/sim/duelAttempt.ts';
+import { DUEL_BRAIN, Duels, HopAttempts, marksFor, pushFor, dodged } from '../src/sim/duelAttempt.ts';
 import { DUEL_RULES, DuelJudge, HOP_LEVELS, HOP_RULES, HopJudge, type Hopper, type Surroundings, hopper } from '../src/sim/duelJudge.ts';
 import { RING } from '../src/sim/duelModel.ts';
 import { DUEL_MOVES } from '../src/sim/duelSim.ts';
@@ -167,5 +167,24 @@ describe('the physics', async () => {
     expect(once.void).toBe(null);
     expect(duels.match([brain(1), brain(2)], 5, true)).toEqual(once);
     expect(duels.sim.model.nv).toBe(58);
+  });
+});
+
+describe('how a match was won', () => {
+  /** Fifty moments a second. The winner is A. Feet: A begins at 0, B begins 1.5 m away. */
+  const path = (seconds: number, at: (t: number) => [number, number, number, number]): number[][] => Array.from({ length: Math.round(seconds * 50) + 1 }, (_, i) => at(i / 50));
+  const early = (t: number, end: number): number => Math.min(1, t / end);
+  test('a charge that misses is a dodge', () => {
+    const p = path(1.5, (t) => [0, 0.4 * early(t, 0.8), 1.5 - 0.8 * early(t, 0.9), 0]);
+    expect(dodged(p, 0)).toBe(true);
+    expect(dodged(p, 1)).toBe(false); // B did not dodge anything
+  });
+  test('not a dodge: the winner stands still, the loser falls on the spot, or a charge long ago', () => {
+    expect(dodged(path(1.5, (t) => [0, 0, 1.5 - 0.8 * early(t, 0.9), 0]), 0)).toBe(false);
+    expect(dodged(path(1.5, (t) => [0, 0.4 * early(t, 0.8), 1.5 - 0.3 * early(t, 0.9), 0]), 0)).toBe(false);
+    expect(dodged(path(4, (t) => [0, 0.4 * early(t, 0.8), 1.5 - 0.8 * early(t, 0.9), 0]), 0)).toBe(false);
+  });
+  test('coming closer because the winner comes closer is not a charge', () => {
+    expect(dodged(path(1.5, (t) => [0.8 * early(t, 0.9), 0, 1.5, 0]), 0)).toBe(false);
   });
 });

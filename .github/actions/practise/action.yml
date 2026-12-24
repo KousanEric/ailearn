@@ -8,6 +8,7 @@ inputs:
   seed: { description: The number of the AI, required: true }
   hours: { description: Simulated hours for each level, required: true }
   climb: { description: The highest level, required: true }
+  duels: { description: 'Simulated hours of matches against its own past, after the last level', default: '0' }
   minutes: { description: Real minutes for this sitting, required: true }
   from: { description: The run whose saved state is continued. Empty means from the beginning, default: '' }
   token: { description: For showing the progress and for fetching the saved state, required: true }
@@ -37,13 +38,14 @@ runs:
         SEED: ${{ inputs.seed }}
         HOURS: ${{ inputs.hours }}
         CLIMB: ${{ inputs.climb }}
+        DUELS: ${{ inputs.duels }}
         MINUTES: ${{ inputs.minutes }}
         TOKEN: ${{ inputs.token }}
       run: |
         scripts/cloud-live.sh &
         show=$!
         code=0
-        timeout "${MINUTES}m" env -u TOKEN node scripts/rooms.ts --event "$EVENT" --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --threads 1 --helpers 4 || code=$?
+        timeout "${MINUTES}m" env -u TOKEN node scripts/rooms.ts --event "$EVENT" --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --duels "$DUELS" --threads 1 --helpers 4 || code=$?
         kill $show
         scripts/cloud-live.sh once
         case $code in

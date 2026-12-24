@@ -10,6 +10,7 @@ on:
       seed: { type: number, required: true }
       hours: { type: string, required: true }
       climb: { type: string, required: true }
+      duels: { type: string, required: true }
       minutes: { type: string, required: true }
       from: { type: string, required: true }
 jobs:
@@ -31,6 +32,7 @@ jobs:
           seed: ${{ inputs.seed }}
           hours: ${{ inputs.hours }}
           climb: ${{ inputs.climb }}
+          duels: ${{ inputs.duels }}
           minutes: ${{ inputs.minutes }}
           from: ${{ inputs.from }}
           token: ${{ github.token }}
@@ -54,6 +56,7 @@ jobs:
           seed: ${{ inputs.seed }}
           hours: ${{ inputs.hours }}
           climb: ${{ inputs.climb }}
+          duels: ${{ inputs.duels }}
           minutes: ${{ inputs.minutes }}
           from: ${{ github.run_id }}
           token: ${{ github.token }}
@@ -77,6 +80,7 @@ jobs:
           seed: ${{ inputs.seed }}
           hours: ${{ inputs.hours }}
           climb: ${{ inputs.climb }}
+          duels: ${{ inputs.duels }}
           minutes: ${{ inputs.minutes }}
           from: ${{ github.run_id }}
           token: ${{ github.token }}
@@ -100,6 +104,7 @@ jobs:
           seed: ${{ inputs.seed }}
           hours: ${{ inputs.hours }}
           climb: ${{ inputs.climb }}
+          duels: ${{ inputs.duels }}
           minutes: ${{ inputs.minutes }}
           from: ${{ github.run_id }}
           token: ${{ github.token }}

@@ -4,6 +4,7 @@ import loadMujoco from '@mujoco/mujoco';
 import { dispatch } from '../src/train/dispatch.ts';
 import type { RunJobs } from '../src/train/learner.ts';
 import { type Job, type JobResult, RolloutWorker } from '../src/train/rollouts.ts';
+import { DuelTrainee } from './duel-trainee.ts';
 import type { Helped } from './helper-thread.ts';
 import { type AiSpec, Trainee, busySeconds } from './trainee.ts';
 
@@ -28,6 +29,12 @@ const run: RunJobs = async (jobs) =>
   helpers.length < 2 || jobs.length < 2 ? jobs.map((job, id) => worker.run({ ...job, id })) : dispatch(jobs, helpers);
 
 parentPort?.on('message', async (spec: AiSpec) => {
+  if (spec.duel) {
+    const ai = new DuelTrainee(spec);
+    const note = ai.duellist.finished ? null : await ai.untilTested(run, () => busySeconds() + helped);
+    parentPort?.postMessage({ note, simSteps: ai.duellist.snapshot.counters.simSteps, finished: ai.duellist.finished, learned: false });
+    return;
+  }
   const ai = new Trainee(spec);
   const note = ai.learner.finished ? null : await ai.untilTested(run, () => busySeconds() + helped);
   parentPort?.postMessage({ note, simSteps: ai.learner.snapshot.counters.simSteps, finished: ai.learner.finished, learned: ai.learned });

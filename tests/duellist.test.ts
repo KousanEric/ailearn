@@ -7,7 +7,7 @@ import { DUEL_MOVES } from '../src/sim/duelSim.ts';
 import { Policy, neutralNorm } from '../src/sim/policy.ts';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
 import { DUEL, duelTask } from '../src/train/config.ts';
-import { DUEL_TEST_EVERY, Duellist, type DuelSnapshot, MATCHES, type PractiseRow, type TestRow, meetingsOf } from '../src/train/duellist.ts';
+import { DUEL_TEST_EVERY, Duellist, type DuelSnapshot, MATCHES, type PractiseRow, type OfficialRow, meetingsOf } from '../src/train/duellist.ts';
 import type { RunJobs } from '../src/train/learner.ts';
 import { RolloutWorker, opponentFor } from '../src/train/rollouts.ts';
 import { strengths } from '../src/train/strength.ts';
@@ -82,14 +82,14 @@ describe('fighting against the own past', () => {
       // Somebody a little different from the beginner, as if it had learned the basics.
       mind.params = mind.params.map((x, i) => x + 0.05 * Math.sin(i));
       const ai = new Duellist(ALGORITHMS[id], 7, Infinity, { beginner: beginner(7, id), mind });
-      const first = (await ai.advance(run)) as TestRow;
+      const first = (await ai.advance(run)).row as OfficialRow;
       expect(first.type).toBe('official');
       expect(first.against).toHaveLength(1);
       expect(first.against[0]!.matches).toBeLessThanOrEqual(MATCHES);
       expect(ai.snapshot.saved).toHaveLength(2);
       const stored = deserialize(serialize(ai.snapshot)) as DuelSnapshot;
       const again = new Duellist(ALGORITHMS[id], 7, Infinity, stored);
-      const [a, b] = [(await ai.advance(run)) as PractiseRow, (await again.advance(runner())) as PractiseRow];
+      const [a, b] = [(await ai.advance(run)).row as PractiseRow, (await again.advance(runner())).row as PractiseRow];
       expect(a.type).toBe('duels');
       expect(a.of).toBeGreaterThan(0);
       expect(b).toEqual(a);
@@ -101,7 +101,7 @@ describe('fighting against the own past', () => {
     const saved = Array.from({ length: 12 }, (_, g) => ({ generation: g, norm: neutralNorm(DUEL_BRAIN.obs), params: mind.params.map((x, i) => x + 0.03 * g * Math.sin(i)) }));
     mind.round = 12;
     const ai = new Duellist(ALGORITHMS.ppo, 3, DUEL_TEST_EVERY, { mind, saved, counters: { matches: 0, simSteps: DUEL_TEST_EVERY, nextTest: DUEL_TEST_EVERY } });
-    const row = (await ai.advance(run)) as TestRow;
+    const row = (await ai.advance(run)).row as OfficialRow;
     expect(row.against.map((m) => m.generation)).toEqual([0, 1, 2, 4, 5, 6, 7, 9, 10, 11]);
     expect(row.winRate).toBeGreaterThanOrEqual(0);
     expect(row.winRate).toBeLessThanOrEqual(1);

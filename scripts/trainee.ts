@@ -11,8 +11,13 @@ import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, g
 /** Test attempts whose movements are kept, so the rooms page can show them. */
 const KEEP_MOVEMENTS = 4;
 /** Save this often between tests too, so a crash of the computer costs minutes, not hours. */
-const SAVE_EVERY = 5 * 60 * 1000;
+export const SAVE_EVERY = 5 * 60 * 1000;
 
+/** Never leaves a half-written file. */
+export function replaceFile(path: string, body: string | Uint8Array): void {
+  writeFileSync(`${path}.tmp`, body);
+  renameSync(`${path}.tmp`, path);
+}
 /** Seconds this thread has really worked. */
 export const busySeconds = (): number => {
   const { user, system } = process.threadCpuUsage();
@@ -27,6 +32,8 @@ export interface AiSpec {
   /** Physics steps it may practise at this level. */
   budget: number;
   level: LevelId;
+  /** It has learned this level, the last one, and now fights against its own past. */
+  duel?: boolean;
 }
 export const aiName = (s: AiSpec): string => `${s.algorithm}-s${s.seed}${s.level > 1 ? `-level${s.level}` : ''}`;
 
@@ -72,8 +79,7 @@ export class Trainee {
   }
 
   private write(file: string, body: string | Uint8Array): void {
-    writeFileSync(`${this.dir}/${file}.tmp`, body);
-    renameSync(`${this.dir}/${file}.tmp`, `${this.dir}/${file}`); // never leaves a half-written file
+    replaceFile(`${this.dir}/${file}`, body);
   }
 
   /** Practise until the next test is due, take the test, save everything. Returns a line worth printing. */
@@ -135,7 +141,7 @@ export class Trainee {
   }
 }
 
-function flatten(frames: readonly Float32Array[]): Float32Array {
+export function flatten(frames: readonly Float32Array[]): Float32Array {
   const n = frames[0]?.length ?? 0;
   const out = new Float32Array(n * frames.length);
   frames.forEach((f, i) => out.set(f, i * n));

@@ -8,6 +8,7 @@ import loadMujoco from '@mujoco/mujoco';
 import { EVENTS, type EventId } from '../src/sim/events.ts';
 import { describeModel } from '../src/sim/modelInfo.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from '../src/train/algorithms/index.ts';
+import { LAST_BASIC, duelName } from './duel-trainee.ts';
 import { type AiSpec, aiName } from './trainee.ts';
 
 const { values: arg } = parseArgs({
@@ -20,6 +21,7 @@ const { values: arg } = parseArgs({
     hours: { type: 'string', default: '6' }, // simulated practice for each AI
     threads: { type: 'string', default: '2' },
     helpers: { type: 'string', default: '0' }, // extra threads for each AI, that only let it try things
+    duels: { type: 'string', default: '0' }, // simulated hours of matches against its own past, for everybody who has passed the last level
     climb: { type: 'string', default: '1' }, // go on to this level after learning the ones below, with the same hours for each
   },
 });
@@ -33,7 +35,9 @@ interface Ai extends AiSpec {
   finished: boolean;
   busy: boolean;
 }
-const budget = Math.round((Number(arg.hours) * 3600) / 0.004);
+const steps = (hours: string): number => Math.round((Number(hours) * 3600) / 0.004);
+const budget = steps(arg.hours);
+if (Number(arg.duels) > 0 && event !== 'duel') throw new Error('only the hopping duel has matches');
 const first = Number(arg['first-seed']);
 const ais: Ai[] = [];
 for (let seed = first; seed < first + Number(arg['per-room']); seed++) {
@@ -49,15 +53,16 @@ async function keepBusy(): Promise<void> {
     const ai = ais.filter((a) => !a.finished && !a.busy).sort((a, b) => a.simSteps - b.simSteps)[0];
     if (!ai) break;
     ai.busy = true;
-    const { root, algorithm, seed, level } = ai;
+    const { root, algorithm, seed, level, duel } = ai;
     thread.removeAllListeners('error');
     const result = answer<{ note: string | null; simSteps: number; finished: boolean; learned: boolean }>();
-    thread.postMessage({ root, event, algorithm, seed, budget, level } satisfies AiSpec);
+    thread.postMessage({ root, event, algorithm, seed, budget: ai.budget, level, ...(duel && { duel }) } satisfies AiSpec);
     const { note, simSteps, finished, learned } = await result;
     Object.assign(ai, { simSteps, finished, busy: false });
     if (note) console.log(note);
-    else if (finished) console.log(`${aiName(ai)}: already finished`);
+    else if (finished) console.log(`${duel ? duelName(ai) : aiName(ai)}: already finished`);
     if (finished && learned && level < Number(arg.climb)) Object.assign(ai, { level: level + 1, simSteps: -1, finished: false });
+    else if (finished && learned && level === LAST_BASIC && Number(arg.duels) > 0) Object.assign(ai, { duel: true, budget: steps(arg.duels), simSteps: -1, finished: false });
   }
   await thread.terminate();
 }

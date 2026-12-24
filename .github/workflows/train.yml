@@ -18,6 +18,7 @@ jobs:
       seeds: ${{ steps.read.outputs.seeds }}
       hours: ${{ steps.read.outputs.hours }}
       climb: ${{ steps.read.outputs.climb }}
+      duels: ${{ steps.read.outputs.duels }}
       minutes: ${{ steps.read.outputs.minutes }}
       from: ${{ steps.read.outputs.from }}
     steps:
@@ -33,6 +34,8 @@ jobs:
           echo "name=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
           for key in rooms seeds hours; do echo "$key=$(jq -ce ".$key" "$file")" >> "$GITHUB_OUTPUT"; done
           echo "climb=$(jq -c '.climb // 1' "$file")" >> "$GITHUB_OUTPUT"
+          # Only for the hopping duel: hours of matches for every AI that has passed the last level.
+          echo "duels=$(jq -c '.duels // 0' "$file")" >> "$GITHUB_OUTPUT"
           # Half an hour less than GitHub allows for a job, so that everything can still be saved.
           echo "minutes=$(jq -c '.minutes // 320' "$file")" >> "$GITHUB_OUTPUT"
           # "from" is the number of an earlier run: its AIs go on practising, with the same rooms, seeds and hours.
@@ -58,6 +61,7 @@ jobs:
       seed: ${{ matrix.seed }}
       hours: ${{ needs.plan.outputs.hours }}
       climb: ${{ needs.plan.outputs.climb }}
+      duels: ${{ needs.plan.outputs.duels }}
       minutes: ${{ needs.plan.outputs.minutes }}
       from: ${{ needs.plan.outputs.from }}
 
