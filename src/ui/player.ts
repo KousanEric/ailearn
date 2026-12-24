@@ -257,7 +257,8 @@ export class Player {
     const push = pushes.find((p) => this.time >= p.at && this.time < p.at + 1);
     if (this.time < duration) {
       const far = unitOf(event, level) === 'metres' && this.cast ? w.amount(Math.max(0, this.cast.figure.metres), 'metres') : '';
-      return [w.attemptNow(this.time), far, push ? w.pushed(push.force > 0) : ''].filter(Boolean).join(w.code === 'zh' ? '，' : ', ');
+      const log = event === 'roll' && this.cast ? w.log(this.cast.figure.logSpeed) : '';
+      return [w.attemptNow(this.time), far, log, push ? w.pushed(push.force > 0) : ''].filter(Boolean).join(w.code === 'zh' ? '，' : ', ');
     }
     const share = facts?.['shareA'];
     const work = share === undefined || !facts?.['work'] ? '' : ` ${w.shares(Math.round(100 * share))}`;

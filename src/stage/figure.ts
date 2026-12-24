@@ -28,23 +28,29 @@ import type { GeomInfo, JointInfo, ModelInfo } from '../sim/modelInfo.ts';
 import { Band } from './band.ts';
 import type { Bones } from './bones.ts';
 import { makeSimSpace, readQuat } from './coords.ts';
-import { NumberCloth, plywood } from './textures.ts';
+import { type LogKind, logPieces } from './log.ts';
+import { NumberCloth, carpet, plywood } from './textures.ts';
 
 const BONE = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
 const BRASS = new MeshStandardMaterial({ color: '#B8903F', roughness: 0.32, metalness: 1 });
 const STEEL = new MeshStandardMaterial({ color: '#4A5560', roughness: 0.42, metalness: 0.35 });
 const RUBBER = new MeshStandardMaterial({ color: '#24282A', roughness: 0.85 });
+const PAINT = new MeshStandardMaterial({ color: '#F4F2EA', roughness: 0.6 });
+const MATTRESS = new MeshStandardMaterial({ color: '#75826F', roughness: 0.78 });
 const PLAIN = new Color('#ffffff');
 const MARKED = new Color('#D8572A');
-let wood: MeshStandardMaterial | null = null; // needs a page to draw on, so it is made late
+// These need a page to draw on, so they are made late.
+let wood: MeshStandardMaterial | null = null;
+let pile: MeshStandardMaterial | null = null;
 
 /** Length of the ropes: longer than any picture is high. */
 const ROPE = 7;
 
-type Kind = 'bone' | 'brass' | 'steel' | 'wood' | 'rubber';
+type Kind = 'bone' | 'brass' | 'steel' | 'wood' | 'rubber' | LogKind;
 const material = (kind: Kind): MeshStandardMaterial => {
   if (kind === 'wood') return (wood ??= new MeshStandardMaterial({ map: plywood(), roughness: 0.42 }));
-  return { bone: BONE, brass: BRASS, steel: STEEL, rubber: RUBBER }[kind];
+  if (kind === 'carpet') return (pile ??= new MeshStandardMaterial({ map: carpet(), roughness: 0.96 }));
+  return { bone: BONE, brass: BRASS, steel: STEEL, rubber: RUBBER, paint: PAINT, mat: MATTRESS }[kind];
 };
 /** Everything that moves together and is made of the same stuff becomes one mesh. */
 interface Piece {
@@ -158,6 +164,7 @@ const pieces = (info: ModelInfo, bones: Bones, close: boolean): Piece[] => [
     ...(close ? hardware().map((x) => ({ ...x, body: p + x.body })) : []),
   ]),
   ...(info.bodies.some((b) => b.name === 'chair') ? chair(info) : []),
+  ...(info.bodies.some((b) => b.name === 'log') ? logPieces().map(({ body, kind, parts }) => ({ body, kind, geometry: join(parts) })) : []),
 ];
 
 /** The cloth number on the chest, 20 x 18 cm, held by four pins. It always shows the generation on screen. */
@@ -243,9 +250,14 @@ class Skeleton {
     return this.hips.reduce((sum, h) => sum + h.position.z, 0) / this.hips.length;
   }
 
+  /** How fast the log turned between the last two states, rad/s: they are a thirtieth of a second apart. */
+  logSpeed = 0;
+
   /** Show the state between two physics states; mix = 0 is `a`, mix = 1 is `b`. */
   pose(a: Float32Array, b: Float32Array, mix: number): void {
     const axis = new Vector3();
+    const log = this.info.bodies.find((x) => x.name === 'log')?.joints[0];
+    if (log && a !== b) this.logSpeed = ((b[log.qposAdr] ?? 0) - (a[log.qposAdr] ?? 0)) * 30;
     for (const [i, body] of this.info.bodies.entries()) {
       const node = this.nodes[i];
       const [first] = body.joints;
@@ -279,6 +291,8 @@ export class Figure extends Skeleton {
   private readonly cloths: ReturnType<typeof clothsFor>;
   constructor(event: EventId, info: ModelInfo, bones: Bones) {
     super(event, info);
+    // From close by, the log is seen from its side, and everybody on it looks out of the picture.
+    if (event === 'roll') this.root.rotateZ(-Math.PI / 2);
     const add = (body: string, mesh: Mesh): void => {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -331,7 +345,7 @@ export class Crowd {
       this.shared = clothsFor(info, 256).map(({ body, cloth }) => ({ cloth, mesh: add(body, clothShape(), clothMaterial(cloth)) }));
       this.mark([]);
     }
-    if (event === 'race' || event === 'duel') {
+    if (event === 'race' || event === 'duel' || event === 'roll') {
       const rope = (this.ropes = new InstancedMesh(new CylinderGeometry(0.004, 0.004, ROPE, 6).translate(0, ROPE / 2, 0), STEEL, this.chests.length * count));
       rope.frustumCulled = rope.visible = false;
       this.root.add(rope);

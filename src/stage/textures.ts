@@ -142,6 +142,22 @@ export function plywood(): Texture {
   return finish(canvas, true);
 }
 
+/** Short, dense carpet, as it is glued around logs for log rolling. */
+export function carpet(): Texture {
+  const rng = new Rng(9);
+  const [canvas, c] = paper(512, 512);
+  c.fillStyle = 'rgb(112,94,68)';
+  c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 26000; i++) {
+    const k = rng.range(0.55, 1.4);
+    c.fillStyle = shade([112, 94, 68], k, 0.55);
+    c.fillRect(rng.range(0, 512), rng.range(0, 512), rng.range(1, 2.4), rng.range(1, 4));
+  }
+  const t = finish(canvas, true);
+  t.repeat.set(3, 6);
+  return t;
+}
+
 /**
  * What the sun paints on the floor: tall windows with bars, slightly out of focus,
  * because the windows are far away and the sun is not a point.

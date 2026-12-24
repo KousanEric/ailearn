@@ -14,8 +14,11 @@ import { type BrainShape, SITTING_BRAIN } from './policy.ts';
 import { RACE_BRAIN, RaceAttempts } from './raceAttempt.ts';
 import { RACE_LEVELS, RACE_RULES } from './raceJudge.ts';
 import { raceModelXml } from './raceModel.ts';
+import { ROLL_BRAIN, RollAttempts } from './rollAttempt.ts';
+import { ROLL_LEVELS, ROLL_PRACTICE, ROLL_RULES } from './rollJudge.ts';
+import { rollModelXml } from './rollModel.ts';
 
-export const EVENT_IDS = ['chair', 'backs', 'race', 'duel'] as const;
+export const EVENT_IDS = ['chair', 'backs', 'race', 'duel', 'roll'] as const;
 export type EventId = (typeof EVENT_IDS)[number];
 
 export type Unit = 'seconds' | 'steps' | 'metres' | 'marks';
@@ -55,6 +58,13 @@ export const EVENTS: Record<EventId, EventInfo> = {
     goal: { 1: HOP_LEVELS[1].goal, 2: HOP_LEVELS[2].goal, 3: HOP_LEVELS[3].goal, 4: HOP_LEVELS[4].goal },
     unit: { 1: 'seconds', 2: 'seconds', 3: 'marks', 4: 'marks' },
     rulebook: (level) => duelModelXml(['l']) + MUSCLE_RULE + JSON.stringify([RING, DUEL_RULES, HOP_RULES, levelAt(HOP_LEVELS, level)]),
+  },
+  // The same here: these are the basics, alone.
+  roll: {
+    brain: ROLL_BRAIN,
+    open: (mj) => new RollAttempts(mj),
+    goal: { 1: ROLL_LEVELS[1].goal, 2: ROLL_LEVELS[2].goal, 3: ROLL_LEVELS[3].goal, 4: ROLL_LEVELS[4].goal },
+    rulebook: (level) => rollModelXml([0]) + MUSCLE_RULE + JSON.stringify([ROLL_RULES, ROLL_PRACTICE, levelAt(ROLL_LEVELS, level)]),
   },
 };
 /** What results are counted in. */

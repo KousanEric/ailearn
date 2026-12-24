@@ -16,6 +16,8 @@ const LAYOUT: Record<EventId, { step: number; lanes: readonly [number, number]; 
   // Runners are next to each other in their own lanes. The width is what the camera sees of that from the front.
   race: { step: LANE * 0.79, lanes: [0, 0], high: 2.2 },
   duel: { step: 1.2, lanes: [-0.35, 0.45], high: 1.95 },
+  // Every log points away from the viewer, so that several fit next to each other. The person stands at its far end.
+  roll: { step: 1.5, lanes: [0, 0], high: 2.7 },
 };
 
 export class RoomsStage {

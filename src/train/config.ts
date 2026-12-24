@@ -38,6 +38,10 @@ const race = (level: LevelId): Task => ({ event: 'race', level, weights: level =
 // Hopping. First only standing, then most points for being in the air, then for getting closer to the marks.
 const HOP: RewardWeights = { alive: 0.2, upright: 0.5, spot: 0.5, air: 1, near: 5, mark: 3, slip: 2, jerk: 0.2, effort: 0.2 };
 const hop = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'duel', level, weights: { ...HOP, ...change }, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
+// On the log. Staying above its highest line is worth as much as standing upright. In level 4 the motor of the log gets
+// faster and faster during practice, from a quarter of the speed in the test (2 of 8 rad/s) to all of it.
+const ROLL: RewardWeights = { alive: 0.5, upright: 1, top: 1, tread: 0, jerk: 0.2, effort: 0.2 };
+const roll = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'roll', level, weights: { ...ROLL, ...change }, free: true, sling: { first: level === 4 ? 0.75 : 0.6, less: 0.05, enough: 0.75 } });
 export const TASKS: Record<EventId, PerLevel<Task>> = {
   chair: {
     1: { event: 'chair', level: 1, weights: { ...CHAIR, feetOff: 0 }, free: false },
@@ -46,6 +50,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   },
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
+  roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
   duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3), 4: hop(4) },
 };
 

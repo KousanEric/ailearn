@@ -142,9 +142,9 @@ describe('words', () => {
     expect(Object.keys(ZH.why)).toEqual(Object.keys(EN.why));
     const rules = ['judge', 'backsJudge', 'raceJudge'].map((f) => readFileSync(`src/sim/${f}.ts`, 'utf8')).join();
     const reasons = Array.from(rules.matchAll(/this\.failed = '([\w-]+)'/g), (m) => m[1]);
-    // The duel names its reasons in types.
-    const duel = readFileSync('src/sim/duelJudge.ts', 'utf8');
-    for (const [line] of duel.matchAll(/type (Loss|Broken|HopFail) = .*/g)) reasons.push(...Array.from(line.matchAll(/'([\w-]+)'/g), (m) => m[1]));
+    // The duels name their reasons in types.
+    const duel = readFileSync('src/sim/duelJudge.ts', 'utf8') + readFileSync('src/sim/rollJudge.ts', 'utf8');
+    for (const [line] of duel.matchAll(/type (?:Roll)?(?:Loss|Broken|HopFail) = .*/g)) reasons.push(...Array.from(line.matchAll(/'([\w-]+)'/g), (m) => m[1]));
     expect(new Set(Object.keys(EN.why))).toEqual(new Set(reasons));
     for (const e of EVENT_IDS) for (const p of Object.keys(TASKS[e][3].weights)) expect(Object.keys(EN.partNames)).toContain(p);
     expect(Object.keys(ZH.partNames).sort()).toEqual(Object.keys(EN.partNames).sort());

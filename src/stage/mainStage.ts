@@ -26,6 +26,8 @@ const LAYOUT = {
   // Runners need the floor in front of them: attempts are in lanes, one behind the other as seen from the wall.
   race: { gap: LANE, inRow: 3, along: 2.6, away: LANE },
   duel: { gap: 1.6, inRow: 3, along: 2.4, away: 1.2 },
+  // In a group, every log points away from the viewer.
+  roll: { gap: 1.7, inRow: 6, along: 1.6, away: 4.1 },
 } as const satisfies Record<EventId, object>;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -98,7 +100,8 @@ export class MainStage {
   /** Rows run along the wall, the first one in front. */
   placeInClass(i: number): Vector3 {
     const { inRow, along, away } = this.layout;
-    return simToWorld(((i % inRow) - (inRow - 1) / 2) * along, (Math.floor(i / inRow) - 2.5) * away, 0);
+    const rows = (this.layout === LAYOUT.chair ? 36 : 18) / inRow;
+    return simToWorld(((i % inRow) - (inRow - 1) / 2) * along, (Math.floor(i / inRow) - (rows - 1) / 2) * away, 0);
   }
   private get racing(): boolean {
     return this.layout === LAYOUT.race;
@@ -196,6 +199,7 @@ export class MainStage {
     if (n > 5) this.gym.cover(9 + this.run.spread, 7.6, this.run.x);
     else if (this.racing) this.gym.cover(3 + this.run.spread, n * LANE + 1, this.run.x);
     else if (this.ring.visible) this.gym.cover(this.pair.apart + 2.6, 3, this.pair.x);
+    else if (this.layout === LAYOUT.roll) this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 6.6, n > 1 ? 6.6 : 3.2);
     else this.gym.cover(n > 1 ? n * this.layout.gap + 1 : 3.4, 2.2);
   }
 
@@ -233,6 +237,12 @@ export class MainStage {
       return wide
         ? { at: simToWorld(0, 0, 0.8), far: 5.3, around: -80, above: 5, aside: 0.14 - (this.side * 0.4) / innerWidth, down: 0.02 }
         : { at: simToWorld(0, 0, 1.55), far: 8.2, around: -80, above: 5, aside: 0, down: 0 };
+    }
+    if (this.layout === LAYOUT.roll) {
+      // Straight at the side of the log, and hardly higher than the feet on it.
+      return wide
+        ? { at: simToWorld(0, 0, 1.3), far: 7.2, around: -90, above: 3, aside: 0.2 - (this.side * 0.4) / innerWidth, down: 0 }
+        : { at: simToWorld(0, 0, 2.1), far: 11.5, around: -90, above: 3, aside: 0, down: 0 };
     }
     if (this.layout === LAYOUT.backs) {
       return wide
