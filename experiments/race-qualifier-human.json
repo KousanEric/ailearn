@@ -1,0 +1,8 @@
+{
+  "why": "The qualifier for the three-legged race again, now with human muscles (D-077 in docs/DECISIONS.md). Rules, candidates, numbers and hours are the same as before: docs/EXPERIMENT-EVENTS.md.",
+  "event": "race",
+  "rooms": ["es", "grpo", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [201, 202, 203],
+  "hours": 60,
+  "climb": 5
+}
