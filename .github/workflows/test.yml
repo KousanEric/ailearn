@@ -2,6 +2,10 @@ name: Tests
 on: [push, pull_request]
 permissions:
   contents: read
+# Only the newest state matters: an older test still waiting for a computer is dropped.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
