@@ -1,0 +1,8 @@
+{
+  "why": "Hopping duel, step 2, first pilot: can they learn the basics alone, before anybody meets an opponent? Level 1 stand on one foot for 5 seconds, 2 hop on the spot for 10 seconds, 3 hop to three marks, 4 the same with a push. Human muscles.",
+  "event": "duel",
+  "rooms": ["ppo", "sac", "td3", "es"],
+  "seeds": [101, 102],
+  "hours": 48,
+  "climb": 4
+}
