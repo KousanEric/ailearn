@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Sports Day · The league</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <style>
+      html, body { margin: 0; color: #1e2422; font: 14px/1.4 var(--text); }
+      html { background: #ecede6; } /* not on body: it would cover the pictures, which lie behind the text */
+      canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: -1; }
+      body { min-height: 100vh; box-sizing: border-box; padding: 14px 20px 10px; }
+      header { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; }
+      h1 { font-size: 20px; margin: 0; font-weight: 600; }
+      p { margin: 0; color: #5c6662; }
+      #intro { max-width: 92ch; margin-top: 2px; }
+      #trial { color: #1e2422; font-weight: 600; margin-top: 4px; }
+      #trial:empty, #chosen:empty, #problem:empty { display: none; }
+      .side { white-space: nowrap; }
+      a { color: #1f4e79; }
+      #language { font: inherit; color: inherit; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
+      :focus-visible { outline: 2px solid #1e2422; outline-offset: 2px; }
+      main { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 16px 32px; margin-top: 18px; align-items: start; }
+      #standings { position: sticky; top: 14px; display: grid; gap: 10px; }
+      table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+      th { font-weight: 400; font-size: 12px; color: #5c6662; }
+      th, td { text-align: right; padding: 9px 0 9px 10px; border-bottom: 1px solid #cfd2c8; white-space: nowrap; }
+      th:first-child, td:first-child { padding-left: 0; text-align: left; width: 1em; }
+      th:nth-child(2), td:nth-child(2) { text-align: left; white-space: normal; }
+      td b { font-weight: 600; }
+      td:nth-child(2) b { white-space: nowrap; }
+      td:nth-child(3) b { font-family: var(--figures); font-size: 22px; line-height: 1; }
+      .control td { color: #5c6662; border-bottom: 0; }
+      #verdict { font-size: 16px; color: #1e2422; font-weight: 600; }
+      #rule, #now, #chosen, #safety { font-size: 12px; }
+      #problem { color: #1e2422; font-weight: 600; }
+      #rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 16px 14px; }
+      article.large { grid-column: 1 / -1; }
+      h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 500; margin: 0 0 4px; white-space: nowrap; }
+      h2 b { font-family: var(--figures); font-size: 20px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+      h2 i { display: inline-block; width: 11px; height: 10px; box-sizing: border-box; background: #1f4e79; margin-right: 5px; }
+      h2 i.white { background: #f4f1e8; border: 2px solid #1f4e79; }
+      .view { all: unset; display: block; width: 100%; height: 168px; cursor: pointer; }
+      .view:focus-visible { outline: 2px solid #1e2422; }
+      .large .view { height: min(62vh, 560px); }
+      article p { font-size: 12px; margin-top: 4px; min-height: 2.8em; font-variant-numeric: tabular-nums; color: #1e2422; }
+      @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } #standings { position: static; } }
+      @media (max-width: 640px) {
+        body { padding: 12px; }
+        header { flex-direction: column; gap: 6px; }
+        #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+        .view { height: 130px; }
+        h2 { font-size: 12px; gap: 4px; } h2 b { font-size: 16px; } h2 i { margin-right: 3px; }
+        table { font-size: 14px; } th, td { padding-left: 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+    <header>
+      <div>
+        <h1 id="title"></h1>
+        <p id="intro"></p>
+        <p id="trial"></p>
+      </div>
+      <p class="side"><a id="rooms-link" href="./rooms.html?event=duel"></a><button id="language"></button></p>
+    </header>
+    <main>
+      <section id="standings">
+        <table id="table"></table>
+        <p id="verdict"></p>
+        <p id="problem" role="status"></p>
+        <p id="chosen"></p>
+        <p id="rule"></p>
+        <p id="now"></p>
+        <p id="safety"></p>
+      </section>
+      <section id="rooms"></section>
+    </main>
+    <script type="module" src="/src/leaguePage.ts"></script>
+  </body>
+</html>

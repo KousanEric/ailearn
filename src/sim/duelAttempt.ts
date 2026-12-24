@@ -20,6 +20,10 @@ const TOE = LEN.foot * 0.74;
 const MID = (HEEL + TOE) / 2;
 /** Untrained brains begin with small movements, as in the race, and for the same reason. */
 export const DUEL_BRAIN: BrainShape = { obs: 74, hidden: 64, act: DUEL_MOVES, moves: DUEL_MOVES, first: 0.1, vary: 0.3 };
+/** Where to go, seen from the own foot: the next mark, or in a duel the opponent. */
+export const GOAL_SENSES = [61, 63] as const;
+/** The senses that are about the opponent: the first one, and the one after the last. All zero for somebody who is alone. */
+export const OPPONENT_SENSES = [63, 73] as const;
 
 const bell = (x: number): number => 1 / (1 + x * x);
 const clamp = (x: number, a: number): number => Math.max(-a, Math.min(a, x));

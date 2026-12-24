@@ -1,12 +1,13 @@
 // Groups of figures, each drawn into its own part of the page. All stand in the same gym:
 // one group is shown at a time, so all pictures need only one floor, one wall and one sun.
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
 import type { EventId } from '../sim/events.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
 import type { Bones } from './bones.ts';
 import { simToWorld } from './coords.ts';
 import { Crowd } from './figure.ts';
-import { Gym, setLook } from './gym.ts';
+import { Gym } from './gym.ts';
+import { PageViews } from './pageViews.ts';
 import { LANE, Track } from './track.ts';
 
 /** Metres from one attempt to the next, and how much the lanes are apart: someone falling backwards must not land in a neighbour. */
@@ -24,7 +25,7 @@ const LAYOUT: Record<EventId, { step: number; lanes: readonly [number, number]; 
 export class RoomsStage {
   readonly crowds: Crowd[];
   private readonly scene = new Scene();
-  private readonly renderer: WebGLRenderer;
+  private readonly page: PageViews;
   private readonly camera = new PerspectiveCamera(26, 1, 0.1, 60);
   private readonly gym: Gym;
   private readonly views: HTMLElement[];
@@ -39,11 +40,8 @@ export class RoomsStage {
     this.width = 0.6 + perView * step;
     this.high = high;
     this.racing = event === 'race';
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    // Kept cheap on purpose: this page usually runs next to the training it shows.
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
-    setLook(this.renderer);
-    this.gym = new Gym(this.renderer, this.scene, 'crowd');
+    this.page = new PageViews(canvas);
+    this.gym = new Gym(this.page.renderer, this.scene, 'crowd');
     if (this.racing) {
       const track = new Track();
       track.show(perView);
@@ -63,23 +61,14 @@ export class RoomsStage {
   }
 
   render(): void {
-    const { renderer, camera } = this;
-    const w = innerWidth;
-    const h = innerHeight;
-    if (renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio()) || renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())) {
-      renderer.setSize(w, h, false);
-    }
-    renderer.setScissorTest(false);
-    // Drawing the gym leaves its own opaque colour behind. The page between the pictures must stay see-through.
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear();
+    const { page, camera } = this;
+    page.begin();
     this.views.forEach((el, r) => {
-      const b = el.getBoundingClientRect();
-      if (b.bottom < 0 || b.top > h || b.width === 0) return;
+      const b = page.where(el);
+      if (!b) return;
       const crowd = this.crowds[r] as Crowd;
       crowd.update();
       crowd.root.visible = true;
-      renderer.setScissorTest(false);
       // The camera goes along with the runners and moves back when one of them gets ahead.
       const metres = this.racing ? crowd.members.map((m) => m.metres) : [0];
       const x = (Math.min(...metres) + Math.max(...metres)) / 2;
@@ -100,10 +89,7 @@ export class RoomsStage {
         camera.lookAt(simToWorld(0, 0, 0.74));
       }
       camera.updateProjectionMatrix();
-      renderer.setScissorTest(true);
-      renderer.setViewport(b.left, h - b.bottom, b.width, b.height);
-      renderer.setScissor(b.left, h - b.bottom, b.width, b.height);
-      renderer.render(this.scene, camera);
+      page.draw(b, this.scene, camera);
       crowd.root.visible = false;
     });
   }

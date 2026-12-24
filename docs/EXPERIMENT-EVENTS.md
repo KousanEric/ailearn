@@ -58,6 +58,20 @@ While they practise, a sling carries part of their weight, less and less until i
 
 **60 hours for every level.** In the pilot runs PPO needed up to 39 hours for level 2, the hardest one. Both PPO pairs got through all five levels, after 81 and 84 hours in total. ES, TD3 and SAC learned to stand and did not learn to step in the time they had.
 
+## Hopping duel: the league
+
+*Written on 2026-12-24, before anybody had practised a duel.*
+
+In a duel there is no level to reach, because the opponent gets better too. So the best way of practising is found in a league.
+
+- **Who plays.** One AI for every way of practising, always its newest brain. If a way has several AIs, they first play against each other by the same rules, with other starts, and the one with the most points plays for it.
+- **Every two have a room of their own.** Five AIs make ten pairs, so there are ten rooms.
+- **100 matches in every room**, 50 from each side of the ring. All rooms have the same 100 starts, which nobody has met in practice or in a test.
+- **The table.** A win is one point, a draw half a point. Whoever has the most points is first.
+- **Is the first one really the best?** We only say so if its lead over everybody else is larger than the margin of error of that lead (95%). Among five equally strong players this happens in fewer than 5 of 100 leagues; `tests/league.test.ts` repeats that 400 times. Otherwise we name those whose distance could be chance.
+- **Pure luck is not a player.** Everybody also meets the untrained brain 100 times. These matches give no points; they only show what 1000 points of strength mean.
+- **What it does not show.** The league finds the strongest AI. One AI for each way is not enough to say that the way itself is better.
+
 ## Results
 
 Not yet. The qualifiers (`backs-qualifier-human` and `race-qualifier-human`) have only just begun.

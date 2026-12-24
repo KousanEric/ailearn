@@ -3,10 +3,11 @@
 // against its earlier selves, and the strength that all official matches together give (strength.ts).
 import type { AttemptResult } from '../sim/attempt.ts';
 import { Rng, mixSeed } from '../sim/det.ts';
-import { DUEL_BRAIN, type How } from '../sim/duelAttempt.ts';
+import { DUEL_BRAIN, type How, OPPONENT_SENSES } from '../sim/duelAttempt.ts';
 import { ALGORITHMS, type Algorithm, type Mind } from './algorithms/index.ts';
 import { duelTask } from './config.ts';
 import { type RunJobs, chunk, simHours } from './learner.ts';
+import { meetOpponents } from './meetOpponents.ts';
 import type { Fighter, Job } from './rollouts.ts';
 import { type Meeting, pickOpponent, testOpponents } from './strength.ts';
 
@@ -95,7 +96,7 @@ export class Duellist {
     this.algorithm = algorithm;
     this.seed = seed;
     this.budget = budget;
-    this.s = 'saved' in from ? from : { mind: from.mind, saved: [clone(0, from.beginner)], counters: { matches: 0, simSteps: 0, nextTest: 0 } };
+    this.s = 'saved' in from ? from : { mind: meetOpponents(from.mind, OPPONENT_SENSES), saved: [clone(0, from.beginner)], counters: { matches: 0, simSteps: 0, nextTest: 0 } };
     // It ends with an official test, never in between.
     this.finished = this.s.counters.simSteps >= budget && this.s.saved.at(-1)!.generation === this.s.mind.round;
   }
