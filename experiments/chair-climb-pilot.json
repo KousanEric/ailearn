@@ -1,0 +1,7 @@
+{
+  "why": "Pilot for levels 2 and 3 of the chair (feet in the air, then two light pushes): can the five finalists go on after level 1? One AI each, with a number from the qualifier. Not part of the final.",
+  "rooms": ["es", "ppo", "td3", "sac", "mbpo"],
+  "seeds": [102],
+  "hours": 36,
+  "climb": 3
+}

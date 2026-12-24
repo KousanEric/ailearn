@@ -20,23 +20,7 @@ jobs:
         with:
           node-version: 26.15.0
       - run: npm ci
-      # Finished results come from results/<name>, unfinished ones from the live branches.
-      # Several experiments about the same event can be put together: {"chair": ["pilot-2", "pilot-3"]}.
-      - run: |
-          jq -r '.results | to_entries[] | .key as $set | .value[] | "\($set) \(.)"' pictures.json | while read -r set name; do
-            mkdir -p "runs/$set"
-            if git ls-remote --exit-code --heads origin "refs/heads/results/$name" > /dev/null; then
-              git fetch -q --depth 1 origin "refs/heads/results/$name"
-              git archive FETCH_HEAD | tar x -C "runs/$set"
-            else
-              for ref in $(git ls-remote --heads origin "refs/heads/live/$name/*" | cut -f2); do
-                git fetch -q --depth 1 origin "$ref"
-                git archive FETCH_HEAD | tar x -C "runs/$set"
-              done
-            fi
-            ls "runs/$set"
-          done
-          echo "RUNS=$(jq -r '[.results | keys_unsorted[] | "runs/" + .] | join(",")' pictures.json)" >> "$GITHUB_ENV"
+      - run: echo "RUNS=$(scripts/fetch-results.sh pictures.json)" >> "$GITHUB_ENV"
       - run: npm run site
       # Two at a time. A picture that takes more than four minutes is left out.
       - run: |
