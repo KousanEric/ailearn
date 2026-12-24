@@ -29,25 +29,40 @@
       .differs { margin-top: 3px; min-height: 4.2em; }
       article > p { font-size: 13px; }
       .mini { height: 74px; position: relative; }
-      footer { font-size: 12px; color: #5c6662; }
-      @media (max-width: 1000px) { #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-      @media (max-width: 640px) { body { padding: 12px; } #rooms { grid-template-columns: minmax(0, 1fr); } }
+      .side { text-align: right; }
+      .side p + p { margin-top: 4px; }
+      a { color: #1f4e79; }
+      #language { font: inherit; color: #1e2422; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
+      :focus-visible { outline: 2px solid #1e2422; outline-offset: 2px; }
+      #note { font-size: 12px; max-width: 130ch; }
+      #findings { margin: 34px 0 40px; }
+      #findings h2 { font-size: 22px; }
+      #findings .lead { font-size: 15px; max-width: 86ch; margin-top: 6px; }
+      #findings .rule { font-size: 12px; margin-top: 18px; }
+      .findings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; margin-top: 20px; }
+      .findings article { min-height: 0; gap: 9px; border-top: 2px solid #1e2422; padding-top: 10px; }
+      .findings h3 { font-size: 17px; line-height: 1.25; margin: 0; font-weight: 600; min-height: 2.5em; }
+      .findings p { font-size: 14px; color: #1e2422; }
+      .findings b { font-weight: 600; }
+      @media (max-width: 1000px) { .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 640px) { body { padding: 12px; } #rooms, .findings { grid-template-columns: minmax(0, 1fr); } .side { text-align: left; } .findings h3 { min-height: 0; } }
     </style>
   </head>
   <body>
     <canvas id="canvas"></canvas>
     <header>
       <div>
-        <h1>What is the best way to practise?</h1>
-        <p>Five rooms, one task: tip the chair back <span id="goal"></span>° or more and hold it for 10 seconds. Same body, same first brains, same hours of practice. Only the way of practising is different.</p>
+        <h1 id="title"></h1>
+        <p id="intro"></p>
       </div>
-      <p><span id="state">Loading</span> <span id="progress"></span></p>
+      <div class="side">
+        <p><span id="state">Loading</span> <span id="progress"></span></p>
+        <p><a id="train-one" href="./index.html"></a> <button id="language"></button></p>
+      </div>
     </header>
     <div id="rooms"></div>
-    <footer>
-      The number below each AI: how long it holds the chair, the middle one of 20 tests that are the same for everybody. You see its latest test, exactly as it was simulated. Thin lines: single AIs. Thick line: the room's average.
-      Simulation only. Do not try this yourself.
-    </footer>
+    <p id="note"></p>
+    <section id="findings"></section>
     <script type="module" src="/src/rooms.ts"></script>
   </body>
 </html>

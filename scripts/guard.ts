@@ -16,7 +16,8 @@ const command = (): string => {
 if (!command().includes('scripts/rooms.ts')) throw new Error(`process ${pid} is not a trainer`);
 // The display driver of this computer has crashed while switching the screen off, so keep it on.
 spawn('caffeinate', ['-di', '-w', String(pid)], { stdio: 'ignore' });
-let frozen = false;
+// Already frozen by an earlier guard? Then go on from there.
+let frozen = execFileSync('ps', ['-p', String(pid), '-o', 'stat='], { encoding: 'utf8' }).startsWith('T');
 const say = (text: string): void => console.log(`${new Date().toLocaleTimeString('en', { hour12: false })}  ${text}`);
 const look = (): void => {
   if (!command().includes('scripts/rooms.ts')) return say('training is over');

@@ -7,14 +7,38 @@ import { RoomsStage } from './stage/roomsStage.ts';
 import { ALGORITHM_IDS } from './train/algorithms/index.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
-import { EN } from './ui/words.ts';
+import { showFindings } from './ui/findings.ts';
+import { EN, ZH, type Words } from './ui/words.ts';
 
 const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
+/** Next to a running trainer: its own numbers, right now. On the published website: the files it left behind. */
+const LIVE = import.meta.env.DEV;
 const getJson = async <T>(path: string): Promise<T> => {
-  const r = await fetch(`/live-data/${path}`);
+  const r = await fetch(LIVE ? `/live-data/${path}` : `${import.meta.env.BASE_URL}rooms/${path}.json`);
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return (await r.json()) as T;
 };
+/** The language is shared with the main page. */
+const choice = {
+  read(): Record<string, unknown> {
+    try {
+      return JSON.parse(localStorage.getItem('choice') ?? '{}') as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  },
+  get words(): Words {
+    return this.read()['lang'] === 'zh' ? ZH : EN;
+  },
+  set lang(lang: 'en' | 'zh') {
+    try {
+      localStorage.setItem('choice', JSON.stringify({ ...this.read(), lang }));
+    } catch {
+      /* the page works without it */
+    }
+  },
+};
+let words = choice.words;
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { textContent: text, className });
 
@@ -45,26 +69,32 @@ function decode(v: RecordedView, nq: number): Playing {
 }
 
 async function main(): Promise<void> {
-  el('goal').textContent = String(LEVELS[1].minTiltDeg);
   let status = await getJson<LiveStatus>('status');
   const [info, bones] = await Promise.all([getJson<ModelInfo>('model'), loadBones('crowd')]);
   const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
   const summaries: HTMLElement[] = [];
+  const texts: (() => void)[] = []; // everything that changes with the language
   const holds: { name: string; hold: HTMLElement }[] = [];
   ALGORITHM_IDS.forEach((id, r) => {
-    const way = EN.ways[id];
     const room = make('article');
-    const h = make('h2', `${r + 1}. ${way.name} `);
-    h.append(make('small', `${way.short}, ${way.full}`));
+    const h = make('h2');
+    const sentence = make('p', '', 'way');
+    const differs = make('p', '', 'differs');
+    texts.push(() => {
+      const way = words.ways[id];
+      h.replaceChildren(`${r + 1}. ${way.name} `, make('small', `${way.short}, ${way.full}`));
+      sentence.textContent = way.sentence;
+      differs.textContent = way.differs;
+    });
     const view = make('div', '', 'view');
     const ais = make('div', '', 'ais');
     numbers.forEach((n, i) => {
       const button = make('button', '', 'ai');
       const name = `${id}-s${n}`;
-      button.title = 'Watch this AI up close';
-      button.onclick = () => (location.href = `./live.html?ai=${name}`);
+      texts.push(() => (button.title = words.rooms.watch));
+      button.onclick = () => (location.href = LIVE ? `./live.html?ai=${name}` : `./index.html?watch=${name}`);
       const hold = make('b', '…');
       button.append(hold, make('span', `AI ${i + 1}`));
       ais.append(button);
@@ -72,7 +102,7 @@ async function main(): Promise<void> {
     });
     const mini = make('div', '', 'mini');
     const summary = make('p');
-    room.append(h, make('p', way.sentence, 'way'), make('p', way.differs, 'differs'), view, ais, summary, mini);
+    room.append(h, sentence, differs, view, ais, summary, mini);
     el('rooms').append(room);
     viewBoxes.push(view);
     summaries.push(summary);
@@ -94,20 +124,39 @@ async function main(): Promise<void> {
   const aiOf = (name: string): LiveAi | undefined => status.ais.find((a) => a.name === name);
 
   function write(): void {
-    const live = status.secondsSinceUpdate < 90 && status.ais.some((a) => !a.finished);
-    el('state').textContent = live ? 'Training live.' : status.ais.every((a) => a.finished) ? 'Training finished.' : 'Training stopped.';
+    const w = words.rooms;
+    const over = status.ais.length > 0 && status.ais.every((a) => a.finished);
+    el('state').textContent = over ? w.finished : LIVE && status.secondsSinceUpdate < 90 ? w.live : w.stopped;
     const attempts = status.ais.reduce((n, a) => n + a.attempts, 0);
-    el('progress').textContent = `${attempts.toLocaleString('en')} attempts so far.`;
+    el('progress').textContent = w.attempts(attempts);
     document.body.dataset['attempts'] = String(attempts);
     ALGORITHM_IDS.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
-      curves[r]?.update(ais);
-      if (!ais.length) return void ((summaries[r] as HTMLElement).textContent = 'Nobody practises here yet.');
+      curves[r]?.update(ais, w.axis);
+      const summary = summaries[r] as HTMLElement;
+      if (!ais.length) return void (summary.textContent = w.nobody);
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
       const learned = ais.filter((a) => a.learnedAt !== null).length;
-      (summaries[r] as HTMLElement).textContent = `${learned} of ${ais.length} have learned it. ${least < Infinity ? `Practised ${least.toFixed(1)} of ${+(ais[0]?.budgetHours ?? 0).toFixed(1)} hours.` : 'Practice is over.'}`;
+      summary.textContent = `${w.learned(learned, ais.length)} ${least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
     });
+    showFindings(el('findings'), status.ais, words);
   }
+  function speak(): void {
+    document.documentElement.lang = words.code;
+    document.title = `${words.title} · ${words.rooms.title}`;
+    el('title').textContent = words.rooms.title;
+    el('intro').textContent = words.rooms.intro(LEVELS[1].minTiltDeg);
+    el('note').textContent = words.rooms.note;
+    el('train-one').textContent = words.rooms.trainOne;
+    el('language').textContent = words.other;
+    for (const t of texts) t();
+    write();
+  }
+  el('language').onclick = () => {
+    words = words === EN ? ZH : EN;
+    choice.lang = words === ZH ? 'zh' : 'en';
+    speak();
+  };
 
   async function poll(): Promise<void> {
     try {
@@ -122,9 +171,9 @@ async function main(): Promise<void> {
         else seat.loading = -1;
       }
     } catch {
-      el('state').textContent = 'No connection to the trainer.';
+      el('state').textContent = words.rooms.noConnection;
     }
-    setTimeout(poll, 4000);
+    if (LIVE) setTimeout(poll, 4000);
   }
 
   // ?still: draw one picture as soon as everybody is there, then stop (for screenshots on slow computers).
@@ -163,7 +212,7 @@ async function main(): Promise<void> {
     document.body.dataset['frames'] = String(Number(document.body.dataset['frames'] ?? 0) + 1);
     document.body.dataset['shown'] = String(seats.filter((s) => s.view).length);
   }
-  write();
+  speak();
   void poll();
   requestAnimationFrame(draw);
 }

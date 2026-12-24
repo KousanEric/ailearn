@@ -173,6 +173,7 @@ function buildControls(): void {
   el('safety').textContent = words.safety;
   el('advanced').textContent = words.advanced;
   el('language').textContent = words.other;
+  el('rooms-link').textContent = words.rooms.title;
   el('newest').textContent = words.newest;
   el('view-one').textContent = words.viewOne;
   el('view-row').textContent = words.viewRow;
@@ -320,7 +321,10 @@ buildControls();
 update();
 requestAnimationFrame(draw);
 recorded = await RecordedSource.list();
+// Came here from a room: ?watch=ppo-s3
+const wanted = recorded.find((r) => r.name === new URLSearchParams(location.search).get('watch'));
+if (wanted) Object.assign(choice, { kind: 'recorded', strategy: wanted.strategy, seed: wanted.seed });
 // First visit: show something that has already learned, if there is any. Its label says pre-trained.
-if (!memory.read().kind && recorded[0]) Object.assign(choice, { kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed });
+else if (!memory.read().kind && recorded[0]) Object.assign(choice, { kind: 'recorded', strategy: recorded[0].strategy, seed: recorded[0].seed });
 if (choice.kind === 'recorded' && !recorded.length) choice.kind = 'browser';
 await openSource({}, choice.kind === 'browser' && memory.training);

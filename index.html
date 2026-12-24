@@ -19,6 +19,7 @@
       #intro { margin-top: 12px; max-width: 30em; }
       #status { position: fixed; top: 24px; right: 28px; text-align: right; }
       #state { font-weight: 600; }
+      a { color: inherit; }
       #views { margin-top: 10px; display: flex; justify-content: flex-end; }
       #views button { border-width: 0 0 2px; border-color: transparent; padding: 2px 0; margin-left: 18px; color: var(--ink2); }
       #views button[aria-pressed='true'] { border-color: var(--ink); color: var(--ink); }
@@ -54,6 +55,7 @@
         #intro { margin-top: 6px; }
         #status { z-index: 1; top: auto; bottom: 0; height: calc(var(--strip) - 6px); left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 0 12px; align-content: start; text-align: left; font-size: 13px; pointer-events: none; }
         #totals { order: 1; flex-basis: 100%; }
+        #rooms-row { pointer-events: auto; margin: 0; order: 2; }
         #views { position: fixed; right: 16px; top: 10px; margin: 0; pointer-events: auto; }
         #views button { margin-left: 14px; font-size: 13px; }
         footer { padding: 48px 16px 6px; }
@@ -77,6 +79,7 @@
       <div id="state" role="status"></div>
       <div id="totals"></div>
       <div id="best"></div>
+      <p id="rooms-row"><a id="rooms-link" href="./rooms.html"></a></p>
       <div id="views" role="group"><button id="view-one"></button><button id="view-row"></button></div>
     </div>
     <section id="panel" hidden></section>

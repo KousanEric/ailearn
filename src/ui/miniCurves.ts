@@ -33,8 +33,11 @@ export class MiniCurves {
     addEventListener('resize', () => this.draw());
   }
 
-  update(ais: LiveAi[]): void {
+  private axis: (hours: string) => string = (h) => `${h} h`;
+
+  update(ais: LiveAi[], axis: (hours: string) => string): void {
     this.ais = ais;
+    this.axis = axis;
     this.draw();
   }
 
@@ -58,7 +61,7 @@ export class MiniCurves {
       add('text', { ...label, x: left - 5, y: y(s) + 4, 'text-anchor': 'end' }, `${s} s`);
     }
     add('text', { ...label, x: left, y: h - 2 }, '0 h');
-    add('text', { ...label, x: right, y: h - 2, 'text-anchor': 'end' }, `${+hours.toFixed(1)} h of practice`);
+    add('text', { ...label, x: right, y: h - 2, 'text-anchor': 'end' }, this.axis(String(+hours.toFixed(1))));
     const line = (points: string, width: number, color: string): void => add('polyline', { points, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round' });
     for (const ai of this.ais) line(ai.tests.map((t) => `${x(t.simHours).toFixed(1)},${y(t.median).toFixed(1)}`).join(' '), 1, '#9DB2C6');
     const average = roomAverage(this.ais);

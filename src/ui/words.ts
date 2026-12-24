@@ -12,6 +12,22 @@ export interface Way {
   differs: string;
 }
 
+/** One question the experiment answers, what research on people says about it, and something to try. */
+export interface Finding {
+  hypothesis: 'H1' | 'H2' | 'H3' | 'H4';
+  question: string;
+  people: string;
+  sources: readonly { text: string; link: string }[];
+  tryIt: string;
+}
+const SOURCES = {
+  variety: { text: 'Wu et al., 2014', link: 'https://doi.org/10.1038/nn.3616' },
+  feedback: { text: 'Wisniewski et al., 2020', link: 'https://doi.org/10.3389/fpsyg.2019.03087' },
+  movement: { text: 'Oppici et al., 2021', link: 'https://doi.org/10.1080/1750984X.2021.1986849' },
+  spacing: { text: 'Cepeda et al., 2006', link: 'https://doi.org/10.1037/0033-2909.132.3.354' },
+  sleep: { text: 'Wilson & McNaughton, 1994', link: 'https://doi.org/10.1126/science.8036517' },
+} as const;
+
 const whole = (n: number): string => n.toLocaleString('en');
 
 export const EN = {
@@ -136,6 +152,67 @@ export const EN = {
     exam: (passed: number, of: number) => `Exam: ${passed} of ${of} new starts`,
     label: (trained: number, passed: number, of: number) => `Success rate over ${trained} generations. Latest test: ${passed} of ${of}.`,
   },
+  rooms: {
+    title: 'What is the best way to practise?',
+    intro: (deg: number) => `Five rooms, one task: tip the chair back ${deg}° or more and hold it for 10 seconds. Same body, same first brains, same hours of practice. Only the way of practising is different.`,
+    live: 'Training live.',
+    finished: 'Training finished.',
+    stopped: 'Training stopped.',
+    attempts: (n: number) => `${whole(n)} attempts so far.`,
+    nobody: 'Nobody practises here yet.',
+    learned: (n: number, of: number) => `${n} of ${of} have learned it.`,
+    practised: (h: number, of: number) => `Practised ${h.toFixed(1)} of ${of} hours.`,
+    over: 'Practice is over.',
+    watch: 'Watch this AI up close',
+    noConnection: 'No connection to the trainer.',
+    trainOne: 'Train one yourself',
+    axis: (h: string) => `${h} h of practice`,
+    note: 'The number below each AI: how long it holds the chair, the middle one of 20 tests that are the same for everybody. You see its latest test, exactly as it was simulated. Thin lines: single AIs. Thick line: the room\'s average. Simulation only. Do not try this yourself.',
+  },
+  findings: {
+    title: 'What can people learn from this?',
+    intro: 'An AI is not a student, and what helps it may not help you. But here everything except one habit is equal, which is impossible with people. For every question we also looked up what research on people says.',
+    ais: 'The AIs',
+    people: 'People',
+    tryIt: 'Try it',
+    open: (done: number, of: number) => `No answer yet. ${done} of ${of} AIs have finished practising.`,
+    luck: (n: number) => (n === 4 ? 'All four ways of learning clearly beat pure luck.' : n === 0 ? 'No way of learning clearly beat pure luck here.' : `${n} of the 4 ways of learning clearly beat pure luck.`),
+    sooner: (a: string, b: string, won: number, of: number) => `Yes, clearly. "${a}" learned it sooner than "${b}" in ${won} of ${of} pairs of AIs.`,
+    longer: (a: string, b: string, won: number, of: number) => `Partly. Neither room clearly learned it sooner, but "${a}" held the chair longer than "${b}" in ${won} of ${of} pairs of AIs.`,
+    other: (a: string, b: string, won: number, of: number) => `No, the other way round: "${b}" did better than "${a}" in ${won} of ${of} pairs of AIs.`,
+    none: (a: string, b: string) => `No clear difference between "${a}" and "${b}" in this task.`,
+    rule: 'We only say "clearly" if at least 23 of 25 pairs agree. By pure luck that happens in about 3 of 100 cases.',
+    items: [
+      {
+        hypothesis: 'H1',
+        question: 'Is practice more than luck?',
+        people: 'People whose movements vary more at the start tended to learn a new movement faster. Not every later study found this.',
+        sources: [SOURCES.variety],
+        tryIt: 'New at something? Do not repeat the same try. Change one small thing each time and watch what happens.',
+      },
+      {
+        hypothesis: 'H2',
+        question: 'Is it enough to look at your score?',
+        people: 'Feedback helps students, and it helps more the more information it carries. That is the result of 435 studies with over 61,000 learners.',
+        sources: [SOURCES.feedback],
+        tryIt: 'Do not only write down your mark. Write down what you did before it: how you studied, when, and for how long.',
+      },
+      {
+        hypothesis: 'H3',
+        question: 'Should somebody judge every single step?',
+        people: 'Beginners learn a movement better when they hear what to change than when they only hear the result. A mere description of the movement helps less than the result. (19 studies of mixed quality.)',
+        sources: [SOURCES.movement],
+        tryIt: 'Film yourself or ask a friend: which second went wrong, and what should I change? Then keep the good seconds.',
+      },
+      {
+        hypothesis: 'H4',
+        question: 'Should you go back to old tries?',
+        people: 'Coming back to something after a break beats cramming: a review of 317 experiments. And while rats sleep, their brains replay what they did that day.',
+        sources: [SOURCES.spacing, SOURCES.sleep],
+        tryIt: 'Keep a notebook of your mistakes, and open it again next week.',
+      },
+    ] as readonly Finding[],
+  },
   safety: 'Simulation only. Do not try this yourself.',
 };
 export type Words = typeof EN;
@@ -222,6 +299,43 @@ export const ZH: Words = {
     tip: (g, passed, of, median) => `第 ${g} 代：${of} 次成功 ${passed} 次，中位数 ${median.toFixed(1)} 秒`,
     exam: (passed, of) => `考试：${of} 个新开局成功 ${passed} 次`,
     label: (trained, passed, of) => `${trained} 代的完成度曲线。最近一次测试：${of} 次成功 ${passed} 次。`,
+  },
+  rooms: {
+    title: '怎样练习最好？',
+    intro: (deg) => `五个房间，同一个任务：把椅子向后翘起至少 ${deg}°，保持 10 秒。身体一样，起始大脑一样，练习时间一样，只有练习方法不同。`,
+    live: '正在训练。',
+    finished: '训练结束。',
+    stopped: '训练已停止。',
+    attempts: (n) => `已经尝试 ${whole(n)} 次。`,
+    nobody: '这里还没有人练习。',
+    learned: (n, of) => `${of} 个里有 ${n} 个学会了。`,
+    practised: (h, of) => `练了 ${h.toFixed(1)} 小时，共 ${of} 小时。`,
+    over: '练习时间用完了。',
+    watch: '近看这个 AI',
+    noConnection: '连不上训练程序。',
+    trainOne: '自己训练一个',
+    axis: (h) => `练习 ${h} 小时`,
+    note: 'AI 下方的数字：能翘多久，取 20 次测试的中间值，所有 AI 的测试完全相同。画面是它最近一次测试的真实模拟。细线是每个 AI，粗线是整间房的平均。模拟演示，请勿模仿。',
+  },
+  findings: {
+    title: '人能从中学到什么？',
+    intro: 'AI 不是学生，对它有用的方法，对你不一定有用。但在这里，除了一个习惯，其他条件全都一样，这在人身上做不到。每个问题我们也查了关于人的研究。',
+    ais: 'AI 的答案',
+    people: '关于人的研究',
+    tryIt: '试试看',
+    open: (done, of) => `还没有答案。${of} 个 AI 里有 ${done} 个练完了。`,
+    luck: (n) => (n === 4 ? '四种学习方法都明显胜过纯靠运气。' : n === 0 ? '在这里，没有一种学习方法明显胜过运气。' : `4 种学习方法里，有 ${n} 种明显胜过纯靠运气。`),
+    sooner: (a, b, won, of) => `是，很明显。${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”先学会。`,
+    longer: (a, b, won, of) => `部分是。谁先学会看不出明显差别，但 ${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”翘得更久。`,
+    other: (a, b, won, of) => `不是，正好相反：${of} 对 AI 里，有 ${won} 对是“${b}”比“${a}”做得好。`,
+    none: (a, b) => `在这个任务里，“${a}”和“${b}”没有明显差别。`,
+    rule: '25 对里至少有 23 对一致，我们才说“明显”。纯靠运气出现这种情况的机会，大约是 100 次里 3 次。',
+    items: [
+      { hypothesis: 'H1', question: '练习比碰运气强吗？', people: '学新动作时，一开始变化较多的人往往学得更快。不过后来的研究并不都这么认为。', sources: [SOURCES.variety], tryIt: '刚开始学什么东西？别每次都一模一样。每次只改一个小地方，看看会怎样。' },
+      { hypothesis: 'H2', question: '只看分数够吗？', people: '反馈能帮助学生，而且信息越具体，帮助越大。这是 435 项研究、6.1 万多名学习者的结果。', sources: [SOURCES.feedback], tryIt: '别只记下考了几分。记下之前做了什么：怎么学的、什么时候学的、学了多久。' },
+      { hypothesis: 'H3', question: '需要有人点评每一步吗？', people: '初学者听到“该怎么改”，比只听到结果学得更好。如果只是描述动作，反而不如告诉结果。（19 项研究，质量不一。）', sources: [SOURCES.movement], tryIt: '把自己拍下来，或请朋友看：哪一秒出了错？该怎么改？做得好的那几秒要保留。' },
+      { hypothesis: 'H4', question: '要不要回头看以前的尝试？', people: '隔一段时间再复习，胜过临时抱佛脚：这是一篇汇总了 317 个实验的综述。老鼠睡觉时，大脑也会重放当天的经历。', sources: [SOURCES.spacing, SOURCES.sleep], tryIt: '准备一本错题本，下星期再翻开看一遍。' },
+    ],
   },
   safety: '模拟演示，请勿模仿。',
 };
