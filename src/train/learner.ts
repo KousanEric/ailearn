@@ -2,6 +2,8 @@
 // The Node trainer and the browser trainer both use this, so they learn in exactly the same way.
 import type { AttemptResult, RewardParts } from '../sim/attempt.ts';
 import { TIMESTEP } from '../sim/chairModel.ts';
+import { EVENTS } from '../sim/events.ts';
+import { levelAt } from '../sim/judge.ts';
 import { type Algorithm, type Mind } from './algorithms/common.ts';
 import { TASKS, type Task } from './config.ts';
 import { TEST_SEEDS, examSeeds } from './es.ts';
@@ -23,6 +25,8 @@ export interface Counters {
   exams: number;
   goodTests: number;
   best: number;
+  /** Share of the weight that the sling carries during practice, in events that have one. */
+  help?: number;
 }
 const newCounters = (): Counters => ({ attempts: 0, simSteps: 0, nextTest: 0, exams: 0, goodTests: 0, best: 0 });
 /** Everything needed to continue later as if nothing had happened. */
@@ -40,6 +44,7 @@ export interface GenerationRow {
   max: number;
   parts: RewardParts;
   bestSeconds: number;
+  help?: number;
 }
 export interface TestRow {
   type: 'test';
@@ -102,7 +107,11 @@ export class Learner {
     this.seed = seed;
     this.budget = budget;
     this.task = task;
-    this.s = from ?? { mind: algorithm.start(seed), counters: newCounters() };
+    const { brain } = EVENTS[task.event];
+    this.s = from ?? { mind: algorithm.start(seed, brain), counters: newCounters() };
+    // Runs stored before every event had its own size of brain did not write the size down.
+    const { mind } = this.s as { mind: Partial<Record<'notebook' | 'dreams', Partial<Mind>>> & Partial<Mind> };
+    for (const part of [mind, mind.notebook, mind.dreams]) if (part) part.shape ??= brain;
   }
 
   get snapshot(): Snapshot {
@@ -110,6 +119,10 @@ export class Learner {
   }
   get generation(): number {
     return this.s.mind.round;
+  }
+  /** How much the sling carries in the next round of practice. */
+  get help(): number {
+    return this.s.counters.help ?? this.task.sling?.first ?? 0;
   }
   get testDue(): boolean {
     return this.s.counters.simSteps >= this.s.counters.nextTest;
@@ -122,13 +135,17 @@ export class Learner {
   }
 
   private async practise(run: RunJobs): Promise<GenerationRow> {
-    const { algorithm, seed, s } = this;
-    const done = await run(algorithm.plan(s.mind, seed, this.task));
+    const { algorithm, seed, s, task } = this;
+    const { help } = this;
+    const done = await run(algorithm.plan(s.mind, seed, help > 0 ? { ...task, help } : task));
     const results = done.flatMap((r) => r.results);
     algorithm.learn(s.mind, seed, done);
     const c = s.counters;
     c.attempts += results.length;
     c.simSteps += results.reduce((a, r) => a + r.physicsSteps, 0);
+    if (task.sling && help > 0 && mean(results.map((r) => r.seconds)) >= task.sling.enough * levelAt(EVENTS[task.event].goal, task.level)) {
+      c.help = Math.max(0, +(help - task.sling.less).toFixed(4));
+    }
     const scores = results.map((r) => r.score);
     return {
       type: 'generation',
@@ -139,6 +156,7 @@ export class Learner {
       max: Math.max(...scores),
       parts: averages(results.map((r) => r.parts)),
       bestSeconds: Math.max(...results.map((r) => r.seconds)),
+      ...(task.sling && { help }),
     };
   }
 

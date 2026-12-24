@@ -3,8 +3,8 @@ import { JOINTS, SENSOR_NAMES, SENSOR_STRIDE, STEPS_PER_ACTION, TIMESTEP } from 
 import type { MainModule } from '@mujoco/mujoco';
 import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type RewardParts, noteSeen } from './attempt.ts';
 import { ChairSim } from './chairSim.ts';
-import { Judge, LEVELS, type Measurement, RULES } from './judge.ts';
-import { ACT_SIZE, OBS_SIZE, actionToTargets } from './policy.ts';
+import { Judge, LEVELS, type Measurement, RULES, levelAt } from './judge.ts';
+import { ACT_SIZE, OBS_SIZE, SITTING_BRAIN, actionToTargets } from './policy.ts';
 import { Pushes } from './pushes.ts';
 
 const REWARD_PARTS = ['alive', 'lift', 'balance', 'feetOff', 'jerk', 'effort'] as const;
@@ -72,6 +72,7 @@ class Views {
 
 export class ChairAttempts implements EventSim {
   readonly people = 1;
+  readonly brain = SITTING_BRAIN;
   readonly sim: ChairSim;
   private readonly v: Views;
   private readonly footGeoms: number[];
@@ -158,7 +159,7 @@ export class ChairAttempts implements EventSim {
   run([policy]: readonly Actor[], seed: number, opt: AttemptOptions): AttemptResult {
     if (!policy) throw new Error('nobody on the chair');
     const { sim, v, targets, lastAction } = this;
-    const level = LEVELS[opt.level];
+    const level = levelAt(LEVELS, opt.level);
     const w = opt.weights as Record<(typeof REWARD_PARTS)[number], number>;
     const witness = opt.witnesses?.[0];
     const before = sim.totalSteps;

@@ -6,14 +6,10 @@
 //   - When a coach looks ahead, the next movement is blurred a little, so that a lucky spike in the coach's
 //     opinion is not mistaken for a good movement.
 import { Rng, fillNoise, mixSeed, tanh } from '../../sim/det.ts';
-import { ACT_SIZE, OBS_SIZE } from '../../sim/policy.ts';
-import { MOVES } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
-import { COACH, MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, follow, newNotebook, writeDown } from './book.ts';
-import { ACTOR, type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, oneByOne, randomWeights } from './common.ts';
+import { MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, batchSize, coachSizes, follow, newNotebook, studySteps, writeDown } from './book.ts';
+import { type Algorithm, GAMMA, type Mind, actorSizes, newMind, normalise, noteWhatWasSeen, oneByOne, randomWeights } from './common.ts';
 
-const IN = OBS_SIZE + MOVES;
-const BATCH = 64;
 const RATE = 3e-4;
 /** Shaking while practising. */
 const SHAKE = 0.1;
@@ -37,12 +33,14 @@ interface CarefulMind extends Mind {
 }
 
 function study(mind: CarefulMind, steps: number, rng: Rng): void {
-  const n = BATCH;
-  const { notebook: book, norm } = mind;
-  const actor = new Net(ACTOR, 'tanh', mind.actor);
-  const calmActor = new Net(ACTOR, 'tanh', mind.calmActor);
-  const [c1, c2] = mind.coaches.map((p) => new Net(COACH, 'relu', p)) as [Net, Net];
-  const [calm1, calm2] = mind.calmCoaches.map((p) => new Net(COACH, 'relu', p)) as [Net, Net];
+  const n = batchSize(mind.shape);
+  const { notebook: book, norm, shape } = mind;
+  const { obs: OBS_SIZE, act: ACT_SIZE, moves: MOVES } = shape;
+  const IN = OBS_SIZE + MOVES;
+  const actor = new Net(actorSizes(shape), 'tanh', mind.actor);
+  const calmActor = new Net(actorSizes(shape), 'tanh', mind.calmActor);
+  const [c1, c2] = mind.coaches.map((p) => new Net(coachSizes(shape), 'relu', p)) as [Net, Net];
+  const [calm1, calm2] = mind.calmCoaches.map((p) => new Net(coachSizes(shape), 'relu', p)) as [Net, Net];
   const rows = new Uint32Array(n);
   const x = new Float64Array(n * OBS_SIZE);
   const x2 = new Float64Array(n * OBS_SIZE);
@@ -107,13 +105,13 @@ function study(mind: CarefulMind, steps: number, rng: Rng): void {
 
 export const TD3: Algorithm = {
   id: 'td3',
-  start(runSeed) {
-    const mind = newMind(runSeed);
-    const coach = (k: number): Float64Array => randomWeights(new Rng(mixSeed(runSeed, k, 6)), COACH, 0.1);
+  start(runSeed, shape) {
+    const mind = newMind(runSeed, shape);
+    const coach = (k: number): Float64Array => randomWeights(new Rng(mixSeed(runSeed, k, 6)), coachSizes(mind.shape), 0.1);
     const coaches: [Float64Array, Float64Array] = [coach(1), coach(2)];
     return {
       ...mind,
-      notebook: newNotebook(PAGES),
+      notebook: newNotebook(PAGES, mind.shape),
       moments: 0,
       beginner: true,
       studied: 0,
@@ -127,11 +125,11 @@ export const TD3: Algorithm = {
   },
   vary(m) {
     const mind = m as CarefulMind;
-    return mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'noise', sigma: new Array<number>(MOVES).fill(SHAKE) };
+    return mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'noise', sigma: new Array<number>(mind.shape.moves).fill(SHAKE) };
   },
   plan: (m, runSeed, task) => oneByOne(m, runSeed, task, TD3.vary!(m), MOMENTS),
   graduate(m) {
-    Object.assign(m as CarefulMind, { notebook: newNotebook(PAGES), moments: 0, beginner: false });
+    Object.assign(m as CarefulMind, { notebook: newNotebook(PAGES, m.shape), moments: 0, beginner: false });
   },
   learn(m, runSeed, results) {
     const mind = m as CarefulMind;
@@ -144,7 +142,7 @@ export const TD3: Algorithm = {
     noteWhatWasSeen(mind, results);
     if (mind.moments >= RANDOM_START) {
       clearDesk();
-      study(mind, fresh, new Rng(mixSeed(runSeed, mind.round, 5)));
+      study(mind, studySteps(mind.shape, fresh), new Rng(mixSeed(runSeed, mind.round, 5)));
     }
     mind.params = Float32Array.from(mind.actor);
     mind.round++;

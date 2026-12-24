@@ -1,6 +1,6 @@
 // Evolution strategy: try many slightly different brains, move towards the ones that did better.
 import { Rng, fillNoise, mixSeed } from '../sim/det.ts';
-import { OBS_SIZE, type ObsNorm, PARAM_COUNT, initialParams, neutralNorm } from '../sim/policy.ts';
+import { type ObsNorm, SITTING_BRAIN, initialParams, neutralNorm } from '../sim/policy.ts';
 
 export interface EsConfig {
   pairs: number; // every pair is one random change and its exact opposite
@@ -23,14 +23,14 @@ export function examSeeds(exam: number): number[] {
 
 /** Sample 2p is +noise, sample 2p + 1 is -noise. Any worker can rebuild it from three numbers. */
 export function sampleParams(base: Float32Array, sigma: number, runSeed: number, generation: number, sample: number): Float64Array {
-  const noise = pairNoise(runSeed, generation, sample >> 1);
+  const noise = pairNoise(base.length, runSeed, generation, sample >> 1);
   const sign = sample % 2 === 0 ? sigma : -sigma;
   for (let i = 0; i < noise.length; i++) noise[i] = (base[i] as number) + sign * (noise[i] as number);
   return noise;
 }
 
-function pairNoise(runSeed: number, generation: number, pair: number): Float64Array {
-  const noise = new Float64Array(PARAM_COUNT);
+function pairNoise(size: number, runSeed: number, generation: number, pair: number): Float64Array {
+  const noise = new Float64Array(size);
   fillNoise(noise, new Rng(mixSeed(runSeed, generation, 2, pair)));
   return noise;
 }
@@ -72,14 +72,15 @@ export interface EsState {
   norm: ObsNorm;
 }
 
-export function newState(runSeed: number): EsState {
+export function newState(runSeed: number, shape = SITTING_BRAIN): EsState {
+  const params = initialParams(new Rng(mixSeed(runSeed, 0, 3)), shape);
   return {
     generation: 0,
-    params: initialParams(new Rng(mixSeed(runSeed, 0, 3))),
-    adamM: new Float32Array(PARAM_COUNT),
-    adamV: new Float32Array(PARAM_COUNT),
-    obsStats: new Float64Array(2 * OBS_SIZE + 1),
-    norm: neutralNorm(),
+    params,
+    adamM: new Float32Array(params.length),
+    adamV: new Float32Array(params.length),
+    obsStats: new Float64Array(2 * shape.obs + 1),
+    norm: neutralNorm(shape.obs),
   };
 }
 
@@ -90,11 +91,12 @@ export function update(state: EsState, cfg: EsConfig, runSeed: number, scores: r
 
 /** The same update for any way of deciding how much each sample counts. */
 export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, weights: readonly number[], obsStats: readonly Float64Array[]): EsState {
-  const step = new Float64Array(PARAM_COUNT);
+  const size = state.params.length;
+  const step = new Float64Array(size);
   for (let p = 0; p < cfg.pairs; p++) {
     const w = (weights[2 * p] as number) - (weights[2 * p + 1] as number);
     if (w === 0) continue;
-    const noise = pairNoise(runSeed, state.generation, p);
+    const noise = pairNoise(size, runSeed, state.generation, p);
     for (let i = 0; i < step.length; i++) step[i] = (step[i] as number) + w * (noise[i] as number);
   }
   const t = state.generation + 1;
@@ -106,10 +108,10 @@ export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, wei
     c1 *= b1;
     c2 *= b2;
   }
-  const params = new Float32Array(PARAM_COUNT);
-  const adamM = new Float32Array(PARAM_COUNT);
-  const adamV = new Float32Array(PARAM_COUNT);
-  for (let i = 0; i < PARAM_COUNT; i++) {
+  const params = new Float32Array(size);
+  const adamM = new Float32Array(size);
+  const adamV = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
     const old = state.params[i] as number;
     const g = step[i] as number;
     const m = b1 * (state.adamM[i] as number) + (1 - b1) * g;
@@ -124,12 +126,13 @@ export function applyWeights(state: EsState, cfg: EsConfig, runSeed: number, wei
 }
 
 export function normFrom(sums: Float64Array): ObsNorm {
-  const n = sums[2 * OBS_SIZE] as number;
-  const norm = neutralNorm();
+  const obs = (sums.length - 1) / 2;
+  const n = sums[2 * obs] as number;
+  const norm = neutralNorm(obs);
   if (n < 1) return norm;
-  for (let i = 0; i < OBS_SIZE; i++) {
+  for (let i = 0; i < obs; i++) {
     const mean = (sums[i] as number) / n;
-    const variance = Math.max(0, (sums[OBS_SIZE + i] as number) / n - mean * mean);
+    const variance = Math.max(0, (sums[obs + i] as number) / n - mean * mean);
     norm.mean[i] = mean;
     norm.scale[i] = 1 / Math.sqrt(variance + 1e-4);
   }

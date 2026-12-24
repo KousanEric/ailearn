@@ -1,23 +1,39 @@
-// The "brain": observation -> 32 -> 32 -> 11 numbers between -1 and 1, tanh everywhere.
+// The "brain": observation -> hidden -> hidden -> a few numbers between -1 and 1, tanh everywhere.
 import { ACTIONS, JOINTS, SIT_POSE } from './chairModel.ts';
 import { type Rng, fillNoise, tanh } from './det.ts';
 
-export const OBS_SIZE = 38;
-export const HIDDEN = 32;
-/** 6 symmetric outputs, then 5 left-right differences (hip, knee, ankle, shoulder, elbow). */
-export const ACT_SIZE = 11;
-export const PARAM_COUNT = (OBS_SIZE + 1) * HIDDEN + (HIDDEN + 1) * HIDDEN + (HIDDEN + 1) * ACT_SIZE;
+/** Size of a brain. Within one event it is the same for every way of practising. */
+export interface BrainShape {
+  /** How many numbers it sees. */
+  readonly obs: number;
+  /** Cells in each of the two layers in between. */
+  readonly hidden: number;
+  /** How many numbers it answers, and how many of them are used (always the first ones). */
+  readonly act: number;
+  readonly moves: number;
+  /** Size of the first, untrained movements. 1 if left out. */
+  readonly first?: number;
+}
+/**
+ * The brain for sitting events. Its answers: 6 movements that left and right do together, then 5 differences
+ * between left and right (hip, knee, ankle, shoulder, elbow), which nobody has needed yet.
+ */
+export const SITTING_BRAIN: BrainShape = { obs: 38, hidden: 32, act: 11, moves: 6 };
+export const { obs: OBS_SIZE, act: ACT_SIZE } = SITTING_BRAIN;
+export const paramCount = ({ obs, hidden, act }: BrainShape): number => (obs + 1) * hidden + (hidden + 1) * hidden + (hidden + 1) * act;
+export const PARAM_COUNT = paramCount(SITTING_BRAIN);
 
 const RAD = Math.PI / 180;
 /** How far a full left-right difference output moves each side, as a share of the joint's travel. */
 const DIFF_SHARE = 0.3;
 
-export function initialParams(rng: Rng): Float32Array {
-  const out = new Float64Array(PARAM_COUNT);
+export function initialParams(rng: Rng, shape = SITTING_BRAIN): Float32Array {
+  const { obs, hidden, act, first = 1 } = shape;
+  const out = new Float64Array(paramCount(shape));
   fillNoise(out, rng);
   let at = 0;
-  for (const [inputs, outputs] of [[OBS_SIZE, HIDDEN], [HIDDEN, HIDDEN], [HIDDEN, ACT_SIZE]] as const) {
-    const scale = 1 / Math.sqrt(inputs);
+  for (const [inputs, outputs] of [[obs, hidden], [hidden, hidden], [hidden, act]] as const) {
+    const scale = (at + (inputs + 1) * outputs === out.length ? first : 1) / Math.sqrt(inputs);
     for (let o = 0; o < outputs; o++) {
       for (let i = 0; i < inputs; i++) out[at + i] = (out[at + i] ?? 0) * scale;
       out[at + inputs] = 0; // bias
@@ -32,35 +48,40 @@ export interface ObsNorm {
   mean: Float32Array;
   scale: Float32Array; // 1 / standard deviation
 }
-export function neutralNorm(): ObsNorm {
-  return { mean: new Float32Array(OBS_SIZE), scale: new Float32Array(OBS_SIZE).fill(1) };
+export function neutralNorm(obs = OBS_SIZE): ObsNorm {
+  return { mean: new Float32Array(obs), scale: new Float32Array(obs).fill(1) };
 }
 
 export class Policy {
   private readonly params: Float64Array;
   private readonly norm: ObsNorm;
-  private readonly x = new Float64Array(OBS_SIZE);
-  private readonly h1 = new Float64Array(HIDDEN);
-  protected readonly h2 = new Float64Array(HIDDEN);
+  private readonly x: Float64Array;
+  private readonly h1: Float64Array;
+  protected readonly h2: Float64Array;
   /** The outputs before the last squash. */
-  protected readonly raw = new Float64Array(ACT_SIZE);
-  readonly out = new Float64Array(ACT_SIZE);
+  protected readonly raw: Float64Array;
+  readonly out: Float64Array;
 
-  constructor(params: ArrayLike<number>, norm: ObsNorm) {
-    if (params.length !== PARAM_COUNT) throw new Error(`expected ${PARAM_COUNT} weights, got ${params.length}`);
+  constructor(params: ArrayLike<number>, norm: ObsNorm, shape = SITTING_BRAIN) {
+    if (params.length !== paramCount(shape)) throw new Error(`expected ${paramCount(shape)} weights, got ${params.length}`);
+    this.x = new Float64Array(shape.obs);
+    this.h1 = new Float64Array(shape.hidden);
+    this.h2 = new Float64Array(shape.hidden);
+    this.raw = new Float64Array(shape.act);
+    this.out = new Float64Array(shape.act);
     this.params = Float64Array.from(params);
     this.norm = norm;
   }
 
   act(obs: Float64Array): Float64Array {
-    for (let i = 0; i < OBS_SIZE; i++) {
+    for (let i = 0; i < this.x.length; i++) {
       const z = ((obs[i] ?? 0) - (this.norm.mean[i] ?? 0)) * (this.norm.scale[i] ?? 1);
       this.x[i] = z > 5 ? 5 : z < -5 ? -5 : z;
     }
     let at = this.layer(this.x, this.h1, 0, true);
     at = this.layer(this.h1, this.h2, at, true);
     this.layer(this.h2, this.raw, at, false);
-    for (let i = 0; i < ACT_SIZE; i++) this.out[i] = tanh(this.raw[i] as number);
+    for (let i = 0; i < this.out.length; i++) this.out[i] = tanh(this.raw[i] as number);
     return this.out;
   }
 

@@ -1,0 +1,8 @@
+{
+  "about": "Three-legged race, first pilot. Can it be learned at all with these rules, points and the sling? One AI for each of four ways of practising. An AI that has learned a level goes on to the next one.",
+  "event": "race",
+  "rooms": ["ppo", "td3", "sac", "es"],
+  "seeds": [101],
+  "hours": 150,
+  "climb": 5
+}

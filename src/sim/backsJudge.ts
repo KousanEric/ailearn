@@ -12,7 +12,7 @@ export interface BacksLevel {
   /** One weighs 54 kg, the other one 66 kg. */
   readonly unequal: boolean;
 }
-export const BACKS_LEVELS: Record<LevelId, BacksLevel> = {
+export const BACKS_LEVELS: Record<1 | 2 | 3, BacksLevel> = {
   1: { id: 1, holdSeconds: 1, timeLimit: 6, standing: false, unequal: false },
   2: { id: 2, holdSeconds: 3, timeLimit: 10, standing: true, unequal: false },
   3: { id: 3, holdSeconds: 3, timeLimit: 10, standing: true, unequal: true },

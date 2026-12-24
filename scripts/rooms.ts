@@ -19,6 +19,7 @@ const { values: arg } = parseArgs({
     'first-seed': { type: 'string', default: '1' },
     hours: { type: 'string', default: '6' }, // simulated practice for each AI
     threads: { type: 'string', default: '2' },
+    helpers: { type: 'string', default: '0' }, // extra threads for each AI, that only let it try things
     climb: { type: 'string', default: '1' }, // go on to this level after learning the ones below, with the same hours for each
   },
 });
@@ -41,7 +42,7 @@ for (let seed = first; seed < first + Number(arg['per-room']); seed++) {
 
 /** Each thread keeps taking whichever AI has practised least, so all rooms move forward together. */
 async function keepBusy(): Promise<void> {
-  const thread = new Worker(new URL('./train-thread.ts', import.meta.url));
+  const thread = new Worker(new URL('./train-thread.ts', import.meta.url), { workerData: Number(arg.helpers) });
   const answer = <T>(): Promise<T> => new Promise((done, fail) => thread.once('message', done).once('error', fail));
   await answer();
   for (;;) {

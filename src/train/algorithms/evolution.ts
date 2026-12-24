@@ -13,9 +13,9 @@ const PER_JOB = 4;
 
 export const ES: Algorithm = {
   id: 'es',
-  start(runSeed) {
-    const { adamM, adamV } = newState(runSeed);
-    return { ...newMind(runSeed), adamM, adamV } satisfies EsMind;
+  start(runSeed, shape) {
+    const { adamM, adamV } = newState(runSeed, shape);
+    return { ...newMind(runSeed, shape), adamM, adamV } satisfies EsMind;
   },
   plan(mind, runSeed, task) {
     const seed = practiceSeed(runSeed, mind.round, 0);

@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { TASKS } from '../src/train/config.ts';
 import { Rng } from '../src/sim/det.ts';
-import { OBS_SIZE, Policy } from '../src/sim/policy.ts';
+import { OBS_SIZE, Policy, SITTING_BRAIN } from '../src/sim/policy.ts';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
 import { sampleParams } from '../src/train/es.ts';
-import { Explorer, MOVES } from '../src/train/explore.ts';
+import { Explorer } from '../src/train/explore.ts';
 import type { Job, JobResult } from '../src/train/rollouts.ts';
+
+const { moves: MOVES } = SITTING_BRAIN;
 
 /**
  * A small task with a known answer: at every moment, copy the first six inputs with the six movements.

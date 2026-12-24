@@ -6,23 +6,26 @@
 //   PPO (Schulman and others, 2017): a coach. A second brain predicts how well things are going, and every
 //        single movement is praised or blamed for what it did to that prediction.
 import { Rng, exp, ln, mixSeed, tanh } from '../../sim/det.ts';
-import { ACT_SIZE, OBS_SIZE } from '../../sim/policy.ts';
-import { MOVES, type Trace } from '../explore.ts';
+import type { BrainShape } from '../../sim/policy.ts';
+import type { Trace } from '../explore.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
 import type { JobResult } from '../rollouts.ts';
-import { ACTOR, type Algorithm, GAMMA, type Mind, inGroups, newMind, normalise, noteWhatWasSeen, randomWeights, shuffled, SCALE } from './common.ts';
+import { type Algorithm, GAMMA, type Mind, actorSizes, inGroups, newMind, normalise, noteWhatWasSeen, randomWeights, shuffled, SCALE } from './common.ts';
 
-const COACH = [OBS_SIZE, 64, 64, 1] as const;
+const coachSizes = ({ obs, hidden }: BrainShape): number[] => [obs, 2 * hidden, 2 * hidden, 1];
 
 export type Judge = 'grpo' | 'ppo';
 /** Tries from the same start. */
 const TRIES = 8;
-/** A round is as many starts as it takes for about this many moments of practice (82 seconds). */
-const MOMENTS = 4096;
+/**
+ * A round is as many starts as it takes for about this many moments of practice: 4096 for the brain of the
+ * sitting events (82 seconds). A brain that is twice as wide has four times as much to learn from a round.
+ */
+const moments = ({ hidden }: BrainShape): number => 4 * hidden * hidden;
 const STARTS = { first: 4, min: 2, max: 16 };
-/** How often a round is gone over, and in portions of how many moments. */
+/** How often a round is gone over, and in how many portions. */
 const PASSES = 10;
-const PORTION = 128;
+const PORTIONS = 32;
 const RATE = 3e-4;
 /** How far the chance of a movement may change in one round: 20%. */
 const LIMIT = 0.2;
@@ -97,16 +100,17 @@ function standardise(x: Float64Array): void {
 function make(id: Judge): Algorithm {
   return {
     id,
-    start(runSeed) {
-      const mind = newMind(runSeed);
-      const coach = id === 'ppo' ? randomWeights(new Rng(mixSeed(runSeed, 0, 6)), COACH, 0.1) : new Float64Array(0);
+    start(runSeed, shape) {
+      const mind = newMind(runSeed, shape);
+      const { moves } = mind.shape;
+      const coach = id === 'ppo' ? randomWeights(new Rng(mixSeed(runSeed, 0, 6)), coachSizes(mind.shape), 0.1) : new Float64Array(0);
       return {
         ...mind,
         starts: STARTS.first,
         actor: Float64Array.from(mind.params),
         actorAdam: adamState(mind.params.length),
-        logSigma: new Float64Array(MOVES).fill(ln(FIRST_SIGMA)),
-        sigmaAdam: adamState(MOVES),
+        logSigma: new Float64Array(moves).fill(ln(FIRST_SIGMA)),
+        sigmaAdam: adamState(moves),
         coach,
         coachAdam: adamState(coach.length),
       } satisfies TwinMind;
@@ -120,18 +124,19 @@ function make(id: Judge): Algorithm {
     // By now the variations are tiny. Something new has to be found, so they start wide again.
     graduate(m) {
       const mind = m as TwinMind;
-      mind.logSigma = new Float64Array(MOVES).fill(ln(FIRST_SIGMA));
-      mind.sigmaAdam = adamState(MOVES);
+      mind.logSigma = new Float64Array(mind.shape.moves).fill(ln(FIRST_SIGMA));
+      mind.sigmaAdam = adamState(mind.shape.moves);
       mind.starts = STARTS.first;
     },
 
     learn(m, runSeed, results) {
       const mind = m as TwinMind;
+      const { obs: OBS_SIZE, act: ACT_SIZE, moves: MOVES } = mind.shape;
       const traces = results.flatMap((r: JobResult) => r.traces);
       const n = traces.reduce((s, t) => s + t.rewards.length, 0);
       clearDesk();
-      const actor = new Net(ACTOR, 'tanh', mind.actor);
-      const coach = id === 'ppo' ? new Net(COACH, 'tanh', mind.coach) : null;
+      const actor = new Net(actorSizes(mind.shape), 'tanh', mind.actor);
+      const coach = id === 'ppo' ? new Net(coachSizes(mind.shape), 'tanh', mind.coach) : null;
       // Everything lived in this round, one row per moment.
       const x = new Float64Array(n * OBS_SIZE);
       const did = new Float64Array(n * MOVES);
@@ -147,12 +152,12 @@ function make(id: Judge): Algorithm {
         row += T + 1;
       }
       const values = coach && withEnds ? Float64Array.from(coach.forward(withEnds, n + traces.length).subarray(0, n + traces.length)) : null;
-      const { praise, targets } = judge(id, traces, values, results[0]!.traces.length);
+      const { praise, targets } = judge(id, traces, values, traces.length / mind.starts);
       const before = new Float64Array(n);
-      likelihood(actor.forward(x, n), did, mind.logSigma, n, before);
+      likelihood(actor.forward(x, n), did, mind.logSigma, n, ACT_SIZE, before);
 
       const rng = new Rng(mixSeed(runSeed, mind.round, 5));
-      const size = PORTION;
+      const size = moments(mind.shape) / PORTIONS;
       const bx = new Float64Array(size * OBS_SIZE);
       const ba = new Float64Array(size * MOVES);
       const now = new Float64Array(size);
@@ -170,7 +175,7 @@ function make(id: Judge): Algorithm {
             for (let k = 0; k < MOVES; k++) ba[i * MOVES + k] = did[o * MOVES + k]!;
           }
           const out = actor.forward(bx, count);
-          likelihood(out, ba, mind.logSigma, count, now);
+          likelihood(out, ba, mind.logSigma, count, ACT_SIZE, now);
           dOut.fill(0);
           let moved = 0;
           for (let i = 0; i < count; i++) {
@@ -206,19 +211,20 @@ function make(id: Judge): Algorithm {
       mind.params = Float32Array.from(mind.actor);
       noteWhatWasSeen(mind, results);
       // Longer tries, fewer starts: a round stays about the same amount of practice.
-      mind.starts = Math.max(STARTS.min, Math.min(STARTS.max, Math.round(MOMENTS / (TRIES * (n / traces.length)))));
+      mind.starts = Math.max(STARTS.min, Math.min(STARTS.max, Math.round(moments(mind.shape) / (TRIES * (n / traces.length)))));
       mind.round++;
     },
   };
 }
 
 /** Logarithm of how likely every movement was (constant parts left out). */
-function likelihood(out: Float64Array, did: Float64Array, logSigma: Float64Array, n: number, to: Float64Array): void {
+function likelihood(out: Float64Array, did: Float64Array, logSigma: Float64Array, n: number, width: number, to: Float64Array): void {
   const s = Array.from(logSigma, (v) => exp(-v));
+  const MOVES = s.length;
   for (let i = 0; i < n; i++) {
     let sum = 0;
     for (let k = 0; k < MOVES; k++) {
-      const z = (did[i * MOVES + k]! - tanh(out[i * ACT_SIZE + k]!)) * s[k]!;
+      const z = (did[i * MOVES + k]! - tanh(out[i * width + k]!)) * s[k]!;
       sum -= 0.5 * z * z + logSigma[k]!;
     }
     to[i] = sum;

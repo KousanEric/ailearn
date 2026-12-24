@@ -184,3 +184,29 @@ Points: every reward is multiplied by the height of the lower one of the two, so
 
 **D-060 "Back to back": the first tries must not cost more than they earn.**
 In a first trial of half an hour, three AIs found the same way out: a wild kick that ended the attempt at once. Every movement cost points (jerk) and nothing they could do earned any, so failing fast was the best plan. Three changes. Points begin before anybody has left the floor, for the weight that the bottom no longer carries; this is averaged over every physics step, so hopping does not help. Jerk costs less. Being in the attempt earns a little (0.2 per second, against 4.7 for standing). A hard stamp also counted as "passing through the floor" at 1.5 cm; the limit is now 4 cm.
+
+**D-061 Every event has its own size of brain, and everything that depends on it grows along.**
+Sitting events keep 38 numbers in, 32 and 32 cells, 11 numbers out. Walking needs more: 78 in, 64 and 64 cells, 16 out. A round of practice (PPO, GRPO) and a portion of old memories (SAC, TD3, MBPO) grow with the square of the width, so a brain twice as wide learns from four times as much. For the chair nothing changes: all six methods gave the same files as in the cloud pilot, byte for byte.
+
+**D-062 The three-legged race (5B): one brain for both sides.**
+A runs on the left with the right leg tied, B on the right with the left leg tied. A brain does not know "left" and "right", only "free leg" and "tied leg", "towards the partner" and "away". So B is a mirrored A, and one brain can learn from both. Each of the two sees only its own body, where the partner is and how the partner leans, the pull of the band, and a shared "one, two" like the one that real pairs call out. Nothing else is given: no example of walking, no recorded movement.
+The band is a slightly elastic link between the two shins, 10 cm above the ankles. The arms next to each other lie over the partner's shoulders, held there by their own muscles.
+
+**D-063 The sling helps only in practice, and the AI has to earn every step without it.**
+At the start of its practice an overhead sling carries 60% of everybody's weight. It pulls straight up between the shoulders. As soon as a round of practice reaches 75% of the goal on average, it carries 5 points less, down to nothing, and never more again. Every way of practising gets the same rule. All tests and exams are without a sling, so an attempt with help can never count as a success.
+
+**D-064 Rules of the race that the spec left open.**
+| | |
+|---|---|
+| Upright | trunk within 30 degrees, hips at least 65 cm high |
+| No dragging | nobody more than 40 cm ahead of the other |
+| No jumping | nobody with both feet in the air for more than 0.1 s; 0.25 s in the race, because running needs it |
+| No sliding | a foot that touches the floor may slide 10 cm at most before it is lifted; rolling from heel to toe is no sliding |
+| Lane | 1.22 m wide, as on a real track |
+| Band | tears at 400 N, averaged over a tenth of a second |
+| Finish | the hips of the one behind count, and both must still be on their feet half a second later, so nobody can dive over the line |
+| Steps on the spot | ten in turn, both partners together, soles at least 4 cm high, never more than 50 cm away |
+Time limits: 5 m in 15 s, 10 m in 25 s, and in the race 10 m in 15 s.
+
+**D-065 In the cloud, one AI now uses all four processors of its computer.**
+Trying things out is spread over helper threads. The results are put back in order before anybody learns from them, so the number of threads never changes the brain (checked with GRPO: same files as before).

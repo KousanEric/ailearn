@@ -1,6 +1,7 @@
 // What all events have in common: some people, each with a brain, try something once.
 import type { MainModule, MjModel } from '@mujoco/mujoco';
 import type { LevelId } from './judge.ts';
+import type { BrainShape } from './policy.ts';
 
 /** Weight of every part of the score, per second of simulated time. Every event has its own parts. */
 export type RewardWeights = Readonly<Record<string, number>>;
@@ -10,7 +11,8 @@ export interface AttemptResult {
   seed: number;
   score: number;
   parts: RewardParts;
-  seconds: number; // longest valid hold
+  /** How much of the goal was reached: seconds held, or steps or metres where the goal is counted in those. */
+  seconds: number;
   success: boolean;
   failed: string | null;
   duration: number; // simulated seconds until the end
@@ -25,7 +27,7 @@ export interface AttemptResult {
   frames: Float32Array[];
 }
 
-/** Anything that looks at the situation and answers with 11 numbers between -1 and 1. */
+/** Anything that looks at the situation and answers with a few numbers between -1 and 1. */
 export interface Actor {
   act(obs: Float64Array): Float64Array;
 }
@@ -41,6 +43,8 @@ export interface Witness {
 export interface AttemptOptions {
   level: LevelId;
   weights: RewardWeights;
+  /** Share of everybody's weight that a sling carries, in events that have one. Only for practice. */
+  help?: number;
   /** Allow different movements left and right. */
   free?: boolean;
   record?: boolean;
@@ -56,6 +60,7 @@ export interface AttemptOptions {
 export interface EventSim {
   /** Everybody has a brain of their own, or the same one. */
   readonly people: number;
+  readonly brain: BrainShape;
   readonly sim: { readonly model: MjModel; reset(seed: number): void; qposCopy(): Float32Array };
   /** One actor for every person. */
   run(actors: readonly Actor[], seed: number, opt: AttemptOptions): AttemptResult;

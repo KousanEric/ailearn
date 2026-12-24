@@ -1,6 +1,6 @@
 // The main page: watch an AI learn, in this browser or in a run trained before.
 import { EVENT_IDS, type EventId } from './sim/events.ts';
-import type { LevelId } from './sim/judge.ts';
+import { type LevelId, levelAt } from './sim/judge.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { ExportedCheckpoint, ExportedRunInfo } from './train/exported.ts';
 import { hasClass } from './train/classroom.ts';
@@ -206,7 +206,7 @@ function buildControls(): void {
   strategyPick.replaceChildren(...offered.map((s) => new Option(wayName(s), s)));
   strategyPick.value = choice.strategy;
   const levels = [...new Set(before.filter((r) => r.strategy === choice.strategy).map((r) => r.level))].sort();
-  levelPick.replaceChildren(...levels.map((l) => new Option(eventWords().levels[l].name, String(l))));
+  levelPick.replaceChildren(...levels.map((l) => new Option(levelAt(eventWords().levels, l).name, String(l))));
   levelPick.value = String(level);
   levelPick.hidden = choice.kind !== 'recorded' || levels.length < 2;
   strategyPick.title = `${words.ways[choice.strategy].sentence} ${words.ways[choice.strategy].differs}`;
@@ -262,7 +262,7 @@ function update(): void {
   const c: ExportedCheckpoint | undefined = mine?.checkpoint;
   el('generation').textContent = c ? words.generation(c.generation) : untouched ? words.notStarted : state === 'training' ? words.testingFirst : problem || state === 'busy' || state === 'failed' ? '' : words.loading;
   el('rate').textContent = c ? words.success(percent(c)) : '';
-  el('result').textContent = c ? eventWords().result(c.median, eventWords().levels[level].goal) : '';
+  el('result').textContent = c ? eventWords().result(c.median, levelAt(eventWords().levels, level).goal, level) : '';
   const isReplay = c !== undefined && last !== undefined && c.generation !== last;
   el('where').textContent =
     problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');

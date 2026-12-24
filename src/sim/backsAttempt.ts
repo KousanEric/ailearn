@@ -6,8 +6,9 @@ import { BACKS_LEVELS, BACKS_RULES as R, BacksJudge, type BacksMeasurement } fro
 import { BACKS_DEPTHS } from './backsModel.ts';
 import { BacksSim, sensorAt } from './backsSim.ts';
 import { STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
+import { levelAt } from './judge.ts';
 import { BENDING, PERSON_JOINTS } from './pairBody.ts';
-import { OBS_SIZE } from './policy.ts';
+import { OBS_SIZE, SITTING_BRAIN } from './policy.ts';
 
 const CONTROL_DT = STEPS_PER_ACTION * TIMESTEP;
 const ONE_WEIGHT = 60 * 9.81;
@@ -16,7 +17,7 @@ const TORQUE_LIMIT = PERSON_JOINTS.map((j) => Math.max(j.neg, j.pos));
 /** A faces along x, B the other way. */
 const FACING = [1, -1] as const;
 const WHO = [0, 1] as const;
-const MOVES = 6;
+const MOVES = SITTING_BRAIN.moves;
 
 const S = {
   foot: ['a_foot_l', 'a_foot_r', 'b_foot_l', 'b_foot_r'].map(sensorAt),
@@ -64,6 +65,7 @@ const share = (x: number): number => Math.max(0, Math.min(1, x));
 
 export class BacksAttempts implements EventSim {
   readonly people = 2;
+  readonly brain = SITTING_BRAIN;
   readonly sim: BacksSim;
   private readonly v: Views;
   private readonly obs = WHO.map(() => new Float64Array(OBS_SIZE));
@@ -142,7 +144,7 @@ export class BacksAttempts implements EventSim {
   run(actors: readonly Actor[], seed: number, opt: AttemptOptions): AttemptResult {
     if (actors.length !== 2) throw new Error('this event needs two people');
     const { sim, v } = this;
-    const level = BACKS_LEVELS[opt.level];
+    const level = levelAt(BACKS_LEVELS, opt.level);
     const w = opt.weights as Record<'alive' | 'light' | 'rise' | 'backs' | 'upright' | 'level' | 'slip' | 'jerk' | 'effort', number>;
     const before = sim.totalSteps;
     sim.reset(seed, level.unequal);

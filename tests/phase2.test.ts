@@ -140,7 +140,7 @@ describe('words', () => {
   it('has English and Chinese for every strategy and every way to fail', () => {
     for (const id of ALGORITHM_IDS) expect(ZH.ways[id].name).toMatch(/[\u4e00-\u9fff]/);
     expect(Object.keys(ZH.why)).toEqual(Object.keys(EN.why));
-    const rules = ['judge', 'backsJudge'].map((f) => readFileSync(`src/sim/${f}.ts`, 'utf8')).join();
+    const rules = ['judge', 'backsJudge', 'raceJudge'].map((f) => readFileSync(`src/sim/${f}.ts`, 'utf8')).join();
     const reasons = Array.from(rules.matchAll(/this\.failed = '([\w-]+)'/g), (m) => m[1]);
     expect(new Set(Object.keys(EN.why))).toEqual(new Set(reasons));
     for (const e of EVENT_IDS) for (const p of Object.keys(TASKS[e][3].weights)) expect(Object.keys(EN.partNames)).toContain(p);

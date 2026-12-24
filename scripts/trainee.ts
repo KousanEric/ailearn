@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { deserialize, serialize } from 'node:v8';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
 import type { EventId } from '../src/sim/events.ts';
-import type { LevelId } from '../src/sim/judge.ts';
+import { type LevelId, levelAt } from '../src/sim/judge.ts';
 import { TASKS, worldHash } from '../src/train/config.ts';
 import { encodeFloats, storeExplore } from '../src/train/exported.ts';
 import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, graduated, simHours } from '../src/train/learner.ts';
@@ -14,7 +14,7 @@ const KEEP_MOVEMENTS = 4;
 const SAVE_EVERY = 5 * 60 * 1000;
 
 /** Seconds this thread has really worked. */
-const busy = (): number => {
+export const busySeconds = (): number => {
   const { user, system } = process.threadCpuUsage();
   return (user + system) / 1e6;
 };
@@ -39,7 +39,7 @@ export class Trainee {
 
   constructor(spec: AiSpec) {
     const { event, algorithm, seed, budget, level } = spec;
-    const task = TASKS[event][level];
+    const task = levelAt(TASKS[event], level);
     this.name = aiName(spec);
     this.dir = `${spec.root}/${this.name}`;
     mkdirSync(this.dir, { recursive: true });
@@ -77,7 +77,7 @@ export class Trainee {
   }
 
   /** Practise until the next test is due, take the test, save everything. Returns a line worth printing. */
-  async untilTested(run: RunJobs): Promise<string> {
+  async untilTested(run: RunJobs, busy = busySeconds): Promise<string> {
     const { learner } = this;
     let last: GenerationRow | null = null;
     let told = 0;
@@ -104,7 +104,7 @@ export class Trainee {
     const vary = learner.algorithm.vary?.(mind);
     this.write(
       `gen-${g}.json`,
-      JSON.stringify({ runSeed: learner.seed, generation: g, attempts: counters.attempts, simSteps: counters.simSteps, params: encodeFloats(mind.params), mean: encodeFloats(mind.norm.mean), scale: encodeFloats(mind.norm.scale), ...(vary && { vary: storeExplore(vary) }) }),
+      JSON.stringify({ runSeed: learner.seed, generation: g, attempts: counters.attempts, simSteps: counters.simSteps, params: encodeFloats(mind.params), mean: encodeFloats(mind.norm.mean), scale: encodeFloats(mind.norm.scale), ...(vary && { vary: storeExplore(vary) }), ...(learner.help > 0 && { help: learner.help }) }),
     );
     this.write(
       'view.json',

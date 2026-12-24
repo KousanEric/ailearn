@@ -15,8 +15,15 @@ export interface Level {
   /** Two gentle pushes while the chair is held, see PUSH. */
   readonly pushes: boolean;
 }
-export type LevelId = Level['id'];
-export const LEVELS: Record<LevelId, Level> = {
+export type LevelId = 1 | 2 | 3 | 4 | 5;
+/** Something for every level. Every event has at least three. */
+export type PerLevel<T> = Readonly<Record<1 | 2 | 3, T> & Partial<Record<4 | 5, T>>>;
+export function levelAt<T>(levels: PerLevel<T>, id: LevelId): T {
+  const found = levels[id];
+  if (found === undefined) throw new Error(`this event has no level ${id}`);
+  return found;
+}
+export const LEVELS: Record<1 | 2 | 3, Level> = {
   1: { id: 1, holdSeconds: 10, timeLimit: 14, feetMustBeOff: false, minTiltDeg: 12, minTiltSin: 0.20791169081775934, pushes: false },
   2: { id: 2, holdSeconds: 5, timeLimit: 9, feetMustBeOff: true, minTiltDeg: 0, minTiltSin: 0, pushes: false },
   3: { id: 3, holdSeconds: 10, timeLimit: 14, feetMustBeOff: true, minTiltDeg: 0, minTiltSin: 0, pushes: true },

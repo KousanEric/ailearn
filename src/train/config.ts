@@ -2,7 +2,7 @@
 import type { RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
-import type { LevelId } from '../sim/judge.ts';
+import type { LevelId, PerLevel } from '../sim/judge.ts';
 import type { EsConfig } from './es.ts';
 
 /** What an AI practises, and what it gets points for. */
@@ -12,6 +12,13 @@ export interface Task {
   weights: RewardWeights;
   /** Different movements left and right. */
   free: boolean;
+  /**
+   * Practice begins with a sling that carries part of the weight. As soon as a round of practice reaches
+   * `enough` of the goal on average, it carries a little less, down to nothing. Tests are always without it.
+   */
+  sling?: { first: number; less: number; enough: number };
+  /** Share of the weight that the sling carries in this round of practice. */
+  help?: number;
 }
 // alive is 0 on purpose: with 1 point per second, sitting still was worth more than any tip of under 4 seconds (D-049).
 const CHAIR: RewardWeights = { alive: 0, lift: 2, balance: 1, feetOff: 2, jerk: 1, effort: 0.2 };
@@ -19,13 +26,17 @@ const CHAIR: RewardWeights = { alive: 0, lift: 2, balance: 1, feetOff: 2, jerk: 
 // than they earned, and the quickest way to fail became the best one (D-060).
 const BACKS: RewardWeights = { alive: 0.2, light: 1, rise: 2, backs: 0.5, upright: 1, level: 1, slip: 0.3, jerk: 0.3, effort: 0.2 };
 const backs = (level: LevelId): Task => ({ event: 'backs', level, weights: BACKS, free: false });
-export const TASKS: Record<EventId, Record<LevelId, Task>> = {
+// Most points for the right speed and for stepping in time. A step has to be a real step, so lifting the feet counts too.
+const RACE: RewardWeights = { alive: 0.5, upright: 0.5, rhythm: 1, step: 1, speed: 2, straight: 0.5, together: 1, slip: 2, jerk: 0.2, effort: 0.2 };
+const race = (level: LevelId): Task => ({ event: 'race', level, weights: RACE, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
+export const TASKS: Record<EventId, PerLevel<Task>> = {
   chair: {
     1: { event: 'chair', level: 1, weights: { ...CHAIR, feetOff: 0 }, free: false },
     2: { event: 'chair', level: 2, weights: CHAIR, free: false },
     3: { event: 'chair', level: 3, weights: CHAIR, free: false },
   },
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
+  race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
 };
 
 export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.02, weightDecay: 0.005, ranking: 'top-half' };

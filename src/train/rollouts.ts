@@ -4,7 +4,7 @@ import type { AttemptResult, EventSim, RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
 import type { LevelId } from '../sim/judge.ts';
-import { OBS_SIZE, type ObsNorm, Policy } from '../sim/policy.ts';
+import { type ObsNorm, Policy } from '../sim/policy.ts';
 import { sampleParams } from './es.ts';
 import { type Explore, Explorer, type Trace } from './explore.ts';
 
@@ -14,6 +14,8 @@ export interface Job {
   level: LevelId;
   weights: RewardWeights;
   free: boolean;
+  /** Share of the weight that a sling carries, see Task. */
+  help?: number;
   params: Float32Array;
   norm: ObsNorm;
   /** Keep the movements, for showing them. */
@@ -21,10 +23,11 @@ export interface Job {
   /**
    * train: these changed brains, all from the same start (evolution).
    * explore: one brain whose movements are varied; goes on to the next start until `moments` have been lived.
+   *   `first`: which try of its group the first one is. Every try has its own variations.
    * test: the unchanged brain on these seeds.
    */
   kind:
-    | { explore: { how: Explore; noiseSeed: number; seeds: number[]; moments: number } }
+    | { explore: { how: Explore; noiseSeed: number; first: number; seeds: number[]; moments: number } }
     | { train: { sigma: number; runSeed: number; generation: number; seed: number; samples: number[] } } | { test: { seeds: number[] } };
 }
 export interface JobResult {
@@ -49,8 +52,9 @@ export class RolloutWorker {
   }
 
   run(job: Job): JobResult {
-    const { level, weights, free, norm, params, record = false } = job;
+    const { level, weights, free, help = 0, norm, params, record = false } = job;
     const world = this.world(job.event);
+    const { brain } = world;
     // Everybody in an attempt has the same brain, but sees and does something different.
     const everybody = <T>(make: (who: number) => T): T[] => Array.from({ length: world.people }, (_, who) => make(who));
     const results: AttemptResult[] = [];
@@ -59,19 +63,19 @@ export class RolloutWorker {
     if ('train' in job.kind) {
       const { sigma, runSeed, generation, seed, samples } = job.kind.train;
       for (const s of samples) {
-        const stats = new Float64Array(2 * OBS_SIZE + 1);
-        const policy = new Policy(sampleParams(params, sigma, runSeed, generation, s), norm);
-        results.push(world.run(everybody(() => policy), seed, { level, weights, free, record, obsStats: stats }));
+        const stats = new Float64Array(2 * brain.obs + 1);
+        const policy = new Policy(sampleParams(params, sigma, runSeed, generation, s), norm, brain);
+        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, obsStats: stats }));
         obsStats.push(stats);
       }
     } else if ('explore' in job.kind) {
-      const { how, noiseSeed, seeds, moments } = job.kind.explore;
+      const { how, noiseSeed, first, seeds, moments } = job.kind.explore;
       let lived = 0;
       for (const [i, seed] of seeds.entries()) {
         if (lived >= moments) break;
-        const stats = new Float64Array(2 * OBS_SIZE + 1);
-        const explorers = everybody((who) => new Explorer(params, norm, how, who ? mixSeed(noiseSeed, i, who) : mixSeed(noiseSeed, i)));
-        results.push(world.run(explorers, seed, { level, weights, free, record, obsStats: stats, witnesses: explorers }));
+        const stats = new Float64Array(2 * brain.obs + 1);
+        const explorers = everybody((who) => new Explorer(params, norm, how, who ? mixSeed(noiseSeed, first + i, who) : mixSeed(noiseSeed, first + i), brain));
+        results.push(world.run(explorers, seed, { level, weights, free, help, record, obsStats: stats, witnesses: explorers }));
         obsStats.push(stats);
         for (const e of explorers) {
           const trace = e.trace();
@@ -80,9 +84,9 @@ export class RolloutWorker {
         }
       }
     } else {
-      const policy = new Policy(params, norm);
+      const policy = new Policy(params, norm, brain);
       for (const seed of job.kind.test.seeds) {
-        results.push(world.run(everybody(() => policy), seed, { level, weights, free, record, stopOnSuccess: true }));
+        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, stopOnSuccess: true }));
       }
     }
     return { id: job.id, results, obsStats, traces };

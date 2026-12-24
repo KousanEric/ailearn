@@ -21,6 +21,7 @@ const RAD = Math.PI / 180;
 const LAYOUT = {
   chair: { gap: 1.45, inRow: 6, along: 1.3, away: 1.12 },
   backs: { gap: 1.95, inRow: 3, along: 2.2, away: 1.12 },
+  race: { gap: 1.95, inRow: 3, along: 2.2, away: 1.12 },
 } as const satisfies Record<EventId, object>;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 

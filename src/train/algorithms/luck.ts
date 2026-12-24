@@ -8,15 +8,15 @@ interface LuckMind extends Mind {
   record: number;
 }
 const BRAINS = 64;
-const randomBrain = (runSeed: number, round: number, i: number): Float32Array => initialParams(new Rng(mixSeed(runSeed, round, 4, i)));
+const randomBrain = (mind: Mind, runSeed: number, i: number): Float32Array => initialParams(new Rng(mixSeed(runSeed, mind.round, 4, i)), mind.shape);
 
 export const LUCK: Algorithm = {
   id: 'luck',
-  start: (runSeed) => ({ ...newMind(runSeed), record: -1e300 }) satisfies LuckMind,
+  start: (runSeed, shape) => ({ ...newMind(runSeed, shape), record: -1e300 }) satisfies LuckMind,
   plan: (mind, runSeed, task) =>
     Array.from({ length: BRAINS }, (_, i) => ({
       ...task,
-      params: randomBrain(runSeed, mind.round, i),
+      params: randomBrain(mind, runSeed, i),
       norm: mind.norm, // never changes here: another scale would quietly change the brain it kept
       kind: { train: { sigma: 0, runSeed, generation: mind.round, seed: practiceSeed(runSeed, mind.round, 0), samples: [0] } },
     })),
@@ -29,7 +29,7 @@ export const LUCK: Algorithm = {
       const score = r.results[0]?.score ?? NaN;
       if (score > mind.record) {
         mind.record = score;
-        mind.params = randomBrain(runSeed, mind.round, i);
+        mind.params = randomBrain(mind, runSeed, i);
       }
     });
     mind.round++;

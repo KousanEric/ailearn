@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { TASKS } from '../src/train/config.ts';
 import { Rng, exp, ln } from '../src/sim/det.ts';
-import { OBS_SIZE } from '../src/sim/policy.ts';
+import { OBS_SIZE, SITTING_BRAIN } from '../src/sim/policy.ts';
 import { newNotebook, writeDown } from '../src/train/algorithms/book.ts';
 import { GRPO, PPO, judge } from '../src/train/algorithms/twins.ts';
-import { MOVES, type Trace } from '../src/train/explore.ts';
+import type { Trace } from '../src/train/explore.ts';
 import { Net, clearDesk } from '../src/train/nn.ts';
 
 const random = (n: number, seed: number, reach = 1): Float64Array => {
@@ -68,7 +68,7 @@ describe('the shared desk', () => {
 
 const attempt = (rewards: number[], failed = false): Trace => ({
   obs: new Float32Array((rewards.length + 1) * OBS_SIZE),
-  actions: new Float32Array(rewards.length * MOVES),
+  actions: new Float32Array(rewards.length * SITTING_BRAIN.moves),
   rewards: Float32Array.from(rewards),
   failed,
 });
@@ -97,7 +97,7 @@ describe('the twins', () => {
 
 describe('the notebook', () => {
   it('overwrites the oldest pages and never continues one attempt with another', () => {
-    const book = newNotebook(10);
+    const book = newNotebook(10, SITTING_BRAIN);
     for (const [length, failed] of [[3, true], [4, false], [3, true]] as const) writeDown(book, attempt(new Array<number>(length).fill(1), failed));
     expect(book.used).toBe(10);
     // 13 pages were written into 10: the last three replaced the first three.

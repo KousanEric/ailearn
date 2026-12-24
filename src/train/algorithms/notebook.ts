@@ -3,22 +3,14 @@
 // movement and only the stricter one is believed. There is extra credit for keeping movements varied,
 // so it does not settle on one habit too early.
 import { Rng, exp, fillNoise, ln, mixSeed, tanh } from '../../sim/det.ts';
-import { ACT_SIZE, HIDDEN, OBS_SIZE, PARAM_COUNT } from '../../sim/policy.ts';
-import { LOG_SIGMA_MAX, LOG_SIGMA_MIN, MOVES, limitLogSigma } from '../explore.ts';
+import { LOG_SIGMA_MAX, LOG_SIGMA_MIN, limitLogSigma } from '../explore.ts';
+import type { BrainShape } from '../../sim/policy.ts';
 import { type AdamState, Net, adamState, adamStep, clearDesk } from '../nn.ts';
-import { COACH, MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, follow, newNotebook, writeDown } from './book.ts';
-import { type Algorithm, GAMMA, type Mind, newMind, normalise, noteWhatWasSeen, oneByOne, randomWeights } from './common.ts';
+import { MOMENTS, type Notebook, PAGES, RANDOM_START, anyPage, batchSize, coachSizes, follow, newNotebook, studySteps, writeDown } from './book.ts';
+import { type Algorithm, GAMMA, type Mind, actorSizes, newMind, normalise, noteWhatWasSeen, oneByOne, randomWeights } from './common.ts';
 
-const IN = OBS_SIZE + MOVES;
-/** The brain has 6 more outputs: how much to vary every movement. Tests do not use them. */
-const ACTOR = [OBS_SIZE, HIDDEN, HIDDEN, ACT_SIZE + MOVES] as const;
-
-const WIDTH = ACT_SIZE + MOVES;
-
-export const STUDY = { batch: 64, perMoment: 1 }; // how many old moments per study step, and steps per new moment
 const RATE = 3e-4;
 const FIRST_ALPHA = 0.1; // what variety is worth at the beginning; adjusted by itself
-const WANTED_VARIETY = -MOVES;
 
 export interface SacMind extends Mind {
   notebook: Notebook;
@@ -35,34 +27,50 @@ export interface SacMind extends Mind {
   alphaAdam: AdamState;
 }
 
+/** The brain has one more output for every movement: how much to vary it. Tests do not use them. */
+export const sacActor = (shape: BrainShape): number[] => actorSizes(shape, shape.moves);
+
 /** One study session. Networks are only views of the numbers in `mind`. */
 export class Study {
   private readonly mind: SacMind;
   private readonly actor: Net;
   private readonly coaches: Net[];
   private readonly calm: Net[];
-  private readonly n = STUDY.batch;
-  private readonly x = new Float64Array(this.n * OBS_SIZE);
-  private readonly x2 = new Float64Array(this.n * OBS_SIZE);
-  private readonly xa = new Float64Array(this.n * IN);
-  private readonly noise = new Float64Array(this.n * MOVES);
-  private readonly wanted = new Float64Array(this.n);
-  private readonly d = new Float64Array(this.n);
-  private readonly rows = new Uint32Array(this.n);
+  private readonly n: number;
+  private readonly x: Float64Array;
+  private readonly x2: Float64Array;
+  private readonly xa: Float64Array;
+  private readonly noise: Float64Array;
+  private readonly wanted: Float64Array;
+  private readonly d: Float64Array;
+  private readonly rows: Uint32Array;
+  private readonly variety: Float64Array;
   private readonly books: Notebook[] = [];
   private readonly dGrad = new Float64Array(1);
 
   constructor(mind: SacMind) {
     this.mind = mind;
-    this.actor = new Net(ACTOR, 'tanh', mind.actor);
-    this.coaches = mind.coaches.map((p) => new Net(COACH, 'relu', p));
-    this.calm = mind.calmCoaches.map((p) => new Net(COACH, 'relu', p));
+    const { shape } = mind;
+    const n = (this.n = batchSize(shape));
+    this.x = new Float64Array(n * shape.obs);
+    this.x2 = new Float64Array(n * shape.obs);
+    this.xa = new Float64Array(n * (shape.obs + shape.moves));
+    this.noise = new Float64Array(n * shape.moves);
+    this.wanted = new Float64Array(n);
+    this.d = new Float64Array(n);
+    this.rows = new Uint32Array(n);
+    this.variety = new Float64Array(n);
+    this.actor = new Net(sacActor(shape), 'tanh', mind.actor);
+    this.coaches = mind.coaches.map((p) => new Net(coachSizes(shape), 'relu', p));
+    this.calm = mind.calmCoaches.map((p) => new Net(coachSizes(shape), 'relu', p));
   }
 
   /** `bookOf` says which notebook row b of the portion comes from. */
   step(rng: Rng, bookOf: (b: number) => Notebook = () => this.mind.notebook): void {
     const { mind, n, x, x2, xa, rows, books, wanted, d } = this;
     const { norm } = mind;
+    const { obs: OBS_SIZE, moves: MOVES } = mind.shape;
+    const IN = OBS_SIZE + MOVES;
     for (let b = 0; b < n; b++) {
       const book = (books[b] = bookOf(b));
       const i = anyPage(book, rng);
@@ -97,10 +105,12 @@ export class Study {
     for (const [c, calm] of this.calm.entries()) follow(calm.params, this.coaches[c]!.params);
   }
 
-  private readonly variety = new Float64Array(this.n);
   /** Rows of "situation + varied movement" for the coaches. Returns how predictable every movement was. */
   private move(x: Float64Array, to: Float64Array): Float64Array {
     const { n, noise, variety } = this;
+    const { obs: OBS_SIZE, act: ACT_SIZE, moves: MOVES } = this.mind.shape;
+    const IN = OBS_SIZE + MOVES;
+    const WIDTH = ACT_SIZE + MOVES;
     const out = this.actor.forward(x, n);
     variety.fill(0);
     for (let b = 0; b < n; b++) {
@@ -119,6 +129,9 @@ export class Study {
   /** Move towards whatever the stricter coach likes better, weighed against variety. */
   private improve(rng: Rng): void {
     const { n, xa, d, actor, mind, noise } = this;
+    const { obs: OBS_SIZE, act: ACT_SIZE, moves: MOVES } = mind.shape;
+    const IN = OBS_SIZE + MOVES;
+    const WIDTH = ACT_SIZE + MOVES;
     fillNoise(noise, rng);
     const variety = this.move(this.x, xa);
     const out = actor.latest;
@@ -149,22 +162,22 @@ export class Study {
     actor.backward(dOut, n);
     adamStep(mind.actor, actor.grads, mind.actorAdam, RATE);
     // Too predictable? Then variety is worth more from now on. Too wild? Then less.
-    this.dGrad[0] = -(sum / n + WANTED_VARIETY);
+    this.dGrad[0] = -(sum / n - MOVES); // the usual aim for the variety: −1 for every movement
     adamStep(mind.logAlpha, this.dGrad, mind.alphaAdam, RATE);
   }
 }
 
 export const SAC: Algorithm = {
   id: 'sac',
-  start(runSeed) {
-    const mind = newMind(runSeed);
-    const actor = new Float64Array(PARAM_COUNT + MOVES * (HIDDEN + 1));
+  start(runSeed, shape) {
+    const mind = newMind(runSeed, shape);
+    const actor = new Float64Array(mind.params.length + mind.shape.moves * (mind.shape.hidden + 1));
     actor.set(mind.params);
-    const coach = (k: number): Float64Array => randomWeights(new Rng(mixSeed(runSeed, k, 6)), COACH, 0.1);
+    const coach = (k: number): Float64Array => randomWeights(new Rng(mixSeed(runSeed, k, 6)), coachSizes(mind.shape), 0.1);
     const coaches: [Float64Array, Float64Array] = [coach(1), coach(2)];
     return {
       ...mind,
-      notebook: newNotebook(PAGES),
+      notebook: newNotebook(PAGES, mind.shape),
       moments: 0,
       beginner: true,
       studied: 0,
@@ -179,12 +192,12 @@ export const SAC: Algorithm = {
   },
   vary(m) {
     const mind = m as SacMind;
-    return mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(PARAM_COUNT)) };
+    return mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(mind.params.length)) };
   },
   plan: (m, runSeed, task) => oneByOne(m, runSeed, task, SAC.vary!(m), MOMENTS),
   // The old pages carry the points of the old level. The coaches keep their experience and get a new notebook.
   graduate(m) {
-    Object.assign(m as SacMind, { notebook: newNotebook(PAGES), moments: 0, beginner: false });
+    Object.assign(m as SacMind, { notebook: newNotebook(PAGES, m.shape), moments: 0, beginner: false });
   },
   learn(m, runSeed, results) {
     const mind = m as SacMind;
@@ -199,9 +212,9 @@ export const SAC: Algorithm = {
       clearDesk();
       const study = new Study(mind);
       const rng = new Rng(mixSeed(runSeed, mind.round, 5));
-      for (let i = 0; i < fresh * STUDY.perMoment; i++) study.step(rng);
+      for (let i = 0; i < studySteps(mind.shape, fresh); i++) study.step(rng);
     }
-    mind.params = Float32Array.from(mind.actor.subarray(0, PARAM_COUNT));
+    mind.params = Float32Array.from(mind.actor.subarray(0, mind.params.length));
     mind.round++;
   },
 };

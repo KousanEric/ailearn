@@ -20,6 +20,8 @@ export interface ExportedCheckpoint {
   scale: string;
   /** How this AI varied its movements when it practised. Missing for those that vary the whole brain. */
   vary?: StoredExplore;
+  /** Share of the weight that a sling carried when it practised. Missing if there was none. */
+  help?: number;
 }
 /** Explore as plain text. */
 export type StoredExplore = Exclude<Explore, { kind: 'own' }> | { kind: 'own'; head: string };

@@ -2,8 +2,9 @@
 // Nothing is recorded for this. The brain, the way it varies and the random numbers are all known, so the
 // same tries can be done again. tests/classroom.test.ts compares them with the ones the AI learned from.
 import { ALGORITHMS } from './algorithms/index.ts';
-import type { EventId } from '../sim/events.ts';
+import { EVENTS, type EventId } from '../sim/events.ts';
 import { type Mind, inGroups, oneByOne } from './algorithms/common.ts';
+import { levelAt } from '../sim/judge.ts';
 import { TASKS } from './config.ts';
 import { type ExportedCheckpoint, type ExportedRun, decodeFloats, readExplore } from './exported.ts';
 import type { Job } from './rollouts.ts';
@@ -19,11 +20,12 @@ export const hasClass = (config: ExportedRun['config'], c: ExportedCheckpoint): 
 export function classJobs({ strategy, runSeed, event, level }: ExportedRun['config'], c: ExportedCheckpoint): Omit<Job, 'id'>[] {
   const brain: Mind = {
     round: c.generation,
+    shape: EVENTS[event].brain,
     params: decodeFloats(c.params),
     norm: { mean: decodeFloats(c.mean), scale: decodeFloats(c.scale) },
     obsStats: new Float64Array(0), // only needed for learning
   };
-  const task = TASKS[event][level];
+  const task = { ...levelAt(TASKS[event], level), ...(c.help && { help: c.help }) };
   const size = classSize(event);
   if (c.vary) {
     const how = readExplore(c.vary);

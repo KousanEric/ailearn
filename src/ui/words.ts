@@ -1,6 +1,6 @@
 // How the pages say things, in English and Chinese. One place, so every page uses the same plain words.
 import type { EventId } from '../sim/events.ts';
-import type { LevelId } from '../sim/judge.ts';
+import type { LevelId, PerLevel } from '../sim/judge.ts';
 import type { Milestone } from '../train/history.ts';
 import type { AlgorithmId } from '../train/algorithms/index.ts';
 
@@ -35,10 +35,10 @@ const whole = (n: number): string => n.toLocaleString('en');
 /** What is different from event to event. */
 export interface EventWords {
   name: string;
-  levels: Record<LevelId, { name: string; goal: string }>;
-  result(median: number, goal: string): string;
-  /** "Generation 12: ..." */
-  held(seconds: number): string;
+  levels: PerLevel<{ name: string; goal: string }>;
+  result(median: number, goal: string, level: LevelId): string;
+  /** "Generation 12: ..." `reached`: whole seconds, or steps or metres. */
+  held(reached: number, level: LevelId): string;
   notYet: string;
 }
 
@@ -70,6 +70,19 @@ export const EN = {
       held: (seconds) => `first time both stay up for ${seconds} second${seconds > 1 ? 's' : ''}`,
       notYet: 'They have not stayed up for a full second yet.',
     },
+    race: {
+      name: 'Three-legged race',
+      levels: {
+        1: { name: 'Level 1: standing', goal: 'stand for 5 s' },
+        2: { name: 'Level 2: steps on the spot', goal: '10 steps in time, on the spot' },
+        3: { name: 'Level 3: walk 5 m', goal: '5 m within 15 s' },
+        4: { name: 'Level 4: walk 10 m', goal: '10 m within 25 s' },
+        5: { name: 'Level 5: the race', goal: '10 m within 15 s' },
+      },
+      result: (median, goal, level) => (level === 1 ? `They stand for ${median.toFixed(1)} s` : level === 2 ? `They take ${median.toFixed(0)} steps` : `They get ${median.toFixed(1)} m far`) + `, goal: ${goal}`,
+      held: (n, level) => (level === 1 ? `first time both stand for ${n} s` : level === 2 ? `first time they take ${n} step${n > 1 ? 's' : ''} together` : `first time both get ${n} m far`),
+      notYet: 'They have not got anywhere together yet.',
+    },
   } as Record<EventId, EventWords>,
   other: '中文',
   loading: 'Loading',
@@ -97,6 +110,11 @@ export const EN = {
     'let-go': 'the arms came apart',
     'backs-apart': 'the backs came apart too early',
     'one-ahead': 'one was up long before the other',
+    dragged: 'one ran ahead of the other',
+    'left-lane': 'left the lane',
+    hopped: 'jumped with both feet',
+    slid: 'slid over the floor',
+    'band-tore': 'the band tore',
   } as Record<string, string>,
   practice: (attempts: number, hours: number) => `${whole(attempts)} attempts, about ${practiced(hours, 'hours', 'minutes')} of practice`,
   best: (s: number) => `Best test so far: ${s.toFixed(1)} s`,
@@ -140,7 +158,7 @@ export const EN = {
   seedHint: 'The same seed always grows the same AI, on any computer.',
   open: 'Open',
   parts: 'Average score per second, newest generation',
-  partNames: { alive: 'Still in the game', lift: 'Chair tipped', balance: 'Balance', feetOff: 'Feet off the floor', jerk: 'Jerky movement', effort: 'Effort', light: 'Weight off the bottom', rise: 'Getting up together', backs: 'Back against back', upright: 'Standing upright', level: 'One higher than the other', slip: 'Slipping feet' } as Record<string, string>,
+  partNames: { alive: 'Still in the game', lift: 'Chair tipped', balance: 'Balance', feetOff: 'Feet off the floor', jerk: 'Jerky movement', effort: 'Effort', light: 'Weight off the bottom', rise: 'Getting up together', backs: 'Back against back', upright: 'Standing upright', level: 'One higher than the other', slip: 'Slipping feet', rhythm: 'In time', step: 'Lifting the feet', speed: 'The right speed', straight: 'Off course', together: 'One ahead of the other' } as Record<string, string>,
   retest: 'Test this brain again',
   retesting: 'Testing',
   retested: (g: number, passed: number, same: boolean | null) =>
@@ -205,7 +223,7 @@ export const EN = {
   } as Record<AlgorithmId, Way>,
   milestone: (m: Milestone, event: EventWords, level: LevelId): string => {
     const at = `Generation ${m.generation}: `;
-    if (m.kind === 'held') return `${at}${event.held(m.seconds)}`;
+    if (m.kind === 'held') return `${at}${event.held(m.seconds, level)}`;
     if (m.kind === 'passed') return `${at}succeeded in ${m.passed} of ${m.of} tests`;
     return `${at}${m.passed} of ${m.of} on starts it had never seen. ${m.learned ? `It has learned level ${level}.` : 'Not enough yet: it needs 80.'}`;
   },
@@ -310,6 +328,19 @@ export const ZH: Words = {
       held: (seconds) => `两人第一次一起撑过 ${seconds} 秒`,
       notYet: '两人还没有一起离地撑满过 1 秒。',
     },
+    race: {
+      name: '两人三足',
+      levels: {
+        1: { name: '第 1 关：站稳', goal: '站稳 5 秒' },
+        2: { name: '第 2 关：原地踏步', goal: '原地踏 10 步，两人同步' },
+        3: { name: '第 3 关：走 5 米', goal: '15 秒内走完 5 米' },
+        4: { name: '第 4 关：走 10 米', goal: '25 秒内走完 10 米' },
+        5: { name: '第 5 关：比赛', goal: '15 秒内跑完 10 米' },
+      },
+      result: (median, goal, level) => (level === 1 ? `本代站了 ${median.toFixed(1)} 秒` : level === 2 ? `本代踏了 ${median.toFixed(0)} 步` : `本代走了 ${median.toFixed(1)} 米`) + `，目标：${goal}`,
+      held: (n, level) => (level === 1 ? `两人第一次站满 ${n} 秒` : level === 2 ? `两人第一次一起踏出 ${n} 步` : `两人第一次一起走到 ${n} 米`),
+      notYet: '两人还没有一起做到过。',
+    },
   },
   other: 'English',
   loading: '加载中',
@@ -337,6 +368,11 @@ export const ZH: Words = {
     'let-go': '手臂松开了',
     'backs-apart': '背部太早分开',
     'one-ahead': '一个人先起来了，另一个没跟上',
+    dragged: '一个人跑在前面，把另一个人拖着走',
+    'left-lane': '跑出了跑道',
+    hopped: '双脚跳了起来',
+    slid: '脚在地上滑行',
+    'band-tore': '绑带断了',
   },
   practice: (attempts, hours) => `累计尝试 ${whole(attempts)} 次，相当于练了约 ${practiced(hours, '小时', '分钟')}`,
   best: (s) => `历史最好：${s.toFixed(1)} 秒`,
@@ -372,7 +408,7 @@ export const ZH: Words = {
   seedHint: '同一个种子，在任何电脑上都会练出同一个 AI。',
   open: '打开',
   parts: '最新一代每秒的平均得分',
-  partNames: { alive: '还在坚持', lift: '椅子翘起', balance: '平衡', feetOff: '双脚离地', jerk: '动作抖动', effort: '费力', light: '臀部减轻负担', rise: '一起起身', backs: '背靠着背', upright: '站直', level: '一高一低', slip: '脚底打滑' },
+  partNames: { alive: '还在坚持', lift: '椅子翘起', balance: '平衡', feetOff: '双脚离地', jerk: '动作抖动', effort: '费力', light: '臀部减轻负担', rise: '一起起身', backs: '背靠着背', upright: '站直', level: '一高一低', slip: '脚底打滑', rhythm: '踩准拍子', step: '抬脚', speed: '速度合适', straight: '走歪', together: '一前一后' },
   retest: '重新测试这个 AI',
   retesting: '测试中',
   retested: (g, passed, same) => `第 ${g} 代重新测试：20 次成功 ${passed} 次。` + (same === null ? '没有旧记录可以比较。' : same ? '20 次结果和原记录完全一致。' : '结果和原记录不一致。'),
@@ -394,7 +430,7 @@ export const ZH: Words = {
   },
   milestone: (m, event, level) => {
     const at = `第 ${m.generation} 代：`;
-    if (m.kind === 'held') return `${at}${event.held(m.seconds)}`;
+    if (m.kind === 'held') return `${at}${event.held(m.seconds, level)}`;
     if (m.kind === 'passed') return `${at}${m.of} 次里成功了 ${m.passed} 次`;
     return `${at}${m.of} 个没见过的开局里成功 ${m.passed} 次。${m.learned ? `第 ${level} 关学会了。` : '还不够，需要 80 次。'}`;
   },
