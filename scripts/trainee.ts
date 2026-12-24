@@ -2,9 +2,10 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { deserialize, serialize } from 'node:v8';
 import { ALGORITHMS, type AlgorithmId } from '../src/train/algorithms/index.ts';
+import type { LevelId } from '../src/sim/judge.ts';
 import { TASKS, worldHash } from '../src/train/config.ts';
 import { encodeFloats } from '../src/train/exported.ts';
-import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, simHours } from '../src/train/learner.ts';
+import { type GenerationRow, Learner, type RunJobs, type Snapshot, TEST_EVERY, graduated, simHours } from '../src/train/learner.ts';
 
 /** Test attempts whose movements are kept, so the rooms page can show them. */
 const KEEP_MOVEMENTS = 4;
@@ -21,32 +22,40 @@ export interface AiSpec {
   root: string;
   algorithm: AlgorithmId;
   seed: number;
+  /** Physics steps it may practise at this level. */
   budget: number;
+  level: LevelId;
 }
-export const aiName = (s: AiSpec): string => `${s.algorithm}-s${s.seed}`;
+export const aiName = (s: AiSpec): string => `${s.algorithm}-s${s.seed}${s.level > 1 ? `-level${s.level}` : ''}`;
 
 export class Trainee {
   readonly name: string;
   readonly learner: Learner;
   private readonly dir: string;
+  learned = false;
   private thinking = 0; // seconds of processor time for practising and learning, tests and forced rests not included
 
   constructor(spec: AiSpec) {
-    const { algorithm, seed, budget } = spec;
+    const { algorithm, seed, budget, level } = spec;
     this.name = aiName(spec);
     this.dir = `${spec.root}/${this.name}`;
     mkdirSync(this.dir, { recursive: true });
-    const config = JSON.stringify({ runSeed: seed, level: 1, world: worldHash(1), strategy: algorithm, weights: TASKS[1].weights, testEvery: TEST_EVERY, budget }, null, 2);
+    const config = JSON.stringify({ runSeed: seed, level, world: worldHash(level), strategy: algorithm, weights: TASKS[level].weights, testEvery: TEST_EVERY, budget }, null, 2);
     if (!existsSync(`${this.dir}/state.bin`)) {
       writeFileSync(`${this.dir}/config.json`, config);
       writeFileSync(`${this.dir}/log.jsonl`, '');
-      this.learner = new Learner(ALGORITHMS[algorithm], seed, budget);
+      if (level === 1) this.learner = new Learner(ALGORITHMS[algorithm], seed, budget);
+      else {
+        // It goes on with everything it had when it learned the level below.
+        const below = deserialize(readFileSync(`${spec.root}/${aiName({ ...spec, level: (level - 1) as LevelId })}/state.bin`)) as Snapshot;
+        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind), TASKS[level]);
+      }
       return;
     }
     if (readFileSync(`${this.dir}/config.json`, 'utf8') !== config) throw new Error(`${this.name} was trained with other settings`);
     const saved = deserialize(readFileSync(`${this.dir}/state.bin`)) as Snapshot & { thinking: number };
     this.thinking = saved.thinking;
-    this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, { mind: saved.mind, counters: saved.counters });
+    this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, { mind: saved.mind, counters: saved.counters }, TASKS[level]);
     // Drop log lines from after the saved moment: that work is done again.
     const g = saved.mind.round;
     const rows = readFileSync(`${this.dir}/log.jsonl`, 'utf8')
@@ -55,6 +64,7 @@ export class Trainee {
       .map((l) => JSON.parse(l));
     const keep = rows.filter((r) => r.generation <= g);
     this.learner.finished = keep.some((r) => r.type === 'end');
+    this.learned = keep.some((r) => r.type === 'end' && r.learnedAt !== null);
     if (keep.length < rows.length) writeFileSync(`${this.dir}/log.jsonl`, keep.map((r) => `${JSON.stringify(r)}\n`).join(''));
   }
 
@@ -108,7 +118,8 @@ export class Trainee {
       appendFileSync(`${this.dir}/log.jsonl`, `${JSON.stringify(row)}\n`);
       if (row.type === 'test') note += ` ${simHours(counters.simSteps).toFixed(2)} h: ${row.passed}/20, median ${row.median.toFixed(1)} s, best ${row.best.toFixed(1)} s, round ${row.generation}, ${Math.round(this.thinking)} s of computing`;
       else if (row.type === 'exam') note += `, EXAM ${row.passed}/100`;
-      else if (row.type === 'end') note += row.learnedAt !== null ? ', LEARNED' : ', practice time used up';
+      else if (row.type === 'end') this.learned = row.learnedAt !== null;
+      if (row.type === 'end') note += row.learnedAt !== null ? ', LEARNED' : ', practice time used up';
     }
     // Last, so an interruption anywhere above only means that this slice is done again.
     this.save();

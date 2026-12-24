@@ -18,6 +18,7 @@ const { values: arg } = parseArgs({
     'first-seed': { type: 'string', default: '1' },
     hours: { type: 'string', default: '6' }, // simulated practice for each AI
     threads: { type: 'string', default: '2' },
+    climb: { type: 'string', default: '1' }, // go on to this level after learning the ones below, with the same hours for each
   },
 });
 mkdirSync(arg.root, { recursive: true });
@@ -35,7 +36,7 @@ const budget = Math.round((Number(arg.hours) * 3600) / 0.004);
 const first = Number(arg['first-seed']);
 const ais: Ai[] = [];
 for (let seed = first; seed < first + Number(arg['per-room']); seed++) {
-  for (const id of arg.rooms.split(',')) ais.push({ root: arg.root, algorithm: id as AlgorithmId, seed, budget, simSteps: -1, finished: false, busy: false });
+  for (const id of arg.rooms.split(',')) ais.push({ root: arg.root, algorithm: id as AlgorithmId, seed, budget, level: 1, simSteps: -1, finished: false, busy: false });
 }
 
 /** Each thread keeps taking whichever AI has practised least, so all rooms move forward together. */
@@ -47,14 +48,15 @@ async function keepBusy(): Promise<void> {
     const ai = ais.filter((a) => !a.finished && !a.busy).sort((a, b) => a.simSteps - b.simSteps)[0];
     if (!ai) break;
     ai.busy = true;
-    const { root, algorithm, seed } = ai;
+    const { root, algorithm, seed, level } = ai;
     thread.removeAllListeners('error');
-    const result = answer<{ note: string | null; simSteps: number; finished: boolean }>();
-    thread.postMessage({ root, algorithm, seed, budget } satisfies AiSpec);
-    const { note, simSteps, finished } = await result;
+    const result = answer<{ note: string | null; simSteps: number; finished: boolean; learned: boolean }>();
+    thread.postMessage({ root, algorithm, seed, budget, level } satisfies AiSpec);
+    const { note, simSteps, finished, learned } = await result;
     Object.assign(ai, { simSteps, finished, busy: false });
     if (note) console.log(note);
     else if (finished) console.log(`${aiName(ai)}: already finished`);
+    if (finished && learned && level < Number(arg.climb)) Object.assign(ai, { level: level + 1, simSteps: -1, finished: false });
   }
   await thread.terminate();
 }

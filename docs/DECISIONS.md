@@ -156,3 +156,6 @@ The laptop's charger is too weak for days of training. GitHub lends computers to
 
 **D-052 The website is built from the public results, and only a person can publish it.**
 `npm run site` packs one set of results together with the pages. On GitHub the same happens in the recipe "Publish the website", which starts only by hand. The results are fetched from their public branch, so nobody can slip in numbers that did not come out of a training.
+
+**D-053 An AI that has learned a level goes on to the next one by itself.**
+It keeps its brain. Whatever only made sense under the old rules is forgotten: the pages in the notebook (they carry the old points) and the size of the variations (after a level they are tiny, and something new has to be found). Its hours start at zero for every level. The comparison of the rooms is about level 1 only.

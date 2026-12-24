@@ -36,6 +36,8 @@ interface Notebook {
 interface SacMind extends Mind {
   notebook: Notebook;
   moments: number;
+  /** Starts by moving at random. Not after a level it has learned: then it already has something to build on. */
+  beginner: boolean;
   studied: number;
   actor: Float64Array;
   actorAdam: AdamState;
@@ -202,6 +204,7 @@ export const SAC: Algorithm = {
       ...mind,
       notebook: newNotebook(PAGES),
       moments: 0,
+      beginner: true,
       studied: 0,
       actor,
       actorAdam: adamState(actor.length),
@@ -214,7 +217,7 @@ export const SAC: Algorithm = {
   },
   plan(m, runSeed, task) {
     const mind = m as SacMind;
-    const how: Explore = mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(PARAM_COUNT)) };
+    const how: Explore = mind.beginner && mind.moments < RANDOM_START ? { kind: 'random' } : { kind: 'own', head: Float32Array.from(mind.actor.subarray(PARAM_COUNT)) };
     const seeds = Array.from({ length: MOMENTS }, (_, i) => practiceSeed(runSeed, mind.round, i));
     return [
       {
@@ -224,6 +227,10 @@ export const SAC: Algorithm = {
         kind: { explore: { how, noiseSeed: mixSeed(runSeed, mind.round, 2), seeds, moments: MOMENTS } },
       },
     ];
+  },
+  // The old pages carry the points of the old level. The coaches keep their experience and get a new notebook.
+  graduate(m) {
+    Object.assign(m as SacMind, { notebook: newNotebook(PAGES), moments: 0, beginner: false });
   },
   learn(m, runSeed, results) {
     const mind = m as SacMind;

@@ -25,6 +25,8 @@ export interface Algorithm {
   plan(mind: Mind, runSeed: number, task: Task): Omit<Job, 'id'>[];
   /** Learn from the results. Changes `mind`. Runs without a break, so it is done completely or not at all. */
   learn(mind: Mind, runSeed: number, results: readonly JobResult[]): void;
+  /** Get ready for the next level. The brain stays; what only made sense under the old rules is forgotten. */
+  graduate?(mind: Mind): void;
 }
 
 export const ACTOR = [OBS_SIZE, HIDDEN, HIDDEN, ACT_SIZE] as const;

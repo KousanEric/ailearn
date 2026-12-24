@@ -16,6 +16,7 @@ jobs:
       rooms: ${{ steps.read.outputs.rooms }}
       seeds: ${{ steps.read.outputs.seeds }}
       hours: ${{ steps.read.outputs.hours }}
+      climb: ${{ steps.read.outputs.climb }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,6 +29,7 @@ jobs:
           if [ "$(echo "$file" | grep -c .)" != 1 ]; then echo "push exactly one new file in experiments/, not: $file"; exit 1; fi
           echo "name=$(basename "$file" .json)" >> "$GITHUB_OUTPUT"
           for key in rooms seeds hours; do echo "$key=$(jq -ce ".$key" "$file")" >> "$GITHUB_OUTPUT"; done
+          echo "climb=$(jq -c '.climb // 1' "$file")" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   train:
@@ -45,6 +47,7 @@ jobs:
       ROOM: ${{ matrix.room }}
       SEED: ${{ matrix.seed }}
       HOURS: ${{ needs.plan.outputs.hours }}
+      CLIMB: ${{ needs.plan.outputs.climb }}
       NAME: ${{ needs.plan.outputs.name }}
     steps:
       - uses: actions/checkout@v7
@@ -60,7 +63,7 @@ jobs:
         run: |
           scripts/cloud-live.sh &
           show=$!
-          timeout 320m env -u TOKEN node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --threads 1 || [ $? -eq 124 ]
+          timeout 320m env -u TOKEN node scripts/rooms.ts --root runs/cloud --rooms "$ROOM" --per-room 1 --first-seed "$SEED" --hours "$HOURS" --climb "$CLIMB" --threads 1 || [ $? -eq 124 ]
           kill $show
       - run: lscpu | grep 'Model name' > "runs/cloud/$ROOM-s$SEED/computer.txt"
       - uses: actions/upload-artifact@v7

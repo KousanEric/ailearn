@@ -20,6 +20,9 @@ export const LUCK: Algorithm = {
       norm: mind.norm, // never changes here: another scale would quietly change the brain it kept
       kind: { train: { sigma: 0, runSeed, generation: mind.round, seed: practiceSeed(runSeed, mind.round, 0), samples: [0] } },
     })),
+  graduate(m) {
+    (m as LuckMind).record = -1e300; // points of the old level
+  },
   learn(m, runSeed, results) {
     const mind = m as LuckMind;
     results.forEach((r, i) => {

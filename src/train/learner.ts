@@ -24,6 +24,7 @@ export interface Counters {
   goodTests: number;
   best: number;
 }
+const newCounters = (): Counters => ({ attempts: 0, simSteps: 0, nextTest: 0, exams: 0, goodTests: 0, best: 0 });
 /** Everything needed to continue later as if nothing had happened. */
 export interface Snapshot {
   mind: Mind;
@@ -78,6 +79,12 @@ export const median = (xs: readonly number[]): number => {
 export const simHours = (steps: number): number => (steps * TIMESTEP) / 3600;
 export const passedCount = (results: readonly AttemptResult[]): number => results.filter((r) => r.success).length;
 
+/** The same AI at the beginning of the next level. Its rounds go on counting; its practice starts at zero. */
+export function graduated(algorithm: Algorithm, mind: Mind): Snapshot {
+  algorithm.graduate?.(mind);
+  return { mind, counters: newCounters() };
+}
+
 export class Learner {
   readonly algorithm: Algorithm;
   readonly seed: number;
@@ -92,7 +99,7 @@ export class Learner {
     this.seed = seed;
     this.budget = budget;
     this.task = task;
-    this.s = from ?? { mind: algorithm.start(seed), counters: { attempts: 0, simSteps: 0, nextTest: 0, exams: 0, goodTests: 0, best: 0 } };
+    this.s = from ?? { mind: algorithm.start(seed), counters: newCounters() };
   }
 
   get snapshot(): Snapshot {

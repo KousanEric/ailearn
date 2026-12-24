@@ -8,6 +8,6 @@ const worker = new RolloutWorker(await loadMujoco());
 parentPort?.on('message', async (spec: AiSpec) => {
   const ai = new Trainee(spec);
   const note = ai.learner.finished ? null : await ai.untilTested(async (jobs) => jobs.map((job, id) => worker.run({ ...job, id })));
-  parentPort?.postMessage({ note, simSteps: ai.learner.snapshot.counters.simSteps, finished: ai.learner.finished });
+  parentPort?.postMessage({ note, simSteps: ai.learner.snapshot.counters.simSteps, finished: ai.learner.finished, learned: ai.learned });
 });
 parentPort?.postMessage('ready');

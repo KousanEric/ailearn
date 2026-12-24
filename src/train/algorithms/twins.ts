@@ -123,6 +123,14 @@ function make(id: Judge): Algorithm {
       }));
     },
 
+    // By now the variations are tiny. Something new has to be found, so they start wide again.
+    graduate(m) {
+      const mind = m as TwinMind;
+      mind.logSigma = new Float64Array(MOVES).fill(ln(FIRST_SIGMA));
+      mind.sigmaAdam = adamState(MOVES);
+      mind.starts = STARTS.first;
+    },
+
     learn(m, runSeed, results) {
       const mind = m as TwinMind;
       const traces = results.flatMap((r: JobResult) => r.traces);
