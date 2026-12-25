@@ -504,3 +504,11 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *What counts.* For SAC, TD3 and MBPO only the fourth round. The third goes on, because we cannot take it back, and we publish it. Nobody of these three has graduated in it so far. The best is SAC 123: when the fourth round was started, it had passed 16 of 20 in a test at level 3, so it may well get further. If one of them still graduates there, it does not play in the league: otherwise these three would have had six AIs to choose from, and PPO only three.
 - *This is the last round.* If a way has no graduate after it, the page says that it did not learn the basics.
 - *The race.* The final was meant to have the same settings as the qualifier. It will use the repaired sling, for everybody. The choice of the five does not depend on it: SAC, TD3 and MBPO got in although the fault was against them.
+
+**D-107 Three-legged race: the five for the final are certain before the qualifier is over. (2026-12-25)**
+- *The points now:* PPO 45 of 45, SAC 32, MBPO 27, TD3 16, GRPO 8, ES 7. Four AIs are still practising (MBPO 201 to 203, TD3 202). We went through all the ways in which they can end. PPO, SAC, MBPO and TD3 always stay above GRPO, GRPO always has 8 points and ES always 7. So ES drops out, whatever happens.
+- *That is why the final begins now:* the queue is long, and waiting would not change anything about it. The last four finish their qualifier, and we publish that too.
+- *It was close.* GRPO and ES are one point apart. All six of their AIs learned to stand (level 1) and none learned the steps on the spot (level 2). GRPO only got the place because it needed fewer hours for level 1.
+- *What we expect, so that nobody can say later that we knew it all along:* PPO learned the whole race three times out of three. Nobody else got past level 2 in the qualifier. The repaired sling may help SAC, TD3 and MBPO.
+- *Checked before the start:* the same number (PPO 201) with the program of today gives the same model and the same first rounds as in the qualifier.
+- *MBPO needs about 28 minutes of computing for every hour of practice.* The 21 hours that GitHub gives one AI are not enough for its 60 hours. It goes on in further runs until its hours are used up, like everybody else.

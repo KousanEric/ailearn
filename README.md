@@ -23,7 +23,7 @@ Different sports suit different kinds of training, so every event looks for its 
 |---|---|---|
 | Tipping a chair | tip it back 12° or more for 10 seconds | finished: 60 AIs, all five ways of practising beat pure luck, no way is clearly the best |
 | Back to back | two people get up from the floor together | qualifier finished, the final is running |
-| Three-legged race | 10 m in 15 seconds with two legs tied together | qualifier is running; all three PPO pairs finished the race |
+| Three-legged race | 10 m in 15 seconds with two legs tied together | all three PPO pairs of the qualifier finished the race, the final with 30 AIs has begun |
 | Hopping duel | hop on one leg and knock the other one over | seven PPO AIs have learned the basics, two of them have fought against their own past; the last round of the basics is running for SAC, TD3 and MBPO |
 | Log rolling | two people on one log, whoever falls first loses | five AIs from three ways of practising have passed the basics and now fight against their own past; the first fighters win with sudden stops of the log |
 | Toss and catch | three people toss a 20 kg practice dummy and catch it | the first AIs are practising, nobody has caught it yet |

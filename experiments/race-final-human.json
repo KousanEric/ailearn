@@ -1,0 +1,8 @@
+{
+  "why": "The final of the three-legged race: the five ways of practising that suited it best in the qualifier (PPO, SAC, MBPO, TD3, GRPO), five new AIs each, and pure luck as the control group. The only difference from the qualifier is the repaired sling (D-105, D-106). Rules: docs/EXPERIMENT-EVENTS.md, choice: D-107.",
+  "event": "race",
+  "rooms": ["ppo", "sac", "mbpo", "td3", "grpo", "luck"],
+  "seeds": [1, 2, 3, 4, 5],
+  "hours": 60,
+  "climb": 5
+}
