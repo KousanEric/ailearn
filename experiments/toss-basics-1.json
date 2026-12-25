@@ -1,0 +1,8 @@
+{
+  "why": "Toss and catch, step 2, first pilot: can three people learn it with a soft 20 kg practice dummy? Level 1 catch it from 0.3 m above the arms, 2 from 0.8 m, 3 toss it at least 0.5 m high, 4 toss and catch in one attempt. Three ways of practising, two AIs each, because every simulated hour costs a lot of computing here.",
+  "event": "toss",
+  "rooms": ["ppo", "sac", "td3"],
+  "seeds": [101, 102],
+  "hours": 48,
+  "climb": 4
+}

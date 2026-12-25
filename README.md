@@ -19,14 +19,14 @@ These five won their places in a qualifier.
 
 Different sports suit different kinds of training, so every event looks for its own five ways of practising. The rules for that, written down before the results: [docs/EXPERIMENT-EVENTS.md](docs/EXPERIMENT-EVENTS.md).
 
-| Event | What has to be learned | How far it is (24 December 2026) |
+| Event | What has to be learned | How far it is (25 December 2026) |
 |---|---|---|
 | Tipping a chair | tip it back 12° or more for 10 seconds | first final done, second final with human muscles is running |
 | Back to back | two people get up from the floor together | qualifier is running |
 | Three-legged race | 10 m in 15 seconds with two legs tied together | qualifier is running; all three PPO pairs finished the race |
 | Hopping duel | hop on one leg and knock the other one over | two AIs have learned the basics, and their first duels against their own past are waiting in the queue |
 | Log rolling | two people on one log, whoever falls first loses | two AIs have learned the basics, and their first duels against their own past are waiting in the queue |
-| Toss and catch | three people toss a 20 kg practice dummy and catch it | rules and physics are ready, nobody has practised yet |
+| Toss and catch | three people toss a 20 kg practice dummy and catch it | rules and physics are ready, the first AIs are waiting in the queue to practise |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 

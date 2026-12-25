@@ -418,3 +418,9 @@ PPO 101 and PPO 102 of the first round (D-091) fight against their own past, 24 
 - *GRPO has no place in the league of the hopping duel.* It practised level 1 for the whole 48 hours and did not pass a single test. By the rules written down before (EXPERIMENT-EVENTS.md) nobody takes its place: with four ways of practising there would be six rooms instead of ten.
 - *SAC, TD3 and MBPO are still practising,* so far with one or two levels.
 
+**D-095 Toss and catch, step 2: the basics, first round. (2026-12-25)**
+`toss-basics-1`: PPO, SAC and TD3, two AIs each, levels 1 to 4 with the 20 kg dummy, 48 simulated hours for every level. This is the first of at most three rounds of settings.
+- *Why only three ways of practising?* This round asks whether the task can be learned at all. ES and GRPO have not learned to stand in the two duels, where only one person has to stand (0 levels, ES with four AIs and GRPO with two), and MBPO costs the most computing. All six come back when the five best for this event are chosen, if somebody passes.
+- *A rehearsal on the laptop* ran without errors for half a simulated hour (PPO) and a few minutes (SAC). The points per attempt rose (PPO from 0.57 to 0.83, SAC to 0.95), and nobody caught the dummy yet: in the last test it fell on the floor in 14 of 20 attempts, and in 5 a catcher fell.
+- *Time.* 3,000 physics steps a second on the laptop, so an hour of practice takes at least five minutes of computing. In the cloud every AI has four sittings of 320 minutes, 21 hours. SAC and TD3 may not reach 48 hours at every level in that time. If the time ends an attempt and not the 48 hours, we say so.
+- *If it does not work after three rounds,* the page says "not learned yet", as the spec asks.
