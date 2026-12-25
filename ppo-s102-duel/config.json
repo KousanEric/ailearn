@@ -1,0 +1,22 @@
+{
+  "event": "duel",
+  "runSeed": 102,
+  "level": 4,
+  "world": "5b2a43fe",
+  "strategy": "ppo",
+  "duel": {
+    "win": 1,
+    "draw": 0.1,
+    "guide": {
+      "upright": 0.02,
+      "closer": 0.1,
+      "slip": 0.2,
+      "jerk": 0.02,
+      "effort": 0.02
+    },
+    "guideHours": 12
+  },
+  "matches": 10,
+  "testEvery": 900000,
+  "budget": 21600000
+}
