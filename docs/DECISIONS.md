@@ -365,6 +365,7 @@ Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every le
 - *Can they stand up to an opponent?* D-086 asks for this before any duel is practised. Prepared for their first duel, they met the untrained brain 100 times: PPO 101 won 96 and lost 4, PPO 102 won 93 and lost 7. Most of the time they had touched it less than a second before it fell (93 and 77 times): it stood where their next mark would be, and they hopped there.
 - *A trial league of the first round,* 100 matches in every room, nobody has practised a duel: PPO 102 has 273 of 300 points, SAC 102 170.5, TD3 102 152, ES 101 4.5. It shows who has the best basics, not who is the best fighter.
 - *PPO passed although the marks arrived too large at level 3 (D-087).* It needed 15 and 26 hours for that level. TD3 and SAC study old pages again and again, and did not recover in the same time. This fits the explanation in D-087, but only the second round can show whether it was the reason.
+- *Does one side have an advantage?* Each graduate played 100 matches against itself. PPO 101: 41 to 53 and 6 draws. PPO 102: 50 to 43 and 7 draws. Both are within the 40% to 60% that we had asked for.
 - *What one brain has learned stays as it is.* Graduates of the first round keep the sizes of the senses with which they learned.
 
 **D-090 The first duels: a pilot. (2026-12-24)**
