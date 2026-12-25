@@ -2,7 +2,7 @@
 
 **What is the best way to practise?** Every student asks this question. We let AIs answer it, live, in a browser.
 
-Five ways of practising, one task: tip a school chair back 12° or more and hold it for 10 seconds, in a physics simulation. Every AI has the same body, the same first brain, the same rules and the same hours of practice. Only one thing is different from room to room: **the way it practises.**
+Five ways of practising, one task: tip a school chair back 12° or more and hold it for 10 seconds, in a physics simulation. Every room has the same bodies, the same untrained brains, the same rules and the same hours of practice. Only one thing is different from room to room: **the way it practises.**
 
 | Room | How it practises | Known as |
 |---|---|---|
