@@ -1,0 +1,15 @@
+{
+  "why": "Toss and catch, step 2, second round of settings (D-102): the forces that hold the dummy are averaged over 0.05 seconds, because a trembling contact of 4 ms had ended every hold. Everything else is as in the first round, with new numbers.",
+  "event": "toss",
+  "rooms": [
+    "ppo",
+    "sac",
+    "td3"
+  ],
+  "seeds": [
+    111,
+    112
+  ],
+  "hours": 48,
+  "climb": 4
+}

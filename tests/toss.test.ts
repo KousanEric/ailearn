@@ -41,6 +41,25 @@ describe('catching', () => {
     expect(play(1, 2 - TIMESTEP, () => ({})).success).toBe(false);
     expect(play(1, 3, (t) => (Math.abs(t - 1.5) < TIMESTEP ? { speed: 0.4 } : {})).success).toBe(false);
   });
+  const free: Partial<TossMeasurement> = { arms: [0, 0, 0], armsUp: 0, peopleUp: 0 };
+  /** For `off` steps of every `every`, the arms are not pushing. */
+  const trembling = (off: number, every: number): Change => (t) => (Math.round(t / TIMESTEP) % every < off && t > 0.5 ? free : {});
+  test('a contact that trembles for a moment of 4 ms does not end the hold', () => {
+    expect(play(1, 2.1, trembling(1, 5)).success).toBe(true);
+    // Only one of two holders trembles.
+    expect(play(1, 2.1, (t) => (Math.round(t / TIMESTEP) % 3 ? {} : { arms: [200, 0, 0] })).success).toBe(true);
+  });
+  test('but letting go does, even for a tenth of a second', () => {
+    const letGo = (seconds: number): Change => (t) => (t >= 1.5 && t < 1.5 + seconds ? free : {});
+    expect(play(1, 3.4, letGo(0.1)).success).toBe(false);
+    expect(play(1, 3.7, letGo(0.1)).success).toBe(true); // two new seconds after it
+    expect(play(1, 6, trembling(15, 60)).success).toBe(false); // letting go again and again
+  });
+  test('only the forces are averaged: everything else has to be right at every moment', () => {
+    for (const wrong of [{ speed: 0.31 }, { lean: 0.2 }, { faceUp: false }, { at: [0, 0, 0.69] }] as Partial<TossMeasurement>[]) {
+      expect(play(1, 3, (t) => (Math.abs(t - 1.5) < TIMESTEP / 2 ? wrong : {})).success).toBe(false);
+    }
+  });
   test.each([
     ['moves too fast', { speed: 0.31 }],
     ['is too close to the floor: nobody may squat until it lands softly', { at: [0, 0, 0.69] }],

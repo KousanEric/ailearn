@@ -8,7 +8,7 @@ import { onCircle } from './det.ts';
 import { levelAt } from './judge.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import type { BrainShape } from './policy.ts';
-import { TOSS_LEVELS, TOSS_RULES, TossJudge, type TossMeasurement, held, quiet } from './tossJudge.ts';
+import { TOSS_LEVELS, TOSS_RULES, TossJudge, type TossMeasurement, quiet } from './tossJudge.ts';
 import { PLACES, TOSS_JOINTS as JOINTS, TOSS_PEOPLE, TOSS_SENSOR as SENSOR, tossSensor } from './tossModel.ts';
 import { MIRRORED, SIDES, TOSS_MOVES, TossSim } from './tossSim.ts';
 
@@ -288,7 +288,7 @@ export class TossAttempts implements EventSim {
         const armed = Math.min(1, now.arms.filter((f) => f >= TOSS_RULES.armForce).length / TOSS_RULES.holders);
         parts.carry += w.carry * armed * bell(now.speed / 0.5) * Math.min(1, now.at[2] / 1) * CONTROL_DT;
       }
-      if (judge.tossed && held(now)) parts.hold += w.hold * CONTROL_DT;
+      if (judge.hold > 0) parts.hold += w.hold * CONTROL_DT;
       parts.soft -= w.soft * Math.max(0, judge.hardest - hardest);
       hardest = judge.hardest;
       let effort = 0;

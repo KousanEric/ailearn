@@ -464,3 +464,22 @@ PPO 111 passed all four levels in 72.6 simulated hours; the two of the first rou
 - *Three AIs instead of two for every way* (numbers 121 to 123), because this is the last round and one graduate is enough for a place in the league. If a way has several, they first find out among themselves who plays for it, as planned.
 - *If this fails, too,* the league is played by whoever has a graduate, and the page says which ways of practising did not learn it. The graduates of the second round (PPO 111 and 112) learned with other settings, so they do not play in it.
 
+**D-102 Toss and catch: our own rule was too strict to be passed. (2026-12-25)**
+- *What we saw.* Both PPO teams used all 48 hours at level 1 and passed no attempt in any test. But in practice, with the sling carrying 60% of everybody's weight, the points for holding the dummy came to 4.4 seconds per attempt. Two seconds are asked for. At the same time the longest hold without a break was 0.3 seconds, and so the sling never became weaker.
+- *Why.* The rule asks that the arms of two people push with at least 10 N, and carry 70% of the dummy, at every moment. The simulation computes contact forces every 4 ms. When the dummy trembles, a contact can vanish for a single step, and the two seconds began again. In 20 attempts we counted about 1,500 such gaps of one step for each team.
+- *What we change.* These forces are now averages over the last 0.05 seconds, like on a scale. Everything else still has to be right at every single moment: height, lean, speed, face up, nothing on the floor, no push that is too hard. With the old rule the two teams, with the sling, held it for two seconds in 0 of 20 attempts, now in 20 and 19 of 20. The spec asks for "two seconds", and never for every 4 ms. Tests: trembling for one step is forgiven, letting go for a tenth of a second is not.
+- *This gives nobody a result as a gift.* In an exam there is no sling. There, PPO 102 passes 0 of 200 by the new rule, too: in 167 of them a catcher falls. But now the sling can become weaker step by step, and they can learn to do it alone.
+- *The second round* is `toss-basics-2`: the same three ways of practising, two new AIs each (numbers 111 and 112), the same hours. The four AIs of the first round that are still practising cannot pass and do not count. The rule was changed before anybody had passed anything, so no result is touched by it.
+
+**D-103 Log rolling: graduates of three ways of practising. (2026-12-25; MBPO is still practising)**
+
+| Second round | Hours | Last exam: tries | 200 more starts | Against the untrained brain, 100 matches |
+|---|---|---|---|---|
+| SAC 111 | 45.5 | 74, 89 | 175 (88%) | 96 won, 3 lost, 1 drawn |
+| TD3 112 | 68.3 | 68, 73, 64, 67, 82 | 173 (87%) | 77 won, 12 lost, 11 drawn |
+| PPO 111 | 72.6 | 66, 76, 83 | 154 (77%) | 100 won |
+| PPO 112 | 80.9 | 73, 71, 70, 73, 67, 73, 80 | 167 (84%) | 100 won |
+| TD3 111 | 84.0 | 92 | 180 (90%) | 89 won, 4 lost, 7 drawn |
+
+SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the league has three ways of practising, with three rooms, or four with six rooms if MBPO passes. Three ways are enough for the rule written down before, so the basics are not changed again. In the first round SAC 102 and TD3 102 passed all levels as well, so the idea of D-087 does not explain this event: with the old sizes of the senses it was possible, too.
+

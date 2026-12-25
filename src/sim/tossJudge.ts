@@ -17,6 +17,11 @@ export const TOSS_RULES = {
   holders: 2,
   /** Arms carry at least this share of what holds the dummy up. Otherwise it lies on heads and shoulders. */
   armShare: 0.7,
+  /**
+   * These forces are averages over so long, like on a scale. In the simulation a contact can vanish for a single step of
+   * 4 ms while the dummy trembles, and every time the two seconds would begin again (D-102).
+   */
+  forceTime: 0.05, // s
   // Tossing.
   /** The dummy has to lie on somebody for so long before a toss counts, or it might only be bouncing. */
   lieFirst: 0.2, // s
@@ -80,6 +85,19 @@ export const TOSS_LEVELS: Record<LevelId, TossLevel> = {
   5: { id: 5, kilograms: 30, drop: 0.05, toss: 0.5, hold: 2 },
 };
 
+/** The forces that hold the dummy, averaged over the last `forceTime` seconds. */
+class Scale {
+  private readonly rows = Array.from({ length: Math.round(TOSS_RULES.forceTime / TIMESTEP) }, () => new Float64Array(5));
+  private next = 0;
+  read(m: TossMeasurement): TossMeasurement {
+    const { rows } = this;
+    rows[this.next]!.set([...m.arms, m.armsUp, m.peopleUp]);
+    this.next = (this.next + 1) % rows.length;
+    const mean = (k: number): number => rows.reduce((sum, row) => sum + row[k]!, 0) / rows.length;
+    return { ...m, arms: [mean(0), mean(1), mean(2)], armsUp: mean(3), peopleUp: mean(4) };
+  }
+}
+
 /** Does it lie quietly in their arms, as the rules of the catch demand? */
 export function held(m: TossMeasurement): boolean {
   const R = TOSS_RULES;
@@ -97,6 +115,7 @@ export function held(m: TossMeasurement): boolean {
 
 export class TossJudge {
   private readonly level: TossLevel;
+  private readonly scale = new Scale();
   private time = 0;
   private lying = 0;
   private holding = 0;
@@ -149,7 +168,7 @@ export class TossJudge {
     // The toss of level 3 has succeeded before the dummy reaches the floor. In all other levels the floor is the end.
     if (!this.failed && m.onFloor > 0) this.failed = 'dummy-on-floor';
     if (this.failed) return false;
-    this.holding = this.tossed && held(m) ? this.holding + TIMESTEP : 0;
+    this.holding = held(this.scale.read(m)) && this.tossed ? this.holding + TIMESTEP : 0;
     this.bestHold = Math.max(this.bestHold, this.holding);
     if (this.level.hold === 0 && this.tossed) return false;
     return this.time < R.timeLimit - 1e-9;
