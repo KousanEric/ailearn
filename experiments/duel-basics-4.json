@@ -1,0 +1,8 @@
+{
+  "why": "Hopping duel, step 2, fourth round, only for SAC, TD3 and MBPO (D-106): a fault in our program had shortened their sling after single lucky tries (D-105). Now at least 16 tries decide, as they always did for PPO and GRPO. Everything else is as in duel-basics-3, with new numbers.",
+  "event": "duel",
+  "rooms": ["sac", "td3", "mbpo"],
+  "seeds": [131, 132, 133],
+  "hours": 48,
+  "climb": 4
+}

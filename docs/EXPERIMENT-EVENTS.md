@@ -19,7 +19,7 @@ A few hours after the qualifiers had begun, we saw that the figures were stronge
 - The six candidates are the same as for the chair: ES, GRPO, PPO, TD3, SAC and MBPO.
 - Three new AIs for each (numbers 201 to 203). The AIs of the pilot runs do not take part.
 - Every AI meets all AIs of the other candidates, 15 of them, by the rule above. The better one gets a point, equal ones get half a point each. The points of the three AIs are added up, so a candidate can get up to 45. **The five with the most points go to the final.** If two have the same number, the one whose best AI is better goes first.
-- Settings do not change between the qualifier and the final.
+- Settings do not change between the qualifier and the final. *One exception, written down on 2026-12-25, before the final of the three-legged race began: its sling follows the repaired rule ([D-105](DECISIONS.md), [D-106](DECISIONS.md)).*
 
 ## The final
 
@@ -70,6 +70,7 @@ While they practise, a sling carries part of their weight, less and less until i
 - **No graduate, no place in the league.** A way of practising without a graduate is named on the page as one that did not pass the basics. Then the league has fewer rooms: ten for five ways, six for four, three for three. We do not lower the bar, and we do not fill the empty place with a second AI of another way.
 - **If fewer than three ways have a graduate,** the settings of the basics may be changed one last time (round 3 of 3), for everybody.
 - **Added on 2026-12-25: the hopping duel is in this case.** In round 2 only PPO has graduates, and at most MBPO can still follow. So round 3 begins (`duel-basics-3`): the same five ways of practising, three AIs each (numbers 121 to 123), 48 hours for every level, and points for a mark that are only safe after half a second on your foot ([D-101](DECISIONS.md)). Only graduates of round 3 play in the league, because everybody in it should have learned with the same settings.
+- **Added on 2026-12-25, too: a fourth round for SAC, TD3 and MBPO** (`duel-basics-4`, numbers 131 to 133, the same hours). We found that a fault in our own program took the sling away from these three too early ([D-105](DECISIONS.md)). For PPO and GRPO the repaired rule is exactly the old one, so they do not practise again. For SAC, TD3 and MBPO only the fourth round counts, whatever still happens in the third ([D-106](DECISIONS.md)).
 - The graduates of the first round (PPO 101 and 102) only try out the settings of the duels. They do not play in the league.
 
 ## Hopping duel and log rolling: the league
