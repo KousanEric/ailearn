@@ -1,0 +1,10 @@
+{
+  "why": "Log rolling, step 3, pilot: do the settings of the duels work on the log too? The two PPO graduates of the first round (D-091) fight against their own past for 24 hours each, and keep the small variations of their movements (D-092). Not part of the league: that needs graduates of five ways of practising from the same round.",
+  "event": "roll",
+  "rooms": ["ppo"],
+  "seeds": [101, 102],
+  "hours": 48,
+  "climb": 4,
+  "duels": 24,
+  "from": "51654351648"
+}
