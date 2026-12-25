@@ -1,0 +1,10 @@
+{
+  "why": "Hopping duel, step 3, pilot: do the settings of the duels work? The two PPO graduates of the first round (D-089) fight against their own past for 24 hours each. Not part of the league: that needs graduates of five ways of practising from the same round.",
+  "event": "duel",
+  "rooms": ["ppo"],
+  "seeds": [101, 102],
+  "hours": 48,
+  "climb": 4,
+  "duels": 24,
+  "from": "51641133177"
+}
