@@ -1,0 +1,1 @@
+{"type":"generation","generation":131,"attempts":8384,"simSteps":12340289,"mean":13.207517081030872,"max":36.279480255635015,"parts":{"alive":0,"lift":9.8675,"balance":4.1062,"feetOff":0,"jerk":-0.713,"effort":-0.0532},"bestSeconds":10}

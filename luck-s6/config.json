@@ -1,0 +1,17 @@
+{
+  "event": "chair",
+  "runSeed": 6,
+  "level": 1,
+  "world": "b9778720",
+  "strategy": "luck",
+  "weights": {
+    "alive": 0,
+    "lift": 2,
+    "balance": 1,
+    "feetOff": 0,
+    "jerk": 1,
+    "effort": 0.2
+  },
+  "testEvery": 225000,
+  "budget": 32400000
+}
