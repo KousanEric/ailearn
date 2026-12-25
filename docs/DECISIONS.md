@@ -390,7 +390,7 @@ PPO 101 and PPO 102 fight against their own past, 24 simulated hours each (`duel
 
 **D-092 Who enters the duels keeps the small variations of its movements. (2026-12-24, decided before anybody had practised a duel in the cloud)**
 - *What we saw.* In a rehearsal on the laptop a graduate of log rolling practised its first duels. In its seventh round it won 5 of 128 matches, in its ninth none, although its opponents were itself, just after the exam, and the untrained brain. (The stored brain has no coach, so in this rehearsal the coach was new. This alone may explain a part of it.)
-- *Why.* While practising, everybody varies their movements a little at every moment. PPO and GRPO learn how much, and it becomes less with every level. After an exam it goes back to the first size, 0.3, because a new level needs new movements. In the duels the opponent does not vary anything. We measured what the variations alone cost a graduate against itself, before anything is learned, 40 matches each:
+- *Why.* While practising, everybody varies their movements a little at every moment. PPO and GRPO learn how much. After an exam it goes back to the first size, 0.3, because a new level needs new movements. In the duels the opponent does not vary anything. We measured what the variations alone cost a graduate against itself, before anything is learned, 40 matches each. (The size that these two had really learned is not stored with their brains, so we tried two smaller ones.)
 
 | Won of 40 | variations of 0.3 | 0.1 | 0.03 |
 |---|---|---|---|
