@@ -203,3 +203,37 @@ By hours until learned, ten AIs see a clear difference between PPO and SAC in 18
 - **No result before the end.** Everybody can watch the AIs practise, but the page gives no answer to H1 to H5 until all AIs that belong to the question have finished. Whoever looks earlier and stops when the result is nice will find something by chance.
 - **If the time is too short:** if not all 60 have finished on 10 January 2027, only the numbers 1 to 5 count, with the old rule. The date decides that, not the results.
 - **What we do not expect:** a ranking. The table shows that even with ten AIs most differences between the five ways would probably stay unclear. "We could not find a difference" is then our answer, and an honest one.
+
+### Result of the second final (human muscles, 25 December 2026)
+
+All 60 AIs have finished, 2.48 million attempts. This is the main result.
+
+| Way of practising | Learned it | Hours needed by those | Last test, average (all ten AIs) |
+|---|---|---|---|
+| PPO | 8 of 10 | 5.3 to 27.3 | 8.6 s (0.1 to 10) |
+| SAC | 8 of 10 | 7.8 to 34.3 | 9.0 s (0.1 to 10) |
+| TD3 | 4 of 10 | 8.8 to 26.0 | 5.1 s (0.3 to 10) |
+| MBPO | 4 of 10 | 1.0 to 6.8 | 5.2 s (0 to 10) |
+| ES | 3 of 10 | 8.9 to 13.9 | 3.8 s (0.6 to 10) |
+| Pure luck | 0 of 10 | | 0.2 s (0 to 0.9) |
+
+Pairs won by the first one, 79 of 100 needed:
+
+| Question | Learned sooner | Held longer in the last test | Answer |
+|---|---|---|---|
+| H1 PPO against pure luck | 90 | 98 | better in both |
+| H1 SAC against pure luck | 90 | 98 | better in both |
+| H1 TD3 against pure luck | 70 | 98 | better in the last test |
+| H1 MBPO against pure luck | 70 | 82 | better in the last test |
+| H1 ES against pure luck | 65 | 96 | better in the last test |
+| H2 PPO against ES | 73 | 75 | no clear difference |
+| H3 SAC against PPO | 42 | 54 | no clear difference |
+| H4 MBPO against SAC | 46 | 25 | no clear difference |
+| H5 SAC against TD3 | 69 | 72 | no clear difference |
+
+- **H1 is supported for all five ways of practising.** For PPO and SAC the main result says so, for the other three only the second result.
+- **H2 to H5 stay open.** Nobody is clearly better than anybody else. PPO and SAC taught twice as many AIs as the others, but by the rule written down before this can still be chance.
+- *A hint, not a result:* MBPO either learned very early (after 1 to 7 hours) or not at all.
+- *Compared with the first final:* there PPO had 3 of 5, SAC and the others 2 of 5, and only three ways beat pure luck clearly. With ten AIs in every room we now see it for all five. No answer has turned around.
+- *Reliability:* in every room there is an AI that held the chair for 10 seconds and one that held it for less than a second. Luck at the start of learning matters more than the way of practising.
+

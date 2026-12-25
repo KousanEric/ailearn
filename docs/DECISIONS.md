@@ -434,3 +434,33 @@ PPO 101 and PPO 102 of the first round (D-091) fight against their own past, 24 
 **D-097 The second round of log rolling has its first graduate. (2026-12-25; the other eleven AIs are still practising or waiting)**
 PPO 111 passed all four levels in 72.6 simulated hours; the two of the first round needed 88.0 and 87.5. It passed the last exam at its third try (66, 76, 83 of 100). On 200 more starts it passed 154, which is 77%, with a margin of error of 6%. So its real level is a little below the 80% of the exam or just at it, and the third try was a little lucky. By the rules written down before, it has passed and may fight. Against the untrained brain it won 100 of 100 matches: in 77 the other one fell alone, in 23 a sudden stop of the log decided. Practising never asked for sudden stops.
 
+**D-098 The second chair final is finished. (2026-12-25)** All five ways of practising beat pure luck, and no way is clearly better than another. PPO and SAC taught 8 of 10 AIs, TD3 and MBPO 4, ES 3. Numbers and pairs: [EXPERIMENT.md](EXPERIMENT.md), "Result of the second final".
+
+**D-099 The duel pilots are finished. (2026-12-25)** Six fighters, 24 simulated hours each. We let the newest brains meet others in 100 matches from starts that nobody had used:
+
+| Match | Result |
+|---|---|
+| Hopping, small variations (round 2) against wide ones (round 1), PPO 101 | 51 to 10, 39 draws |
+| Hopping, the same for PPO 102 | 65 to 33, 2 draws |
+| Hopping, PPO 101 after 24 hours against itself after the exam | 61 to 5, 34 draws |
+| Hopping, PPO 102 the same | 61 to 16, 23 draws |
+| Log rolling, PPO 101 after 24 hours against itself after the exam | 98 to 1, 1 draw |
+| Log rolling, PPO 102 the same | 82 to 15, 3 draws |
+| Hopping, PPO 101 against PPO 102, both after 24 hours | 28 to 22, 50 draws |
+| Log rolling, PPO 101 against PPO 102, both after 24 hours | 0 to 9, 91 draws |
+
+- *Practising against your own past works.* All of them became much stronger than they had been after the exam. That also answers whether strength keeps rising when the points for good behaviour are gone after 12 hours: it does on the log (PPO 102: 1760 points at the beginning, 2154 after 12 hours, 2832 ± 286 after 24).
+- *D-092 was right.* Keeping the small variations makes better hoppers, for both AIs.
+- *They learned to stop the log.* Nobody ever gave extra points for a sudden stop. In the official tests after 12 hours, 15 to 52 of every 100 matches are won with one, against 2 and 6 of 100 right after the exam, when the opponent was the untrained brain.
+- *The problem: draws.* When two equally strong fighters meet, they often both stay up until the time is over: half of the hopping matches and 91 of 100 on the log. A draw costs only 0.1, a defeat 1, so not taking any risk is a good plan. A league full of draws says little about who is best.
+
+**D-100 Back to back: the five for the final. (2026-12-25)** The qualifier is finished: SAC 44 of 45 points, TD3 37, ES 22, PPO 14, GRPO 12, MBPO 6. MBPO drops out. Nobody passed level 2 (standing upright together for 3 seconds). SAC 201 came closest with 18 of 20 in one test, but the exam needs 16 or more twice in a row. By our rules the final has the same settings and hours, so it may mostly compare how fast somebody learns level 1. We do not change that afterwards. The final is `backs-final-human`: numbers 1 to 5 and pure luck, 36 hours for every level.
+
+**D-101 Hopping duel: the third and last round of the basics. (2026-12-25, written before anybody has practised in it)**
+- *Why.* In the second round only PPO has graduates. SAC, TD3 and GRPO have used up their hours, MBPO is still at level 3. So at most two ways of practising can have a graduate, and the rule for this case was written down before: the settings may change one last time, for everybody.
+- *What changes.* At levels 3 and 4, whoever falls or lets go within half a second of landing on a mark gives back the points for the way to it, and the mark itself is only paid after that half second. The exam is exactly as before.
+- *Why this should help.* All five learn with the same impatience: a point one second from now is worth 0.6 points now. Counted like that, the dive of SAC 111 was worth 9.3 points and the careful hopping of PPO 111 only 6.4. Diving really was the better plan by our own points. With the new rule it is 1.0 against 6.1.
+- *What does not change:* the physics, the exam, the other levels, the hours, the five ways of practising (PPO, SAC, TD3, GRPO, MBPO). Attempts without the new rule come out byte for byte as before.
+- *Three AIs instead of two for every way* (numbers 121 to 123), because this is the last round and one graduate is enough for a place in the league. If a way has several, they first find out among themselves who plays for it, as planned.
+- *If this fails, too,* the league is played by whoever has a graduate, and the page says which ways of practising did not learn it. The graduates of the second round (PPO 111 and 112) learned with other settings, so they do not play in it.
+

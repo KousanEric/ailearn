@@ -1,7 +1,20 @@
 {
   "results": {
-    "chair": ["chair-final"],
-    "backs": ["backs-pilot-2"],
-    "race": ["race-pilot-2"]
+    "chair": [
+      "chair-final-human",
+      "chair-final-human-more"
+    ],
+    "backs": [
+      "backs-qualifier-human"
+    ],
+    "race": [
+      "race-qualifier-human"
+    ],
+    "duel": [
+      "duel-basics-2"
+    ],
+    "roll": [
+      "roll-basics-2"
+    ]
   }
 }

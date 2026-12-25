@@ -37,7 +37,8 @@ const RACE: RewardWeights = { alive: 0.5, upright: 0.5, rhythm: 1, step: 1, spee
 // On the spot, the right speed is no speed: standing still must not be worth more than stepping (the lesson of D-049).
 const STEPS: RewardWeights = { ...RACE, speed: 0.5, rhythm: 2, step: 2 };
 const race = (level: LevelId): Task => ({ event: 'race', level, weights: level === 2 ? STEPS : RACE, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
-// Hopping. First only standing, then most points for being in the air, then for getting closer to the marks.
+// Hopping. First only standing, then most points for being in the air, then for getting closer to the marks. These are
+// only kept by somebody who is still up half a second after landing on the mark, or diving at it would pay (D-096).
 const HOP: RewardWeights = { alive: 0.2, upright: 0.5, spot: 0.5, air: 1, near: 5, mark: 3, slip: 2, jerk: 0.2, effort: 0.2 };
 const hop = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'duel', level, weights: { ...HOP, ...change }, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
 // On the log. Staying above its highest line is worth as much as standing upright. In level 4 the motor of the log gets
@@ -60,7 +61,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
   roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
   toss: { 1: toss(1), 2: toss(2), 3: toss(3, { carry: 0.2, swing: 3, flight: 10 }), 4: toss(4, BOTH), 5: toss(5, BOTH) },
-  duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3), 4: hop(4) },
+  duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3, { steady: 0.5 }), 4: hop(4, { steady: 0.5 }) },
 };
 
 export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.02, weightDecay: 0.005, ranking: 'top-half' };

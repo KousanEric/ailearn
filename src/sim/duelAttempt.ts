@@ -208,7 +208,14 @@ class Senses {
   }
 }
 
-type HopWeights = Record<'alive' | 'upright' | 'spot' | 'air' | 'near' | 'mark' | 'slip' | 'jerk' | 'effort', number>;
+type HopWeights = Record<'alive' | 'upright' | 'spot' | 'air' | 'near' | 'mark' | 'slip' | 'jerk' | 'effort', number> & {
+  /**
+   * Seconds. The points for a mark and for the way to it are only safe when somebody has stayed up for so long after
+   * landing on it. Whoever falls or lets go before has to give them back. Missing: they are safe at once, as in the
+   * first two rounds, where two of the ways of practising learned to dive at the first mark (D-096).
+   */
+  steady?: number;
+};
 
 /** The marks on the floor for this attempt: each about a metre from the one before, all inside the ring. */
 export function marksFor(seed: number, from: readonly [number, number], count: number): [number, number][] {
@@ -232,6 +239,33 @@ export function pushFor(seed: number): { at: number; x: number; y: number } {
   const force = rng.range(H.pushForce[0], H.pushForce[1]);
   const [sin, cos] = onCircle(rng.uniform());
   return { at, x: force * cos, y: force * sin };
+}
+
+/** Points for the way to a mark, which are lost again by whoever goes down before it is `steady` seconds since landing on it. */
+export class UnsafePoints {
+  private readonly steady: number;
+  /** One for every mark that is not safe yet. The last one is the mark still to be reached. */
+  private readonly ways: { near: number; safeAt: number }[] = [{ near: 0, safeAt: Infinity }];
+
+  constructor(steady: number) {
+    this.steady = steady;
+  }
+  /** `near`: points for getting closer just now. Returns how many marks have become safe. */
+  step(t: number, near: number, landed: boolean): number {
+    const { ways } = this;
+    ways.at(-1)!.near += near;
+    if (landed) {
+      ways.at(-1)!.safeAt = t + this.steady;
+      ways.push({ near: 0, safeAt: Infinity });
+    }
+    let safe = 0;
+    for (; ways[0]!.safeAt <= t + 1e-9; safe++) ways.shift();
+    return safe;
+  }
+  /** What somebody has to give back who goes down now. */
+  get lost(): number {
+    return this.ways.reduce((sum, way) => sum + way.near, 0);
+  }
 }
 
 /** The basics: one person alone in the ring. */
@@ -269,6 +303,7 @@ export class HopAttempts implements EventSim {
     let [steps, maxOverlap, maxGrip, scored, work] = [0, 0, 0, 0, 0];
     let alive = true;
     const away = (): number => length(me.foot[0] - judge.next[0], me.foot[1] - judge.next[1]);
+    const unsafe = w.steady ? new UnsafePoints(w.steady) : null;
     for (let i = 0; i < Math.round(level.timeLimit / CONTROL_DT) && alive; i++) {
       const obs = senses.look(0, last, judge.next, help);
       if (opt.obsStats) noteSeen(opt.obsStats, obs);
@@ -301,7 +336,8 @@ export class HopAttempts implements EventSim {
         if (opt.record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
       }
       if (!alive) {
-        for (const x of opt.witnesses ?? []) x.reward(0);
+        if (unsafe) parts.near -= unsafe.lost;
+        for (const x of opt.witnesses ?? []) x.reward(unsafe ? total() - scored : 0);
         break;
       }
       parts.alive += w.alive * CONTROL_DT;
@@ -310,8 +346,10 @@ export class HopAttempts implements EventSim {
       else parts.air += w.air * air * CONTROL_DT; // a hop is worth more the longer and higher it is, up to 5 cm
       if (level.task === 'marks') {
         // Metres closer to the mark. Going back and forth earns nothing.
-        parts.near += w.near * (far - (judge.marks > marks ? 0 : away()));
-        parts.mark += w.mark * (judge.marks - marks);
+        const near = w.near * (far - (judge.marks > marks ? 0 : away()));
+        parts.near += near;
+        const landed = judge.marks - marks;
+        parts.mark += w.mark * (unsafe ? unsafe.step(steps * TIMESTEP, near, landed > 0) : landed);
       } else if (level.task === 'hop') parts.spot -= w.spot * length(me.foot[0] - start[0], me.foot[1] - start[1]) * CONTROL_DT;
       let effort = 0;
       for (let j = 0; j < PERSON_JOINTS.length; j++) effort += (senses.force[j]! / TORQUE_LIMIT[j]!) ** 2;

@@ -1,0 +1,18 @@
+{
+  "why": "Hopping duel, step 2, third and last round of settings (D-101): points for a mark, and for the way to it, are only safe after staying up for half a second. In the second round SAC and TD3 had learned to dive at the first mark. Three AIs for each of the five ways of practising.",
+  "event": "duel",
+  "rooms": [
+    "ppo",
+    "sac",
+    "td3",
+    "grpo",
+    "mbpo"
+  ],
+  "seeds": [
+    121,
+    122,
+    123
+  ],
+  "hours": 48,
+  "climb": 4
+}

@@ -69,6 +69,7 @@ While they practise, a sling carries part of their weight, less and less until i
 - **Then the duels,** with the same number of hours for all graduates.
 - **No graduate, no place in the league.** A way of practising without a graduate is named on the page as one that did not pass the basics. Then the league has fewer rooms: ten for five ways, six for four, three for three. We do not lower the bar, and we do not fill the empty place with a second AI of another way.
 - **If fewer than three ways have a graduate,** the settings of the basics may be changed one last time (round 3 of 3), for everybody.
+- **Added on 2026-12-25: the hopping duel is in this case.** In round 2 only PPO has graduates, and at most MBPO can still follow. So round 3 begins (`duel-basics-3`): the same five ways of practising, three AIs each (numbers 121 to 123), 48 hours for every level, and points for a mark that are only safe after half a second on your foot ([D-101](DECISIONS.md)). Only graduates of round 3 play in the league, because everybody in it should have learned with the same settings.
 - The graduates of the first round (PPO 101 and 102) only try out the settings of the duels. They do not play in the league.
 
 ## Hopping duel and log rolling: the league

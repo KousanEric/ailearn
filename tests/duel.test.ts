@@ -3,7 +3,7 @@ import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, test } from 'vitest';
 import type { Actor } from '../src/sim/attempt.ts';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
-import { DUEL_BRAIN, Duels, HopAttempts, marksFor, pushFor, dodged } from '../src/sim/duelAttempt.ts';
+import { DUEL_BRAIN, Duels, HopAttempts, UnsafePoints, marksFor, pushFor, dodged } from '../src/sim/duelAttempt.ts';
 import { DUEL_RULES, DuelJudge, HOP_LEVELS, HOP_RULES, HopJudge, type Hopper, type Surroundings, hopper } from '../src/sim/duelJudge.ts';
 import { RING } from '../src/sim/duelModel.ts';
 import { DUEL_MOVES } from '../src/sim/duelSim.ts';
@@ -140,6 +140,41 @@ describe('the physics', async () => {
       expect(r.seconds).toBeGreaterThan(1.5); // but the start is fair: there is time to react
       expect(r.facts['maxGrip']).toBeLessThan(0.5 * DUEL_RULES.maxGrip);
     }
+  });
+  test('whoever falls on the way to a mark has earned nothing for the way', () => {
+    // Somebody who only leans forward gets closer to the first mark and falls over.
+    const lean: Actor = { act: () => Float64Array.from({ length: DUEL_MOVES }, (_, k) => (k === 6 ? -1 : 0.3)) };
+    const way = { alive: 0, upright: 0, spot: 0, air: 0, near: 5, mark: 3, slip: 0, jerk: 0, effort: 0 };
+    let moved = 0;
+    for (let seed = 1; seed < 9; seed++) {
+      const points = (weights: Record<string, number>): { heard: number; score: number; failed: string | null } => {
+        let heard = 0;
+        const r = world.run([lean], seed, { level: 3, weights, witnesses: [{ reward: (x) => (heard += x), end: () => {} }] });
+        return { heard, score: r.score, failed: r.failed };
+      };
+      const [before, now] = [points(way), points({ ...way, steady: 0.5 })];
+      moved = Math.max(moved, Math.abs(before.score));
+      expect(now.failed).not.toBeNull();
+      expect(now.failed).toBe(before.failed); // the rules of the exam are the same, only the points are not
+      expect(now.score).toBeCloseTo(0, 9);
+      expect(now.heard).toBeCloseTo(now.score, 9); // whoever learns from single movements hears about it, too
+    }
+    expect(moved).toBeGreaterThan(0.1);
+  });
+  test('a mark is safe half a second after landing on it, not before', () => {
+    const p = new UnsafePoints(0.5);
+    expect(p.step(0.3, 2, false)).toBe(0);
+    expect(p.step(0.4, 3, true)).toBe(0); // landed on the first mark
+    expect(p.lost).toBe(5); // a dive: down now means nothing earned
+    expect(p.step(0.88, 1, false)).toBe(0);
+    expect(p.lost).toBe(6);
+    expect(p.step(0.9, 0.5, false)).toBe(1); // still up: the first mark is paid, and so is the way to it
+    expect(p.lost).toBe(1.5); // only the way to the second mark can still be lost
+    expect(p.step(1.2, 3.5, true)).toBe(0);
+    expect(p.step(1.4, 4, true)).toBe(0); // two marks at once in danger
+    expect(p.lost).toBe(9);
+    expect(p.step(2, 0, false)).toBe(2);
+    expect(p.lost).toBe(0);
   });
   test('hops in a row: a rest begins a new row, and the longest one is kept', () => {
     expect(alone(2, 11, hopping).watch.mostHops).toBeGreaterThanOrEqual(21);
