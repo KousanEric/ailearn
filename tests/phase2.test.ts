@@ -146,7 +146,8 @@ describe('words', () => {
     const duel = readFileSync('src/sim/duelJudge.ts', 'utf8') + readFileSync('src/sim/rollJudge.ts', 'utf8') + readFileSync('src/sim/tossJudge.ts', 'utf8');
     for (const [line] of duel.matchAll(/type (?:Roll|Toss)?(?:Loss|Broken|HopFail|Fail) = .*/g)) reasons.push(...Array.from(line.matchAll(/'([\w-]+)'/g), (m) => m[1]));
     expect(new Set(Object.keys(EN.why))).toEqual(new Set(reasons));
-    for (const e of EVENT_IDS) for (const p of Object.keys(TASKS[e][3].weights)) expect(Object.keys(EN.partNames)).toContain(p);
+    // Everything that gives points has a name. `steady` gives none: it says when points are safe.
+    for (const e of EVENT_IDS) for (const p of Object.keys(TASKS[e][3].weights)) if (p !== 'steady') expect(Object.keys(EN.partNames)).toContain(p);
     expect(Object.keys(ZH.partNames).sort()).toEqual(Object.keys(EN.partNames).sort());
   });
 });
