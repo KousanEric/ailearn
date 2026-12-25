@@ -386,7 +386,7 @@ PPO 101 and PPO 102 fight against their own past, 24 simulated hours each (`duel
 - *Does one side of the log have an advantage?* Each graduate played 100 matches against itself. PPO 101: 33 to 37 and 30 draws. PPO 102: 53 to 45 and 2 draws. So neither side is better.
 - *What the duels still have to teach.* Against itself PPO 101 falls after 2.5 seconds and PPO 102 after 4.9 seconds (the middle match), although both last 10 seconds on the log with a motor in at least 8 of 10 tries. Two people on one log move it in a way that neither has met in practice. We will compare the duels with these two numbers.
 - *A trial league of the first round,* 100 matches in every room, nobody has practised a duel: PPO 102 has 300 of 300 points, ES 101 144.5, SAC 102 83, TD3 102 72.5. Those three have not finished the basics, and all of them lose to the untrained brain (0 to 79, 0 to 95, 0 to 95). What they practised is standing on a log that is locked. In these matches the log is free, and there it was worse than knowing nothing. This is a good reason for our rule that only graduates may fight.
-- *The first round was useful after all.* We had expected little from it, because the speed of the log arrives far too large when the log begins to turn (D-087). PPO learned level 2 all the same, in 27 and 18 hours. SAC and TD3 have not passed a single attempt in any test there yet, after 3 to 10 hours. This is the same picture as in the hopping duel, and again only the second round can show whether D-087 is the reason.
+- *The first round was useful after all.* We had expected little from it, because the speed of the log arrives far too large when the log begins to turn (D-087). PPO learned level 2 all the same, in 27 and 18 hours. SAC and TD3 have not passed a single attempt in any test there yet, after 3 to 10 hours. This is the same picture as in the hopping duel, and again only the second round can show whether D-087 is the reason. *Added three hours later:* this was too early to say. TD3 102 has passed levels 2 and 3 by now, and TD3 101 and SAC 102 level 2, all with the old sizes. So on the log D-087 slows them down at most; it does not stop them.
 
 **D-092 Who enters the duels keeps the small variations of its movements. (2026-12-24, decided before anybody had practised a duel in the cloud)**
 - *What we saw.* In a rehearsal on the laptop a graduate of log rolling practised its first duels. In its seventh round it won 5 of 128 matches, in its ninth none, although its opponents were itself, just after the exam, and the untrained brain. (The stored brain has no coach, so in this rehearsal the coach was new. This alone may explain a part of it.)
@@ -404,3 +404,17 @@ PPO 101 and PPO 102 fight against their own past, 24 simulated hours each (`duel
 
 **D-093 The first duels on the log: a pilot. (2026-12-24)**
 PPO 101 and PPO 102 of the first round (D-091) fight against their own past, 24 simulated hours each (`roll-battles-1`), with the settings of D-088 and the small variations of D-092. This is the first of at most three rounds of settings for the duels on the log. We look at the same four things as in D-090. How they win means here: with a sudden stop, or because the other one falls alone. And we compare with what the basics alone gave: against itself PPO 101 fell after 2.5 seconds and PPO 102 after 4.9 seconds (the middle match). The league waits for graduates of five ways of practising from the second round.
+
+**D-094 The second round of the hopping duel has its first two graduates. (2026-12-24; two more have finished without passing, six are still practising)**
+
+| Second round, 48 hours for every level | Levels passed | Hours needed | Last exam | 200 more starts | Against the untrained brain, 100 matches |
+|---|---|---|---|---|---|
+| PPO 111 | 4 of 4 | 48.5 | 84 of 100, first try | 173 passed (87%) | 85 won, 15 lost |
+| PPO 112 | 4 of 4 | 49.1 | 91 of 100, fifth try (69, 73, 78, 74, 91) | 167 passed (84%) | 89 won, 9 lost, 2 drawn |
+| GRPO 111, 112 | 0 | time up at level 1 | | | |
+
+- *Level 3 is where D-087 should help.* There PPO needed 15 and 26 hours in the first round, and 12 and 16 hours now. In the last exam both are a little better on fresh starts than the graduates of the first round (87% and 84% instead of 79% and 78%). This points in the right direction, but with two AIs in each round it is no proof.
+- *Most of their victories come from contact:* they had touched the untrained brain less than a second before it fell in 81 and 89 of the 100 matches.
+- *GRPO has no place in the league of the hopping duel.* It practised level 1 for the whole 48 hours and did not pass a single test. By the rules written down before (EXPERIMENT-EVENTS.md) nobody takes its place: with four ways of practising there would be six rooms instead of ten.
+- *SAC, TD3 and MBPO are still practising,* so far with one or two levels.
+
