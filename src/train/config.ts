@@ -67,13 +67,13 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
 export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.02, weightDecay: 0.005, ranking: 'top-half' };
 
 /**
- * Duels. Winning is worth 1, losing -1, a draw -0.1 for both, or waiting would be the safest plan. At first there are
- * also a few points for standing upright, getting closer and moving well. They shrink with every hour of duels, and
- * after `guideHours` only the result counts.
+ * Duels. Winning is worth 1, losing -1, a draw -0.5 for both, or waiting would be the safest plan
+ * (with -0.1 it still was: D-104). At first there are also a few points for standing upright, getting closer and moving
+ * well. They shrink with every hour of duels, and after `guideHours` only the result counts.
  */
-export const DUEL = { win: 1, draw: 0.1, guide: { upright: 0.02, closer: 0.1, slip: 0.2, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
+export const DUEL = { win: 1, draw: 0.5, guide: { upright: 0.02, closer: 0.1, slip: 0.2, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
 /** The same on the log, where nobody has to get closer. `top`: the weight above the highest line. */
-export const ROLL_DUEL = { win: 1, draw: 0.1, guide: { upright: 0.02, top: 0.02, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
+export const ROLL_DUEL = { win: 1, draw: 0.5, guide: { upright: 0.02, top: 0.02, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
 export const BATTLE_SETTINGS = { duel: DUEL, roll: ROLL_DUEL } as const satisfies Record<BattleId, object>;
 export function duelTask(hours: number, opponents: readonly Fighter[], event: BattleId = 'duel'): Task {
   const { win, draw, guide, guideHours } = BATTLE_SETTINGS[event];

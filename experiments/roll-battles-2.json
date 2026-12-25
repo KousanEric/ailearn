@@ -1,0 +1,17 @@
+{
+  "why": "Log rolling, step 3, second round of settings (D-104): a draw costs 0.5 instead of 0.1. The graduates of the second round of the basics fight against their own past for 24 hours each, as fighters for the league. SAC 112 has not passed the basics and does not fight.",
+  "event": "roll",
+  "rooms": [
+    "ppo",
+    "sac",
+    "td3"
+  ],
+  "seeds": [
+    111,
+    112
+  ],
+  "hours": 48,
+  "climb": 4,
+  "duels": 24,
+  "from": "51678112620"
+}

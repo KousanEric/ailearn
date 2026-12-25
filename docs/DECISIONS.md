@@ -483,3 +483,10 @@ PPO 111 passed all four levels in 72.6 simulated hours; the two of the first rou
 
 SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the league has three ways of practising, with three rooms, or four with six rooms if MBPO passes. Three ways are enough for the rule written down before, so the basics are not changed again. In the first round SAC 102 and TD3 102 passed all levels as well, so the idea of D-087 does not explain this event: with the old sizes of the senses it was possible, too.
 
+**D-104 A draw now costs half a defeat. (2026-12-25, agreed with the user before any of these fighters had begun)**
+- *What changes.* In both duels a draw costs 0.5 instead of 0.1. The spec said 0.1; the user agreed to change it, because half of the hopping matches and 91 of 100 on the log ended in a draw when two equally strong fighters met (D-099).
+- *Why it should help.* Think of somebody who can wait for a draw or attack. Attacking pays if the chance to win is above 45% when a draw costs 0.1, and above 25% when it costs 0.5. The league does not change: there a draw is still half a point.
+- *What we will watch.* Fewer draws are only good if the fighters do not become weaker. So the new fighters also meet those of the pilot. A new loophole could be to pull the other one down when all is lost, because half a defeat is better than a whole one. The number of matches in which both fall is written down for this.
+- *The first fighters for the league on the log* (`roll-battles-2`): the five graduates of D-103, PPO 111 and 112, SAC 111, TD3 111 and 112, 24 simulated hours each. If MBPO still passes the basics, its graduates practise with the same settings and hours. SAC 112 has not passed and does not fight. This is the second of at most three rounds of settings on the log.
+- *For the hopping duel* it is the third and last round of settings (after wide and small variations). It begins when `duel-basics-3` has its graduates.
+
