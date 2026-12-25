@@ -1,6 +1,6 @@
 import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, it } from 'vitest';
-import { ALGORITHMS, ALGORITHM_IDS } from '../src/train/algorithms/index.ts';
+import { ALGORITHMS, ALGORITHM_IDS, type Mind } from '../src/train/algorithms/index.ts';
 import { TASKS, worldHash } from '../src/train/config.ts';
 import { Learner, type RunJobs, graduated } from '../src/train/learner.ts';
 import { RolloutWorker } from '../src/train/rollouts.ts';
@@ -33,5 +33,19 @@ describe('going on to the next level', () => {
     await two.advance(run);
     expect(new Set(levels)).toEqual(new Set([2]));
     expect(two.snapshot.counters.simSteps).toBeGreaterThan(0);
+  });
+  it.each(['ppo', 'grpo'] as const)('%s varies its movements widely again at the next level, but not in the duels', (id) => {
+    const sizes = (mind: Mind): number[] => {
+      const how = ALGORITHMS[id].vary!(mind);
+      return how.kind === 'noise' ? how.sigma : [];
+    };
+    const learned = (): Mind => {
+      const mind = ALGORITHMS[id].start(1) as Mind & { logSigma: Float64Array };
+      mind.logSigma.fill(Math.log(0.04));
+      return mind;
+    };
+    const first = sizes(ALGORITHMS[id].start(1));
+    expect(sizes(graduated(ALGORITHMS[id], learned()).mind)).toEqual(first);
+    for (const s of sizes(graduated(ALGORITHMS[id], learned(), true).mind)) expect(s).toBeCloseTo(0.04, 9);
   });
 });

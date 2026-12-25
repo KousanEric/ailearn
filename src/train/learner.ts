@@ -87,9 +87,9 @@ export const median = (xs: readonly number[]): number => {
 export const simHours = (steps: number): number => (steps * TIMESTEP) / 3600;
 export const passedCount = (results: readonly AttemptResult[]): number => results.filter((r) => r.success).length;
 
-/** The same AI at the beginning of the next level. Its rounds go on counting; its practice starts at zero. */
-export function graduated(algorithm: Algorithm, mind: Mind): Snapshot {
-  algorithm.graduate?.(mind);
+/** The same AI at the beginning of the next level, or of the duels. Its rounds go on counting; its practice starts at zero. */
+export function graduated(algorithm: Algorithm, mind: Mind, duels = false): Snapshot {
+  algorithm.graduate?.(mind, duels);
   return { mind, counters: newCounters() };
 }
 

@@ -29,8 +29,11 @@ export interface Algorithm {
   vary?(mind: Mind): Explore;
   /** Learn from the results. Changes `mind`. Runs without a break, so it is done completely or not at all. */
   learn(mind: Mind, runSeed: number, results: readonly JobResult[]): void;
-  /** Get ready for the next level. The brain stays; what only made sense under the old rules is forgotten. */
-  graduate?(mind: Mind): void;
+  /**
+   * Get ready for the next level, or for the duels. The brain stays; what only made sense under the old rules is forgotten.
+   * `duels`: the movements stay the same as before, only an opponent is new.
+   */
+  graduate?(mind: Mind, duels?: boolean): void;
 }
 
 export const actorSizes = ({ obs, hidden, act }: BrainShape, more = 0): number[] => [obs, hidden, hidden, act + more];

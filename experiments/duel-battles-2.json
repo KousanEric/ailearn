@@ -1,0 +1,10 @@
+{
+  "why": "Hopping duel, step 3, second round of settings (D-092), decided before the first round had begun: PPO keeps the small variations of its movements that it learned in the basics, instead of beginning the duels with wide ones. The same two graduates and the same hours as in duel-battles-1, so the two rounds can be compared directly.",
+  "event": "duel",
+  "rooms": ["ppo"],
+  "seeds": [101, 102],
+  "hours": 48,
+  "climb": 4,
+  "duels": 24,
+  "from": "51641133177"
+}

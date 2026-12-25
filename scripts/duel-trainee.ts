@@ -32,7 +32,7 @@ export class DuelTrainee {
       const basics = deserialize(readFileSync(`${spec.root}/${aiName(spec)}/state.bin`)) as Snapshot;
       writeFileSync(`${this.dir}/config.json`, config);
       writeFileSync(`${this.dir}/log.jsonl`, '');
-      this.duellist = new Duellist(way, seed, budget, { beginner: beginner(event), mind: graduated(way, basics.mind).mind }, event);
+      this.duellist = new Duellist(way, seed, budget, { beginner: beginner(event), mind: graduated(way, basics.mind, true).mind }, event);
       this.keep(0, beginner(event));
       return;
     }

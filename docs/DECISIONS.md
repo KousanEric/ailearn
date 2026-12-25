@@ -387,3 +387,18 @@ PPO 101 and PPO 102 fight against their own past, 24 simulated hours each (`duel
 - *What the duels still have to teach.* Against itself PPO 101 falls after 2.5 seconds and PPO 102 after 4.9 seconds (the middle match), although both last 10 seconds on the log with a motor in at least 8 of 10 tries. Two people on one log move it in a way that neither has met in practice. We will compare the duels with these two numbers.
 - *A trial league of the first round,* 100 matches in every room, nobody has practised a duel: PPO 102 has 300 of 300 points, ES 101 144.5, SAC 102 83, TD3 102 72.5. Those three have not finished the basics, and all of them lose to the untrained brain (0 to 79, 0 to 95, 0 to 95). What they practised is standing on a log that is locked. In these matches the log is free, and there it was worse than knowing nothing. This is a good reason for our rule that only graduates may fight.
 - *The first round was useful after all.* We had expected little from it, because the speed of the log arrives far too large when the log begins to turn (D-087). PPO learned level 2 all the same, in 27 and 18 hours. SAC and TD3 have not passed a single attempt in any test there yet, after 3 to 10 hours. This is the same picture as in the hopping duel, and again only the second round can show whether D-087 is the reason.
+
+**D-092 Who enters the duels keeps the small variations of its movements. (2026-12-24, decided before anybody had practised a duel in the cloud)**
+- *What we saw.* In a rehearsal on the laptop a graduate of log rolling practised its first duels. In its seventh round it won 5 of 128 matches, in its ninth none, although its opponents were itself, just after the exam, and the untrained brain. (The stored brain has no coach, so in this rehearsal the coach was new. This alone may explain a part of it.)
+- *Why.* While practising, everybody varies their movements a little at every moment. PPO and GRPO learn how much, and it becomes less with every level. After an exam it goes back to the first size, 0.3, because a new level needs new movements. In the duels the opponent does not vary anything. We measured what the variations alone cost a graduate against itself, before anything is learned, 40 matches each:
+
+| Won of 40 | variations of 0.3 | 0.1 | 0.03 |
+|---|---|---|---|
+| Hopping duel, PPO 101 | 7 | 15 | 16 |
+| Hopping duel, PPO 102 | 4 | 16 | 14 |
+| Log rolling, PPO 101 (many draws) | 0 | 6 | 8 |
+| Log rolling, PPO 102 | 2 | 19 | 19 |
+
+- *What we change.* With 0.3, nearly every match of the first hours is lost before the opponent matters. The movements of a duel are the ones of level 4, only an opponent is new. So PPO and GRPO keep the size that they have learned. Going from level to level stays as it is. SAC, TD3 and MBPO never went back to a first size, and ES varies the whole brain, so nothing changes for them.
+- *How we find out whether it helps.* `duel-battles-1` was already waiting in the queue and practises with wide variations. `duel-battles-2` is the same in everything else: the same two graduates, 24 hours each. This is the second of at most three rounds of settings for the hopping duel. We compare the strength after 24 hours, and how many hours each needs until it beats the brain that had just passed the exam.
+
