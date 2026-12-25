@@ -25,7 +25,7 @@ Different sports suit different kinds of training, so every event looks for its 
 | Back to back | two people get up from the floor together | qualifier is running |
 | Three-legged race | 10 m in 15 seconds with two legs tied together | qualifier is running; all three PPO pairs finished the race |
 | Hopping duel | hop on one leg and knock the other one over | two AIs have learned the basics, and their first duels against their own past are waiting in the queue |
-| Log rolling | two people on one log, whoever falls first loses | rules, physics and pages are ready, the basics wait for their turn |
+| Log rolling | two people on one log, whoever falls first loses | two AIs have learned the basics, others are still practising |
 | Toss and catch | three people toss a 20 kg practice dummy and catch it | rules and physics are ready, nobody has practised yet |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.

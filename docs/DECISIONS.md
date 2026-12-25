@@ -369,3 +369,20 @@ Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every le
 
 **D-090 The first duels: a pilot. (2026-12-24)**
 PPO 101 and PPO 102 fight against their own past, 24 simulated hours each (`duel-battles-1`), with the settings of D-081. The settings are first guesses, so this pilot counts as the first of at most three rounds for the duels. We look at four things: does the strength rise above what the basics alone gave, how do they win (after a bump, by dodging, or because the other one falls alone), do they wait for a draw, and does the strength keep rising when the points for good behaviour have shrunk to nothing after 12 hours. The league itself waits for graduates of five ways of practising from the second round.
+
+**D-091 The basics of log rolling: the first two graduates. (2026-12-24)**
+
+| First round, 48 hours for every level | Levels passed | Hours needed | Last exam (new starts, at least 80 of 100) | 200 more starts |
+|---|---|---|---|---|
+| PPO 101 | 4 of 4 | 88.0 | 81 of 100, fourth try (75, 76, 74, 81) | 160 passed (80%) |
+| PPO 102 | 4 of 4 | 87.5 | 91 of 100, second try (74, 91) | 178 passed (89%) |
+| SAC 101, 102 | 1 | both still practising at level 2 | | |
+| TD3 101, 102 | 1 | both still practising at level 2 | | |
+| ES 101, 102 | 0 | time up at level 1 | | |
+
+- *The 200 starts were never used before* (seeds from 8,100,000). The margin of error is 6% for PPO 101 and 4% for PPO 102. When PPO 101 fails, it mostly steps down onto the mat (29 of 40). When PPO 102 fails, it always crosses the middle of the log (22 of 22).
+- *Can they stand up to an opponent?* Both won 100 of 100 matches against the untrained brain. That sounds better than it is: the untrained brain fell alone in 98 and 94 of them, after a second and a half. A sudden stop of the log decided only 2 and 6.
+- *Does one side of the log have an advantage?* Each graduate played 100 matches against itself. PPO 101: 33 to 37 and 30 draws. PPO 102: 53 to 45 and 2 draws. So neither side is better.
+- *What the duels still have to teach.* Against itself PPO 101 falls after 2.5 seconds and PPO 102 after 4.9 seconds (the middle match), although both last 10 seconds on the log with a motor in at least 8 of 10 tries. Two people on one log move it in a way that neither has met in practice. We will compare the duels with these two numbers.
+- *A trial league of the first round,* 100 matches in every room, nobody has practised a duel: PPO 102 has 300 of 300 points, ES 101 144.5, SAC 102 83, TD3 102 72.5. Those three have not finished the basics, and all of them lose to the untrained brain (0 to 79, 0 to 95, 0 to 95). What they practised is standing on a log that is locked. In these matches the log is free, and there it was worse than knowing nothing. This is a good reason for our rule that only graduates may fight.
+- *The first round was useful after all.* We had expected little from it, because the speed of the log arrives far too large when the log begins to turn (D-087). PPO learned level 2 all the same, in 27 and 18 hours. SAC and TD3 have not passed a single attempt in any test there yet, after 3 to 10 hours. This is the same picture as in the hopping duel, and again only the second round can show whether D-087 is the reason.
