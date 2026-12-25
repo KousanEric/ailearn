@@ -58,15 +58,28 @@ While they practise, a sling carries part of their weight, less and less until i
 
 **60 hours for every level.** In the pilot runs PPO needed up to 39 hours for level 2, the hardest one. Both PPO pairs got through all five levels, after 81 and 84 hours in total. ES, TD3 and SAC learned to stand and did not learn to step in the time they had.
 
-## Hopping duel: the league
+## Hopping duel and log rolling: who may fight
 
-*Written on 2026-12-24, before anybody had practised a duel.*
+*Written on 2026-12-24, when all AIs of `duel-basics-2` and `roll-basics-2` were still waiting in the queue.*
+
+- **First the basics, alone.** Four levels each, 48 hours for every level, two AIs (111 and 112) for every way of practising. Whoever passes the exam of level 4, at least 80 of 100 new starts, may fight.
+- **The exam may be repeated,** so a pass can be a little lucky. That is why every graduate is tested again on 200 starts that were never used before. We publish that number too. It does not decide anything.
+- **The five of the hopping duel** are PPO, SAC, TD3, GRPO and MBPO. ES dropped out in the first round: neither of its two AIs learned to stand on one foot in 48 hours.
+- **The five of log rolling** are chosen among all six by the rule for the climb above: every AI meets the ten AIs of the other candidates, the better one gets a point, and the candidate with the fewest points drops out.
+- **Then the duels,** with the same number of hours for all graduates.
+- **No graduate, no place in the league.** A way of practising without a graduate is named on the page as one that did not pass the basics. Then the league has fewer rooms: ten for five ways, six for four, three for three. We do not lower the bar, and we do not fill the empty place with a second AI of another way.
+- **If fewer than three ways have a graduate,** the settings of the basics may be changed one last time (round 3 of 3), for everybody.
+- The graduates of the first round (PPO 101 and 102) only try out the settings of the duels. They do not play in the league.
+
+## Hopping duel and log rolling: the league
+
+*Written on 2026-12-24, before anybody had practised a duel. The same rules hold for log rolling.*
 
 In a duel there is no level to reach, because the opponent gets better too. So the best way of practising is found in a league.
 
 - **Who plays.** One AI for every way of practising, always its newest brain. If a way has several AIs, they first play against each other by the same rules, with other starts, and the one with the most points plays for it.
 - **Every two have a room of their own.** Five AIs make ten pairs, so there are ten rooms.
-- **100 matches in every room**, 50 from each side of the ring. All rooms have the same 100 starts, which nobody has met in practice or in a test.
+- **100 matches in every room**, 50 from each side. All rooms have the same 100 starts, which nobody has met in practice or in a test.
 - **The table.** A win is one point, a draw half a point. Whoever has the most points is first.
 - **Is the first one really the best?** We only say so if its lead over everybody else is larger than the margin of error of that lead (95%). Among five equally strong players this happens in fewer than 5 of 100 leagues; `tests/league.test.ts` repeats that 400 times. Otherwise we name those whose distance could be chance.
 - **Pure luck is not a player.** Everybody also meets the untrained brain 100 times. These matches give no points; they only show what 1000 points of strength mean.

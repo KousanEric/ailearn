@@ -13,11 +13,26 @@ Five ways of practising, one task: tip a school chair back 12° or more and hold
 | In its head | like SAC, and it also practises in its imagination | MBPO, Model-Based Policy Optimization |
 | Pure luck | learns nothing, only draws again | control group |
 
-These five won their places in a qualifier. The other events, standing up back to back and the three-legged race, get their own five.
+These five won their places in a qualifier.
+
+## Six events
+
+Different sports suit different kinds of training, so every event looks for its own five ways of practising. The rules for that, written down before the results: [docs/EXPERIMENT-EVENTS.md](docs/EXPERIMENT-EVENTS.md).
+
+| Event | What has to be learned | How far it is (24 December 2026) |
+|---|---|---|
+| Tipping a chair | tip it back 12° or more for 10 seconds | first final done, second final with human muscles is running |
+| Back to back | two people get up from the floor together | qualifier is running |
+| Three-legged race | 10 m in 15 seconds with two legs tied together | qualifier is running; all three PPO pairs finished the race |
+| Hopping duel | hop on one leg and knock the other one over | two AIs have learned the basics, and their first duels against their own past are waiting in the queue |
+| Log rolling | two people on one log, whoever falls first loses | rules, physics and pages are ready, the basics wait for their turn |
+| Toss and catch | three people toss a 20 kg practice dummy and catch it | rules and physics are ready, nobody has practised yet |
+
+In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 
 How the rooms differ, in everyday words, and the rules of the experiment, written down before it started: [docs/EXPERIMENT.md](docs/EXPERIMENT.md).
 
-*Simulation only. Please do not try this on a real chair.*
+*Simulation only. Please do not try any of this yourself.*
 
 ## Everything is real
 
@@ -38,6 +53,8 @@ npm run dev        # then open the address it prints
 
 - `index.html`: train one AI in your own browser. Pause, look back at any earlier brain, test it again.
 - `rooms.html`: watch all rooms next to each other while the trainer below is running.
+- `matches.html`: let any two generations of a fighter meet (`?event=roll` for log rolling).
+- `league.html`: the table of the league and all its rooms.
 
 ```sh
 node scripts/rooms.ts --per-room 5 --hours 6 --threads 2   # train all rooms on your own computer
@@ -50,8 +67,8 @@ npm test                                                   # all tests
 Step by step, without needing to know anything about AI: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
 ```
-src/sim     the chair, the body, the physics (MuJoCo), the judge
-src/train   the five ways of practising, tests, saving
+src/sim     the body, all six events, the physics (MuJoCo), the judges
+src/train   the ways of practising, tests, duels, the league, saving
 src/stage   the 3D pictures (three.js); they only look, they never influence the training
 src/ui      numbers, curves, controls, both languages
 scripts     training on a computer without a browser, comparison, bones of the skeleton
