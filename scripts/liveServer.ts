@@ -18,7 +18,7 @@ export function liveServer(): Plugin {
         };
         try {
           // /index, and for every event /<event>/status, /<event>/model, /<event>/view/<ai> and /<event>/brain/<ai>/<generation>.
-          // Duels: /duel/matches, /duel/fighter/<ai>/<generation>, /duel/league/index and /duel/league/<ai>
+          // Duels and log rolling: /<event>/matches, /<event>/fighter/<ai>/<generation>, /<event>/league/index and /<event>/league/<ai>
           const begun = ROOTS.filter((r) => liveStatus(1, r).ais.length > 0);
           if (parts[0] === 'index') return reply(200, begun.map(eventOf));
           const known = (EVENT_IDS as readonly string[]).includes(parts[0] ?? '');

@@ -8,22 +8,29 @@ import { RollDuelAttempts, RollDuels } from './rollDuel.ts';
 
 export const BATTLE_IDS = ['duel', 'roll'] as const satisfies readonly EventId[];
 export type BattleId = (typeof BATTLE_IDS)[number];
+/** The event of a page about matches: ?event=roll. */
+export const battleOf = (search: string): BattleId => BATTLE_IDS.find((id) => id === new URLSearchParams(search).get('event')) ?? 'duel';
 export const isBattle = (event: string): event is BattleId => BATTLE_IDS.some((x) => x === event);
 
 /** From the first of these senses up to the one after the last. */
 type Senses = readonly [number, number];
+/** What every match has, whatever the event. */
+export interface Fight {
+  seed: number;
+  /** 0 = A, 1 = B, null = a draw. */
+  winner: 0 | 1 | null;
+  seconds: number;
+  how: How | null;
+  losses: readonly (string | null)[];
+  /** The simulation went wrong: the match does not count. */
+  void: string | null;
+  /** 30 fps states of everything, only when recording. */
+  frames: Float32Array[];
+}
 /** Where two people meet. The same people and the same seed give the same match again. */
 export interface Arena {
-  match(actors: readonly [Actor, Actor], seed: number, record?: boolean): {
-    /** 0 = A, 1 = B, null = a draw. */
-    winner: 0 | 1 | null;
-    seconds: number;
-    how: How | null;
-    losses: readonly (string | null)[];
-    /** The simulation went wrong: the match does not count. */
-    void: string | null;
-    frames: Float32Array[];
-  };
+  readonly sim: EventSim['sim'];
+  match(actors: readonly [Actor, Actor], seed: number, record?: boolean): Fight;
 }
 interface Battle {
   arena(mj: MainModule): Arena;

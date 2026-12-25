@@ -11,7 +11,9 @@
       html { background: #ecede6; } /* not on body: it would cover the pictures, which lie behind the text */
       canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: -1; }
       body { min-height: 100vh; box-sizing: border-box; padding: 14px 20px 10px; display: flex; flex-direction: column; gap: 10px; }
-      header { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; flex-wrap: wrap; }
+      header { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; }
+      .side { flex: none; }
+      #fights a + a { margin-left: 14px; }
       h1 { font-size: 20px; margin: 0; font-weight: 600; }
       h2 { font-size: 16px; margin: 0; font-weight: 600; }
       p { margin: 0; color: #5c6662; }
@@ -65,7 +67,7 @@
       .findings p { font-size: 14px; color: #1e2422; }
       .findings b { font-weight: 600; }
       @media (max-width: 1250px) { .findings { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-      @media (max-width: 1000px) { .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 1000px) { header { flex-wrap: wrap; } .side { flex: initial; } .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       @media (max-width: 640px) { body { padding: 12px; } #rooms, .findings { grid-template-columns: minmax(0, 1fr); } .side { text-align: left; } .findings h3 { min-height: 0; } }
     </style>
   </head>
@@ -79,6 +81,7 @@
       <div class="side">
         <p><span id="state">Loading</span> <span id="progress"></span></p>
         <p><a id="train-one" href="./index.html"></a> <button id="language"></button></p>
+        <p id="fights" hidden><a id="matches-link"></a> <a id="league-link"></a></p>
       </div>
     </header>
     <nav id="events" hidden></nav>

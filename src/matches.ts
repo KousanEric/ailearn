@@ -1,6 +1,6 @@
-// The matches of the hopping duel: any stored brain against any other one, simulated here and now.
-import type { Match } from './sim/duelAttempt.ts';
+// The matches of the hopping duel or (?event=roll) of log rolling: any stored brain against any other one, simulated here and now.
 import { placeFor } from './sim/attempt.ts';
+import { type Fight, battleOf } from './sim/battles.ts';
 import { Figure } from './stage/figure.ts';
 import { MainStage } from './stage/mainStage.ts';
 import type { AlgorithmId } from './train/algorithms/index.ts';
@@ -14,8 +14,9 @@ import type { Answer, Ask, Brain } from './workers/match.worker.ts';
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 /** Next to a running trainer: its own numbers, right now. On the published website: the files it left behind. */
 const LIVE = import.meta.env.DEV;
+const event = battleOf(location.search);
 const getJson = async <T>(live: string, stored: string): Promise<T> => {
-  const r = await fetch(LIVE ? `/live-data/duel/${live}` : `${import.meta.env.BASE_URL}matches/${stored}.json`);
+  const r = await fetch(LIVE ? `/live-data/${event}/${live}` : `${import.meta.env.BASE_URL}matches/${event}/${stored}.json`);
   if (!r.ok) throw new Error(`${stored}: ${r.status}`);
   return (await r.json()) as T;
 };
@@ -41,7 +42,7 @@ interface Showing {
   white: Fighter;
   /** The place in which the one with the blue cloth began. */
   place: 0 | 1;
-  match: Match;
+  match: Fight;
 }
 let ais: DuelAi[] = [];
 let secondsSinceUpdate = 0;
@@ -56,10 +57,10 @@ let asked = 0;
 let waiting: { ask: number; blue: Fighter; white: Fighter; place: 0 | 1 } | null = null;
 
 const stage = new MainStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
-stage.event = 'duel';
+stage.event = event;
 let figure: Figure | null = null;
 const curve = new StrengthCurve(el('curve'), (generation) => blue && choose({ ...blue, generation }, white));
-const worker = new Worker(new URL('./workers/match.worker.ts', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('./workers/match.worker.ts', import.meta.url), { type: 'module', name: event });
 const fail = (e: unknown): void => {
   problem = String(e);
   update();
@@ -68,7 +69,7 @@ worker.onerror = (e) => fail(e.message || 'the physics engine did not start');
 worker.onmessage = async ({ data }: MessageEvent<Answer>) => {
   if (data.type === 'error') return fail(data.message);
   if (data.type === 'world') {
-    figure = new Figure('duel', data.info, await stage.bones);
+    figure = new Figure(event, data.info, await stage.bones);
     figure.pose(data.standing, data.standing, 0);
     stage.scene.add(figure.root);
   } else if (waiting?.ask === data.ask) {
@@ -154,10 +155,11 @@ for (const s of sides) {
 /** Writes every number on the page. The big ones belong to the brain in the blue cloth, never to the trainer. */
 function update(): void {
   const w = words.duels;
+  (el('rooms-link') as HTMLAnchorElement).href = `./rooms.html?event=${event}`;
   document.documentElement.lang = words.code;
-  document.title = `${words.title} · ${w.title}`;
+  document.title = `${words.title} · ${w.title[event]}`;
   curve.words = w;
-  for (const [id, text] of Object.entries({ event: `${words.title} · ${w.title}`, newest: w.newest, next: w.next, 'open-table': el('panel').hidden ? w.table : words.close, language: words.other, safety: words.safety, 'rooms-link': w.basics, more: w.explainMore, 'table-hint': w.tableHint }))
+  for (const [id, text] of Object.entries({ event: `${words.title} · ${w.title[event]}`, newest: w.newest, next: w.next, 'open-table': el('panel').hidden ? w.table : words.close, language: words.other, safety: words.safety, 'rooms-link': w.basics, more: w.explainMore, 'table-hint': w.tableHint }))
     el(id).textContent = text;
   const f = showing?.blue ?? null;
   const ai = aiOf(f ?? blue);
@@ -248,7 +250,8 @@ function draw(now: number): void {
     const i = Math.floor(f);
     figure.pose(frames[i]!, frames[i + 1] ?? frames[i]!, f - i);
     stage.watch(figure.places, dt);
-    const text = sentence(showing, time);
+    // On the log everybody wants to know how fast it turns, and which way.
+    const text = sentence(showing, time) + (event === 'roll' && !replaying && time < seconds ? (words.code === 'zh' ? `。${words.log(figure.logSpeed)}。` : `. ${words.log(figure.logSpeed)}.`) : '');
     if (el('now').textContent !== text) el('now').textContent = text;
     const slow = replaying ? words.duels.replay : '';
     if (el('slow').textContent !== slow) el('slow').textContent = slow;
@@ -276,7 +279,7 @@ el('open-table').onclick = () => {
 async function look(): Promise<void> {
   try {
     const found = await getJson<DuelStatus>('matches', 'index');
-    const world = worldHash('duel', 4);
+    const world = worldHash(event, 4);
     ({ secondsSinceUpdate } = found);
     ais = found.ais.filter((a) => a.world === world); // brains from other physics or rules cannot fight here
     const ai = aiOf(blue);

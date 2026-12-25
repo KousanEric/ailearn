@@ -18,6 +18,7 @@
       #trial { color: #1e2422; font-weight: 600; margin-top: 4px; }
       #trial:empty, #chosen:empty, #problem:empty { display: none; }
       .side { white-space: nowrap; }
+      .side a + a { margin-left: 14px; }
       a { color: #1f4e79; }
       #language { font: inherit; color: inherit; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
       :focus-visible { outline: 2px solid #1e2422; outline-offset: 2px; }
@@ -39,6 +40,7 @@
       article.large { grid-column: 1 / -1; }
       h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 500; margin: 0 0 4px; white-space: nowrap; }
       h2 b { font-family: var(--figures); font-size: 20px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+      h2 b small { display: block; font: 11px/1.3 var(--text); color: #5c6662; text-align: center; }
       h2 i { display: inline-block; width: 11px; height: 10px; box-sizing: border-box; background: #1f4e79; margin-right: 5px; }
       h2 i.white { background: #f4f1e8; border: 2px solid #1f4e79; }
       .view { all: unset; display: block; width: 100%; height: 168px; cursor: pointer; }
@@ -64,7 +66,7 @@
         <p id="intro"></p>
         <p id="trial"></p>
       </div>
-      <p class="side"><a id="rooms-link" href="./rooms.html?event=duel"></a><button id="language"></button></p>
+      <p class="side"><a id="matches-link"></a> <a id="rooms-link"></a><button id="language"></button></p>
     </header>
     <main>
       <section id="standings">

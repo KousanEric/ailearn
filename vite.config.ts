@@ -5,7 +5,7 @@ export default defineConfig({
   base: './', // works from any static folder, including GitHub Pages
   optimizeDeps: { exclude: ['@mujoco/mujoco'] },
   worker: { format: 'es' },
-  build: { rolldownOptions: { input: ['index.html', 'rooms.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'rooms.html', 'matches.html', 'league.html'] } },
   // Only the trainer's own folder: public/runs must still be noticed.
   server: { watch: { ignored: [`${import.meta.dirname}/runs/**`] } },
   plugins: [liveServer()],

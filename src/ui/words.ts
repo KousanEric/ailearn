@@ -149,12 +149,11 @@ export const EN = {
   /** How the log turns. Forwards: its top moves the way the people on it look. */
   log: (speed: number): string => (Math.abs(speed) < 0.05 ? 'The log stands still' : `The log turns ${speed > 0 ? 'forwards' : 'backwards'} at ${Math.abs(speed).toFixed(1)} rad/s`),
   attemptWon: (amount: string) => `This attempt: ${amount}. Goal reached.`,
-  /** The page with the matches of the hopping duel. */
   league: {
-    title: 'Hopping duel: the league',
-    intro: (ais: number, rooms: number, matches: number) => `${ais} AIs, one for every way of practising. Every two of them meet in a room of their own: ${rooms} rooms with ${matches} matches each, half of them from each side of the ring. Whoever has the most points in the end is the best.`,
-    trial: 'Trial run: nobody has practised a duel yet. These AIs have only learned to stand and hop, and some not even that.',
-    nobody: 'There has been no league yet. First everybody has to learn the basics, and then to duel.',
+    title: { duel: 'Hopping duel: the league', roll: 'Log rolling: the league' },
+    intro: (ais: number, rooms: number, matches: number) => `${ais} AIs, one for every way of practising. Every two of them meet in a room of their own: ${rooms} rooms with ${matches} matches each, half of them from each side. Whoever has the most points in the end is the best.`,
+    trial: 'Trial run: nobody has practised a match yet. These AIs have only learned the basics, and some not even those.',
+    nobody: 'There has been no league yet. First everybody has to learn the basics, and then to fight.',
     ai: 'AI',
     points: 'Points',
     record: 'Won, drawn, lost',
@@ -174,7 +173,7 @@ export const EN = {
     generations: 'The generations of an AI',
   },
   duels: {
-    title: 'Hopping duel: matches',
+    title: { duel: 'Hopping duel: matches', roll: 'Log rolling: matches' },
     wins: (p: number) => `Wins ${p}%`,
     strength: (points: number, giveOrTake: number) => `Strength ${points}${giveOrTake ? ` ± ${giveOrTake}` : ''}. Generation 0 is 1000.`,
     explain: 'Its opponents are its own earlier selves.',
@@ -207,7 +206,7 @@ export const EN = {
     live: 'Training live',
     over: 'Training finished',
     stopped: 'Training stopped',
-    nobody: 'Nobody has begun with the duels yet. First everybody has to pass the exams of the basics.',
+    nobody: 'Nobody has begun with the matches yet. First everybody has to pass the exams of the basics.',
     beginner: 'Generation 0 (untrained)',
     basics: 'The basics',
   },
@@ -577,9 +576,9 @@ export const ZH: Words = {
   tossed: (metres) => `抛起 ${metres.toFixed(1)} 米。`,
   shares: (a) => `出力占比：蓝布 ${a}%，白布 ${100 - a}%。`,
   league: {
-    title: '撞拐子：联赛',
+    title: { duel: '撞拐子：联赛', roll: '踩滚木：联赛' },
     intro: (ais, rooms, matches) => `${ais} 个 AI，每种练习方法派出一个。每两个 AI 有一个自己的房间：一共 ${rooms} 个房间，每间打 ${matches} 局，左右各半。最后谁的积分最高，谁就最强。`,
-    trial: '试运行：还没有人练过对战。这些 AI 只学过站稳和单脚跳，有的连这些都没学会。',
+    trial: '试运行：还没有人练过对战。这些 AI 只学过基本功，有的连基本功都没学会。',
     nobody: '还没有打过联赛。每个人要先学会基本功，再学对战。',
     ai: 'AI',
     points: '积分',
@@ -600,7 +599,7 @@ export const ZH: Words = {
     generations: '同一个 AI 的历代对战',
   },
   duels: {
-    title: '撞拐子：对战',
+    title: { duel: '撞拐子：对战', roll: '踩滚木：对战' },
     wins: (p) => `胜率 ${p}%`,
     strength: (points, giveOrTake) => `实力分 ${points}${giveOrTake ? ` ± ${giveOrTake}` : ''}，第 0 代是 1000`,
     explain: '它的对手，就是以前的自己。',

@@ -1,7 +1,7 @@
-// The league of the hopping duel: a table of who is the best, and a room for every two AIs.
+// The league of the hopping duel or (?event=roll) of log rolling: a table of who is the best, and a room for every two AIs.
 // Every match on this page is simulated here and now, from the same brains and the same starts as the ones that count.
-import type { Match } from './sim/duelAttempt.ts';
 import { placeFor } from './sim/attempt.ts';
+import { type Fight, battleOf } from './sim/battles.ts';
 import { loadBones } from './stage/bones.ts';
 import { LeagueStage } from './stage/leagueStage.ts';
 import { BEGINNER, type League, type Player, type Room, closeToLeader, leagueStrength, score, table } from './train/league.ts';
@@ -10,8 +10,9 @@ import type { Answer, Ask, Brain } from './workers/match.worker.ts';
 
 const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const LIVE = import.meta.env.DEV;
+const event = battleOf(location.search);
 const getJson = async <T>(name: string): Promise<T | null> => {
-  const r = await fetch(LIVE ? `/live-data/duel/league/${name}` : `${import.meta.env.BASE_URL}league/${name}.json`);
+  const r = await fetch(LIVE ? `/live-data/${event}/league/${name}` : `${import.meta.env.BASE_URL}league/${event}/${name}.json`);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return (await r.json()) as T;
@@ -33,7 +34,7 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', classNam
 interface Showing {
   /** Which of the room's matches it is, and what this browser has calculated. */
   index: number;
-  match: Match;
+  match: Fight;
   /** The states with the first AI of the room always in the first body, whatever end of the ring it began at. */
   frames: Float32Array[];
   seconds: number;
@@ -49,12 +50,13 @@ interface Ring {
 /** Seconds to look at the end of a match before the next one begins. */
 const REST = 1.6;
 
-/** Both bodies are the same, so whoever began at the other end simply changes bodies, not places. */
+/** Both bodies are the same, so whoever began at the other end simply changes bodies, not places. The log comes first and stays. */
 function turned(frame: Float32Array): Float32Array {
-  const half = frame.length / 2;
-  const out = new Float32Array(frame.length);
-  out.set(frame.subarray(half));
-  out.set(frame.subarray(0, half), half);
+  const first = event === 'roll' ? 1 : 0;
+  const half = (frame.length - first) / 2;
+  const out = Float32Array.from(frame);
+  out.set(frame.subarray(first + half), first);
+  out.set(frame.subarray(first, first + half), first + half);
   return out;
 }
 
@@ -103,8 +105,8 @@ async function main(): Promise<void> {
   function speak(): void {
     const w = words.league;
     document.documentElement.lang = words.code;
-    document.title = `${words.title} · ${w.title}`;
-    el('title').textContent = w.title;
+    document.title = `${words.title} · ${w.title[event]}`;
+    el('title').textContent = w.title[event];
     el('intro').textContent = league ? w.intro(league.players.length, league.rooms.length, league.rooms[0]?.matches.length ?? 0) : w.nobody;
     el('trial').textContent = league?.basics ? w.trial : '';
     el('rule').textContent = league ? w.rule : '';
@@ -112,6 +114,8 @@ async function main(): Promise<void> {
     el('safety').textContent = words.safety;
     el('language').textContent = words.other;
     el('rooms-link').textContent = words.duels.basics;
+    el('matches-link').textContent = w.generations;
+    for (const page of ['rooms', 'matches']) (el(`${page}-link`) as HTMLAnchorElement).href = `./${page}.html?event=${event}`;
     for (const t of texts) t();
     drawTable();
   }
@@ -132,7 +136,7 @@ async function main(): Promise<void> {
         return span;
       };
       const result = make('b', `${s.a} : ${s.b}`);
-      if (s.drawn) result.title = words.league.drawn(s.drawn);
+      if (s.drawn) result.append(make('small', words.league.drawn(s.drawn)));
       heading.replaceChildren(side(room.a, false), result, side(room.b, true));
     });
     const view = make('button', '', 'view');
@@ -150,14 +154,14 @@ async function main(): Promise<void> {
   let stage: LeagueStage | null = null;
   const fail = (e: unknown): void => void (el('problem').textContent = String(e));
   // Two workers, so that a slow room does not hold up all the others.
-  const workers = Array.from({ length: Math.min(2, rings.length) }, () => new Worker(new URL('./workers/match.worker.ts', import.meta.url), { type: 'module' }));
+  const workers = Array.from({ length: Math.min(2, rings.length) }, () => new Worker(new URL('./workers/match.worker.ts', import.meta.url), { type: 'module', name: event }));
   for (const worker of workers) {
     worker.onerror = (e) => fail(e.message || 'the physics engine did not start');
     worker.onmessage = async ({ data }: MessageEvent<Answer>) => {
       if (data.type === 'error') return fail(data.message);
       if (data.type === 'world') {
         const bones = await loadBones('crowd');
-        stage ??= new LeagueStage(el('canvas') as HTMLCanvasElement, data.info, bones);
+        stage ??= new LeagueStage(el('canvas') as HTMLCanvasElement, data.info, bones, event);
         return;
       }
       const ring = rings[data.ask]!;

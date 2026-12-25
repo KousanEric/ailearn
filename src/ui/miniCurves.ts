@@ -62,7 +62,7 @@ export class MiniCurves {
     const h = this.box.clientHeight;
     const { levels } = this;
     const goal = levels?.of ?? this.goal;
-    const [left, right, top, bottom] = [36, w - 14, 8, h - 15];
+    const [left, right, top, bottom] = [levels ? 52 : 36, w - 14, 8, h - 15];
     const hours = (levels?.hours ?? this.ais[0]?.budgetHours) || 1;
     const x = (v: number): number => left + ((right - left) * Math.min(v, hours)) / hours;
     const y = (seconds: number): number => bottom - ((bottom - top) * Math.min(seconds, goal)) / goal;

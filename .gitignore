@@ -4,4 +4,6 @@ dist/
 *.log
 runs/
 public/rooms/
+public/matches/
+public/league/
 shots/

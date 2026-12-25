@@ -1,7 +1,7 @@
 import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, test } from 'vitest';
 import type { Actor } from '../src/sim/attempt.ts';
-import { DUEL_BRAIN, DuelAttempts, HopAttempts, OPPONENT_SENSES } from '../src/sim/duelAttempt.ts';
+import { DUEL_BRAIN, DuelAttempts, GOAL_SENSES, HopAttempts, OPPONENT_SENSES } from '../src/sim/duelAttempt.ts';
 import { DUEL_MOVES } from '../src/sim/duelSim.ts';
 import { Policy } from '../src/sim/policy.ts';
 import { ALGORITHMS, ALGORITHM_IDS, type AlgorithmId, type Mind } from '../src/train/algorithms/index.ts';
@@ -28,6 +28,15 @@ describe('the first duel after the basics', () => {
     expect(mind.norm.scale[FROM]).toBeCloseTo(100, 6);
     const [a, b] = [answer(mind, 0), answer(mind, 0.4)];
     expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]!)))).toBeGreaterThan(0.05);
+  });
+  test('somebody who learned the basics before D-087 keeps the sizes it learned with', () => {
+    const { least: _, ...old } = DUEL_BRAIN;
+    const mind = { ...alone('ppo'), shape: old };
+    mind.obsStats[DUEL_BRAIN.obs + GOAL_SENSES[0]] = 110; // the marks had varied by 0.32 m, less than the 1 m of today
+    mind.norm = normFrom(mind.obsStats);
+    const before = answer(mind, 0);
+    expect(mind.norm.scale[GOAL_SENSES[0]]).toBeGreaterThan(3);
+    expect(answer(meetOpponents(mind, OPPONENT_SENSES), 0)).toEqual(before);
   });
   for (const id of ALGORITHM_IDS)
     test(`${id}: moves exactly as it did alone, and can still learn what the opponent means`, () => {

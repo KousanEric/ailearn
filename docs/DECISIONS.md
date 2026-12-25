@@ -348,4 +348,20 @@ Four ways of practising (PPO, SAC, TD3, ES), two AIs each, 48 hours for every le
 - *One framework for both events.* `src/sim/battles.ts` lists what is different between the hopping duel and log rolling. Practice against the own past, the official tests, the strength and the league are the same code for both. On the log, too, winning is worth 1, losing -1 and a draw -0.1, and the few points for standing upright with the weight above the log shrink to nothing in the first 12 hours.
 - *Winning with a sudden stop.* The spec says: the log loses more than half of its speed within half a second, and the other one falls within a second. We added two conditions. The log must turn at 2 rad/s or more before, because otherwise every small step would halve its speed. And the winner must have braked at least as hard as the loser: somebody who stumbles brakes the log too. For that the simulation measures how hard the feet of each of the two turn the log. A test compares this with the speed of the log itself: both people together, minus the friction of the bearings, explain its changes to within 5%.
 - *First times worth telling:* the first victory over generation 0, and the first one with a sudden stop.
-- *Not yet:* the pages with the matches and the league still show the hopping duel only.
+- *The pages.* `matches.html?event=roll` and `league.html?event=roll` show the log, how fast it turns and which way. `scripts/export-battles.ts` copies brains and results for the published website; the page simulates the matches itself.
+- *Many draws among beginners.* In a trial with AIs that had practised for a quarter of an hour, all 100 matches between two of them were draws. We checked: nobody can stand yet, the log turns away under both, and they fall within the 0.1 seconds that the rule calls the same moment. That is right, and should stop when somebody learns to stay up. The league now shows the number of draws in every room.
+
+**D-089 The basics of the hopping duel: the first two graduates. (2026-12-24)**
+
+| First round, 48 hours for every level | Levels passed | Hours needed | Last exam (new starts, at least 80 of 100) |
+|---|---|---|---|
+| PPO 101 | 4 of 4 | 44.8 | 82 of 100 |
+| PPO 102 | 4 of 4 | 67.7 | 80 of 100 |
+| TD3 101, 102 | 2 | still at level 3; time up at level 3 | |
+| SAC 101, 102 | 1 and 2 | both still practising | |
+| ES 101, 102 | 0 | time up at level 1 | |
+
+- *The exam is not a single chance, so we tested again.* Whoever passes 16 of 20 tests twice in a row may take it, and may try again later with other starts. PPO 101 passed level 4 at its second exam (78, then 82). PPO 102 needed five (63, 72, 79, 77, 80). Trying often makes a lucky pass more likely. So both were tested on 200 starts that nobody had used before: PPO 101 passed 157 (79%) and PPO 102 passed 156 (78%). With this many starts the margin of error is 6%. They really are at about 80%, and not above it. Most of the others fell after the push.
+- *Can they stand up to an opponent?* D-086 asks for this before any duel is practised. Prepared for their first duel, they met the untrained brain 100 times: PPO 101 won 96 and lost 4, PPO 102 won 93 and lost 7. Most of the time they had touched it less than a second before it fell (93 and 77 times): it stood where their next mark would be, and they hopped there.
+- *PPO passed although the marks arrived too large at level 3 (D-087).* It needed 15 and 26 hours for that level. TD3 and SAC study old pages again and again, and did not recover in the same time. This fits the explanation in D-087, but only the second round can show whether it was the reason.
+- *What one brain has learned stays as it is.* Graduates of the first round keep the sizes of the senses with which they learned.

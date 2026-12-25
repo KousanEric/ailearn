@@ -1,10 +1,12 @@
 // The rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
 import { EVENTS, EVENT_IDS, type EventId, unitOf } from './sim/events.ts';
+import { isBattle } from './sim/battles.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
 import { loadBones } from './stage/bones.ts';
 import { RoomsStage } from './stage/roomsStage.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
+import type { DuelStatus } from './train/duelHistory.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
 import { showStandings } from './ui/standings.ts';
@@ -192,6 +194,10 @@ async function main(): Promise<void> {
     );
     el('events').hidden = events.length < 2;
     el('train-one').textContent = words.rooms.trainOne;
+    if (isBattle(event)) {
+      el('matches-link').textContent = words.duels.title[event];
+      el('league-link').textContent = words.league.title[event];
+    }
     el('language').textContent = words.other;
     for (const t of texts) t();
     write();
@@ -201,6 +207,22 @@ async function main(): Promise<void> {
     choice.lang = words === ZH ? 'zh' : 'en';
     speak();
   };
+
+  /** Links to the matches and to the league, as soon as there are any. */
+  async function fights(): Promise<void> {
+    if (!isBattle(event)) return;
+    const there = async (kind: 'matches' | 'league'): Promise<boolean> => {
+      const r = await fetch(LIVE ? `/live-data/${event}/${kind === 'matches' ? 'matches' : 'league/index'}` : `${import.meta.env.BASE_URL}${kind}/${event}/index.json`);
+      return r.ok && (kind === 'league' || ((await r.json()) as DuelStatus).ais.length > 0);
+    };
+    for (const kind of ['matches', 'league'] as const) {
+      const link = el(`${kind}-link`) as HTMLAnchorElement;
+      link.href = `./${kind}.html?event=${event}`;
+      link.hidden = !(await there(kind).catch(() => false));
+      if (!link.hidden) el('fights').hidden = false;
+    }
+  }
+  void fights();
 
   async function poll(): Promise<void> {
     try {
