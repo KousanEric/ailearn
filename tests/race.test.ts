@@ -8,6 +8,7 @@ import type { LevelId } from '../src/sim/judge.ts';
 import { RACE_BRAIN, RaceAttempts } from '../src/sim/raceAttempt.ts';
 import { RACE_LEVELS, RaceJudge, type RaceMeasurement } from '../src/sim/raceJudge.ts';
 import { DRIVES, RACE_MOVES } from '../src/sim/raceSim.ts';
+import type { Algorithm } from '../src/train/algorithms/common.ts';
 import { ALGORITHMS } from '../src/train/algorithms/index.ts';
 import { TASKS } from '../src/train/config.ts';
 import { Learner } from '../src/train/learner.ts';
@@ -153,15 +154,16 @@ describe('the physics', async () => {
 
 describe('the sling', () => {
   /** Practice in which every attempt gets `reached` seconds far. Notes how much help there was in every round. */
-  const practise = async (reached: number, rounds: number): Promise<{ l: Learner; helps: (number | undefined)[] }> => {
-    const l = new Learner(ALGORITHMS.es, 1, Infinity, undefined, TASKS.race[1]);
+  const practise = async (reached: number | ((round: number) => number), rounds: number, algorithm = ALGORITHMS.es): Promise<{ l: Learner; helps: (number | undefined)[] }> => {
+    const l = new Learner(algorithm, 1, Infinity, undefined, TASKS.race[1]);
     l.snapshot.counters.nextTest = Infinity;
     const helps: (number | undefined)[] = [];
     const run = async (jobs: Omit<Job, 'id'>[]): Promise<JobResult[]> => {
       helps.push(jobs[0]!.help);
       return jobs.map((job, id) => {
         const tries = Array.from({ length: 'train' in job.kind ? job.kind.train.samples.length : 0 }, (_, i) => i);
-        const result = { seed: 1, parts: {}, seconds: reached, success: false, failed: null, duration: 1, physicsSteps: 1, maxOverlap: 0, pushes: [], facts: {}, frames: [] };
+        const seconds = typeof reached === 'number' ? reached : reached(helps.length - 1);
+        const result = { seed: 1, parts: {}, seconds, success: false, failed: null, duration: 1, physicsSteps: 1, maxOverlap: 0, pushes: [], facts: {}, frames: [] };
         return { id, results: tries.map((score) => ({ ...result, score })), obsStats: tries.map(() => new Float64Array(2 * RACE_BRAIN.obs + 1).fill(1)), traces: [] };
       });
     };
@@ -177,5 +179,18 @@ describe('the sling', () => {
   });
   test('stays as it is while practice goes badly', async () => {
     expect((await practise(3, 5)).l.help).toBe(0.6);
+  });
+  describe('for a way of practising with a single try in every round', () => {
+    const single: Algorithm = { ...ALGORITHMS.es, plan: (...a) => [{ ...ALGORITHMS.es.plan(...a)[0]!, kind: { train: { sigma: 0.1, runSeed: 1, generation: 0, seed: 1, samples: [0] } } }], learn: () => undefined };
+    test('one lucky try does not shorten it', async () => {
+      const { l, helps } = await practise((round) => (round % 8 === 0 ? 5 : 1), 160, single);
+      expect(new Set(helps)).toEqual(new Set([0.6]));
+      expect(l.help).toBe(0.6);
+    });
+    test('sixteen good tries in a row shorten it once', async () => {
+      const { helps } = await practise(4, 33, single);
+      expect(helps.map((h) => helps.indexOf(h)).filter((at, i) => at === i)).toEqual([0, 16, 32]);
+      expect([helps[0], helps[16], helps[32]]).toEqual([0.6, 0.55, 0.5]);
+    });
   });
 });

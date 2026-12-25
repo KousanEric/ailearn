@@ -17,8 +17,9 @@ export interface Task {
   /** Different movements left and right. */
   free: boolean;
   /**
-   * Practice begins with a sling that carries part of the weight. As soon as a round of practice reaches
-   * `enough` of the goal on average, it carries a little less, down to nothing. Tests are always without it.
+   * Practice begins with a sling that carries part of the weight. As soon as a round of practice (or several, until
+   * there are 16 tries) reaches `enough` of the goal on average, it carries a little less, down to nothing.
+   * Tests are always without it.
    */
   sling?: { first: number; less: number; enough: number };
   /** Share of the weight that the sling carries in this round of practice. */

@@ -27,7 +27,14 @@ export interface Counters {
   best: number;
   /** Share of the weight that the sling carries during practice, in events that have one. */
   help?: number;
+  /** Tries since the last time it was decided about the sling, and how far they got in all. Only while there are too few to decide. */
+  waiting?: { tries: number; reached: number };
 }
+/**
+ * So many tries decide together about the sling. PPO, GRPO and ES always have at least that many in one round.
+ * The others may have one or two, and then a single lucky try was enough to shorten the sling (D-105).
+ */
+const TRIES_TO_DECIDE = 16;
 const newCounters = (): Counters => ({ attempts: 0, simSteps: 0, nextTest: 0, exams: 0, goodTests: 0, best: 0 });
 /** Everything needed to continue later as if nothing had happened. */
 export interface Snapshot {
@@ -143,8 +150,14 @@ export class Learner {
     const c = s.counters;
     c.attempts += results.length;
     c.simSteps += results.reduce((a, r) => a + r.physicsSteps, 0);
-    if (task.sling && help > 0 && mean(results.map((r) => r.seconds)) >= task.sling.enough * levelAt(EVENTS[task.event].goal, task.level)) {
-      c.help = Math.max(0, +(help - task.sling.less).toFixed(4));
+    if (task.sling && help > 0) {
+      const tries = (c.waiting?.tries ?? 0) + results.length;
+      const reached = results.reduce((a, r) => a + r.seconds, c.waiting?.reached ?? 0);
+      if (tries < TRIES_TO_DECIDE) c.waiting = { tries, reached };
+      else {
+        delete c.waiting;
+        if (reached / tries >= task.sling.enough * levelAt(EVENTS[task.event].goal, task.level)) c.help = Math.max(0, +(help - task.sling.less).toFixed(4));
+      }
     }
     const scores = results.map((r) => r.score);
     return {
