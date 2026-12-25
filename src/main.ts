@@ -82,6 +82,7 @@ const curve = new Curve(el('curve'), (g) => pick(g));
 const panel = new AdvancedPanel(el('panel'));
 const player = new Player(stage, chooseBrain);
 player.onShow = () => {
+  problem = ''; // whatever went wrong before, somebody is on screen now
   writeFloor();
   update();
 };
@@ -97,6 +98,8 @@ const eventWords = (): EventWords => words.events[choice.event];
 const amount = (n: number): string => words.amount(n, unitOf(choice.event, source?.config.level ?? 1));
 const runName = (s: Source): string => `${s.kind}-${s.config.event}-${s.config.strategy}-${s.config.runSeed}-${s.config.level}`;
 const newest = (): number | undefined => source?.history.tests.at(-1)?.generation;
+/** The tests whose brains can be watched. The curve shows all of them. */
+const watchable = (s: Source): Source['history']['tests'] => s.history.tests.filter((t) => s.brains?.has(t.generation) ?? true);
 const threads = (): number => (choice.savePower ? Math.max(1, Math.floor(choice.workers / 2)) : choice.workers);
 
 /** Generation 0, three in between, and the one that is chosen: evenly spread over the tests so far. */
@@ -110,7 +113,7 @@ async function chooseBrain(): Promise<Brain[] | null> {
   const from = source;
   const generation = picked ?? newest();
   if (!from || generation === undefined) return null;
-  const list = await Promise.all((view === 'row' ? stages(from.history.tests, generation) : [generation]).map((g) => from.checkpoint(g)));
+  const list = await Promise.all((view === 'row' ? stages(watchable(from), generation) : [generation]).map((g) => from.checkpoint(g)));
   if (from !== source || list.some((c) => !c)) return null;
   return list.map((c) => ({ run: runName(from), config: from.config, checkpoint: c as ExportedCheckpoint }));
 }
@@ -286,7 +289,7 @@ function update(): void {
   const tale = story ? words.milestone(story, eventWords(), level) : eventWords().notYet;
   el('milestone').textContent =
     source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${tale}` : tale;
-  curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation) });
+  curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation), brains: source?.brains ?? null });
 
   for (const v of ['one', 'row', 'class'] as const) el(`view-${v}`).setAttribute('aria-pressed', String(view === v));
   el('view-class').hidden = !!mine && !hasClass(mine.config, mine.checkpoint);
@@ -340,7 +343,7 @@ document.addEventListener('keydown', (e) => {
     toggle();
   }
   const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
-  const tests = source?.history.tests ?? [];
+  const tests = source ? watchable(source) : [];
   const at = tests.findIndex((t) => t.generation === (picked ?? player.showing?.checkpoint.generation));
   const to = tests[at + step];
   if (step && at >= 0 && to) pick(to.generation);

@@ -5,8 +5,8 @@ import type { EventId } from '../sim/events.ts';
 import type { LevelId } from '../sim/judge.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 
-/** One tested brain, together with the test results of exactly that brain. */
-export interface ExportedCheckpoint {
+/** The result of one test, with the practice up to then. */
+export interface TestNumbers {
   generation: number;
   passed: number;
   of: number;
@@ -15,6 +15,9 @@ export interface ExportedCheckpoint {
   seconds: number[] | null; // every test attempt, in seed order
   attempts: number;
   simHours: number;
+}
+/** One tested brain, together with the test results of exactly that brain. */
+export interface ExportedCheckpoint extends TestNumbers {
   params: string; // base64 Float32Array
   mean: string;
   scale: string;
@@ -29,8 +32,17 @@ export interface ExportedRun {
   name: string;
   /** budget: physics steps this AI may practise, or null for no limit. */
   config: { event: EventId; level: LevelId; weights: RewardWeights; testEvery: number; runSeed: number; world: string; strategy: AlgorithmId; budget: number | null };
-  checkpoints: ExportedCheckpoint[];
+  /** In a published run some tests have only their numbers. */
+  checkpoints: (TestNumbers & Partial<ExportedCheckpoint>)[];
   exams: { generation: number; passed: number; of: number }[];
+}
+/**
+ * A finished run on the website: the numbers of every test, but only some of the brains (see `keptBrains`), each in a
+ * file of its own. With all of them, the results of the six events would be larger than a website on GitHub may be.
+ */
+export interface PublishedRun extends Omit<ExportedRun, 'checkpoints'> {
+  tests: TestNumbers[];
+  brains: number[];
 }
 
 /** One line of public/runs/index.json. */

@@ -1,14 +1,14 @@
 // Reads training runs from disk. Used by the export script and by the live page's server.
 // Read-only: nothing here can influence a training run.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { addRow, emptyHistory } from '../src/train/history.ts';
+import { addRow, emptyHistory, keptBrains } from '../src/train/history.ts';
 import { type DuelStatus, duelAi } from '../src/train/duelHistory.ts';
 import { isBattle } from '../src/sim/battles.ts';
 import { EVENTS, type EventId } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import type { AlgorithmId } from '../src/train/algorithms/index.ts';
 import { simHours } from '../src/train/learner.ts';
-import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus } from '../src/train/exported.ts';
+import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus, PublishedRun, TestNumbers } from '../src/train/exported.ts';
 
 /** RUNS=runs/pilot-rl npx vite: look at another set of runs. Several sets, one for each event, are separated by commas. */
 export const ROOTS = (process.env['RUNS'] ?? 'runs/rooms').split(',');
@@ -30,12 +30,11 @@ function readLog(name: string, root: string): any[] {
 export const readConfig = (name: string, root = FIRST): ExportedRun['config'] =>
   ({ event: 'chair', ...JSON.parse(readFileSync(`${root}/${name}/config.json`, 'utf8')) }); // the first runs did not say which event
 
-export function packCheckpoint(name: string, generation: number, root = FIRST): ExportedCheckpoint {
-  const r = readLog(name, root).find((x) => x.type === 'test' && x.generation === generation);
-  const c = JSON.parse(readFileSync(`${root}/${name}/gen-${generation}.json`, 'utf8'));
-  if (!r || c.generation !== generation) throw new Error(`no tested brain for generation ${generation}`);
+/** The numbers of one test, from its line in the log. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function testNumbers(r: any): TestNumbers {
   return {
-    generation,
+    generation: r.generation,
     passed: r.passed,
     of: r.of,
     median: r.median,
@@ -43,6 +42,13 @@ export function packCheckpoint(name: string, generation: number, root = FIRST): 
     seconds: r.seconds ?? null,
     attempts: r.attempts,
     simHours: r.simHours,
+  };
+}
+type StoredBrain = Omit<ExportedCheckpoint, keyof TestNumbers>;
+export function packBrain(name: string, generation: number, root = FIRST): StoredBrain {
+  const c = JSON.parse(readFileSync(`${root}/${name}/gen-${generation}.json`, 'utf8'));
+  if (c.generation !== generation) throw new Error(`no tested brain for generation ${generation}`);
+  return {
     params: c.params,
     mean: c.mean,
     scale: c.scale,
@@ -51,14 +57,17 @@ export function packCheckpoint(name: string, generation: number, root = FIRST): 
   };
 }
 
-export function packRun(name: string, root = FIRST): ExportedRun {
+export function packCheckpoint(name: string, generation: number, root = FIRST): ExportedCheckpoint {
+  const r = readLog(name, root).find((x) => x.type === 'test' && x.generation === generation);
+  if (!r) throw new Error(`no test of generation ${generation}`);
+  return { ...testNumbers(r), ...packBrain(name, generation, root) };
+}
+
+export function packRun(name: string, root = FIRST): PublishedRun {
   const rows = readLog(name, root);
-  return {
-    name,
-    config: readConfig(name, root),
-    checkpoints: rows.filter((r) => r.type === 'test').map((r) => packCheckpoint(name, r.generation, root)),
-    exams: rows.filter((r) => r.type === 'exam').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of })),
-  };
+  const tests = rows.filter((r) => r.type === 'test').map(testNumbers);
+  const exams = rows.filter((r) => r.type === 'exam').map((r) => ({ generation: r.generation, passed: r.passed, of: r.of }));
+  return { name, config: readConfig(name, root), tests, exams, brains: keptBrains({ tests, exams }) };
 }
 
 /** Progress of every AI in every room at level 1, which is what the rooms are about. Other levels only when asked for. */

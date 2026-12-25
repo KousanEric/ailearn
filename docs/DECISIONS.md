@@ -512,3 +512,10 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *What we expect, so that nobody can say later that we knew it all along:* PPO learned the whole race three times out of three. Nobody else got past level 2 in the qualifier. The repaired sling may help SAC, TD3 and MBPO.
 - *Checked before the start:* the same number (PPO 201) with the program of today gives the same model and the same first rounds as in the qualifier.
 - *MBPO needs about 28 minutes of computing for every hour of practice.* The 21 hours that GitHub gives one AI are not enough for its 60 hours. It goes on in further runs until its hours are used up, like everybody else.
+
+**D-108 The website shows every test, but keeps only some of the brains. (2026-12-25)**
+- *The problem.* We tried out the publishing with the results of today. The pre-trained AIs alone took 696 MB, and the two finals with 30 AIs each are still to come. A website on GitHub may have 1 GB. Whoever opened a single AI had to load up to 15 MB.
+- *What we do.* The curve keeps the numbers of every single test, so it looks exactly as before. Of the brains, about 24 for every AI and level are published: the untrained one, the last one, every one where something worth telling happened (the first success, an exam), and others evenly in between. Only these can be picked. Every brain is a file of its own and is loaded when somebody wants to see it.
+- *The result:* 170 MB instead of 696 MB, and about 0.1 MB for opening an AI.
+- *Nothing is lost.* All brains of all tests stay public in the branches `results/*`. The page still shows a figure only with the numbers of its own brain.
+- *Found on the way:* the axis under the curve always began at generation 0 and had a number every 100 generations. SAC counts up to 39,193 generations, and at a higher level all points were squeezed into the right corner. Now the axis begins where the level began.

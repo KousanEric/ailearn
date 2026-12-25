@@ -67,6 +67,23 @@ export function milestones(h: Pick<History, 'tests' | 'exams'>): Milestone[] {
   return out.sort((a, b) => a.generation - b.generation);
 }
 
+/**
+ * The brains that are published with a finished run: the untrained one, the last one, all where something worth telling
+ * happened, and others evenly spread in between, until there are `most`. The numbers of all other tests are published too.
+ */
+export function keptBrains(h: Pick<History, 'tests' | 'exams'>, most = 24): number[] {
+  const all = h.tests.map((t) => t.generation);
+  const told = milestones(h).map((m) => m.generation);
+  const kept = new Set([all[0], all.at(-1), ...told].filter((g) => g !== undefined && all.includes(g)) as number[]);
+  // Again and again the test in the middle of the longest stretch without a brain.
+  while (kept.size < Math.min(most, all.length)) {
+    const at = all.flatMap((g, i) => (kept.has(g) ? [i] : []));
+    const from = at.slice(1).reduce((best, _, i) => (at[i + 1]! - at[i]! > at[best + 1]! - at[best]! ? i : best), 0);
+    kept.add(all[Math.floor((at[from]! + at[from + 1]!) / 2)]!);
+  }
+  return all.filter((g) => kept.has(g));
+}
+
 /** Generations since the best test result last improved. */
 export function stuckFor(h: Pick<History, 'tests'>): number {
   let last = 0;

@@ -1,4 +1,5 @@
-// Does training in the page use more and more memory? Trains for real in Chrome and measures the page's process.
+// Does training in the page use more and more memory, and does the picture stay smooth? Trains for real in Chrome,
+// measures the page's process, and counts the pictures of five seconds every half minute.
 //   npm run build && node scripts/soak.ts [minutes]
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
@@ -20,16 +21,39 @@ try {
     const rss = execFileSync('ps', ['-o', 'rss=', '-p', pids.join(',')], { encoding: 'utf8' });
     return rss.trim().split(/\s+/).reduce((s, x) => s + Number(x), 0) / 1024;
   };
+  /** Pictures per second, and the longest time without a new one, in milliseconds. */
+  const pictures = (): Promise<{ rate: number; longest: number }> =>
+    page.evaluate(
+      () =>
+        new Promise((done) => {
+          const start = performance.now();
+          let last = start;
+          let count = 0;
+          let longest = 0;
+          const next = (): void => {
+            const now = performance.now();
+            count++;
+            longest = Math.max(longest, now - last);
+            last = now;
+            if (now - start < 5000) requestAnimationFrame(next);
+            else done({ rate: (1000 * count) / (now - start), longest });
+          };
+          requestAnimationFrame(next);
+        }),
+    );
   const samples: number[] = [];
+  const rates: number[] = [];
   for (let i = 1; i <= minutes * 2; i++) {
-    await page.waitForTimeout(30000);
+    await page.waitForTimeout(25000);
+    const { rate, longest } = await pictures();
+    rates.push(rate);
     samples.push(await memory());
     const d = await page.evaluate(() => ({ ...document.body.dataset }));
-    console.log(`${(i / 2).toFixed(1)} min  ${samples.at(-1)?.toFixed(0)} MB  generation ${d['trainedTo']}  attempts ${d['attempts']}  ${d['state']}`);
+    console.log(`${(i / 2).toFixed(1)} min  ${samples.at(-1)?.toFixed(0)} MB  ${rate.toFixed(0)} pictures/s, longest pause ${longest.toFixed(0)} ms  generation ${d['trainedTo']}  attempts ${d['attempts']}  ${d['state']}`);
   }
   const third = Math.floor(samples.length / 3);
   const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
-  console.log(`middle third ${mean(samples.slice(third, 2 * third)).toFixed(0)} MB, last third ${mean(samples.slice(2 * third)).toFixed(0)} MB`);
+  console.log(`middle third ${mean(samples.slice(third, 2 * third)).toFixed(0)} MB, last third ${mean(samples.slice(2 * third)).toFixed(0)} MB; pictures/s: first third ${mean(rates.slice(0, third)).toFixed(0)}, last third ${mean(rates.slice(2 * third)).toFixed(0)}`);
 } finally {
   await browser.close();
   await server.close();

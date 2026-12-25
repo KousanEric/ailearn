@@ -16,6 +16,24 @@ export interface CurveData {
   showing: number | null;
   /** Generations where something worth telling happened. */
   marks?: number[];
+  /** Only these can be picked. Missing or null: every test. */
+  brains?: ReadonlySet<number> | null;
+}
+
+/**
+ * From where to where the generations go, and which of them get a number. A higher level begins where the one before ended,
+ * and some ways of practising count tens of thousands of generations. `most`: numbers there is room for, after the first.
+ */
+export function axisOf(from: number, to: number, most: number): { begin: number; end: number; numbers: number[] } {
+  const last = from === 0 ? Math.max(100, to) : Math.max(from + 1, to); // the first minutes of a training do not jump about
+  for (let ten = 1; ; ten *= 10) {
+    for (const step of [ten, 2 * ten, 5 * ten]) {
+      const end = Math.ceil(last / step) * step;
+      const next = Math.floor(from / step) + 1;
+      const count = end / step - next + 1;
+      if (count <= Math.max(1, most)) return { begin: from, end, numbers: [from, ...Array.from({ length: count }, (_, i) => (next + i) * step)] };
+    }
+  }
 }
 
 export class Curve {
@@ -63,16 +81,17 @@ export class Curve {
   private get right(): number {
     return this.box.clientWidth - 16;
   }
-  private get end(): number {
-    return Math.max(100, Math.ceil(Math.max(this.data.trainedTo, 1) / 50) * 50);
+  private get axis(): ReturnType<typeof axisOf> {
+    return axisOf(this.data.tests[0]?.generation ?? 0, this.data.trainedTo, Math.min(10, Math.floor((this.right - this.left) / 64)));
   }
-  private x(generation: number): number {
-    return this.left + ((this.right - this.left) * generation) / this.end;
+  private x(generation: number, { begin, end } = this.axis): number {
+    return this.left + ((this.right - this.left) * (generation - begin)) / (end - begin);
   }
   private nearest(e: PointerEvent): CurveData['tests'][number] | undefined {
     const px = e.clientX - this.box.getBoundingClientRect().left;
     let best: CurveData['tests'][number] | undefined;
     for (const t of this.data.tests) {
+      if (this.data.brains && !this.data.brains.has(t.generation)) continue;
       if (!best || Math.abs(this.x(t.generation) - px) < Math.abs(this.x(best.generation) - px)) best = t;
     }
     return best;
@@ -97,20 +116,24 @@ export class Curve {
       add('line', { x1: this.left, x2: this.right, y1: y(s), y2: y(s), stroke: '#D9DBD3', 'stroke-width': 1 });
       add('text', { ...label, x: this.left - 8, y: y(s) + 4, 'text-anchor': 'end' }, `${s * 100}%`);
     }
-    for (let g = 0; g <= this.end; g += this.end > 200 ? 100 : 50) {
-      add('text', { ...label, x: this.x(g), y: h - 4, 'text-anchor': g === 0 ? 'start' : g === this.end ? 'end' : 'middle' }, g === 0 ? this.words.first : String(g));
+    const { begin, end, numbers } = this.axis;
+    for (const g of numbers) {
+      if (g !== begin && this.x(g) - this.left < (g === end ? 130 : 110)) continue; // "generation 0" needs the room
+      add('text', { ...label, x: this.x(g), y: h - 4, 'text-anchor': g === begin ? 'start' : g === end ? 'end' : 'middle' }, g === begin ? this.words.from(g) : String(g));
     }
     // Where training is right now, ahead of the last tested point.
-    add('line', { x1: this.left, x2: this.x(trainedTo), y1: bottom, y2: bottom, stroke: INK, 'stroke-width': 2 });
+    add('line', { x1: this.left, x2: Math.max(this.left, this.x(trainedTo)), y1: bottom, y2: bottom, stroke: INK, 'stroke-width': 2 });
     for (const g of this.data.marks ?? []) add('line', { x1: this.x(g), x2: this.x(g), y1: bottom, y2: bottom + 6, stroke: INK, 'stroke-width': 2 });
     if (showing !== null) add('line', { x1: this.x(showing), x2: this.x(showing), y1: top - 6, y2: bottom, stroke: INK, 'stroke-width': 1 });
     if (tests.length > 1) {
       const points = tests.map((t) => `${this.x(t.generation)},${y(t.passed / t.of)}`).join(' ');
       add('polyline', { points, fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round' });
     }
+    // Hundreds of tests on a small screen: smaller points, or nobody could see the line.
+    const crowded = tests.length > (this.right - this.left) / 9;
     for (const t of tests) {
       const on = t.generation === showing;
-      add('circle', { cx: this.x(t.generation), cy: y(t.passed / t.of), r: on ? 6 : 4, fill: on ? INK : BLUE, stroke: PAPER, 'stroke-width': 2 });
+      add('circle', { cx: this.x(t.generation), cy: y(t.passed / t.of), r: on ? 6 : crowded ? 1.5 : 4, fill: on ? INK : BLUE, stroke: PAPER, 'stroke-width': on || !crowded ? 2 : 0 });
     }
     for (const e of exams) {
       // To the right of its point if there is room, otherwise to the left, and never over the percentages.

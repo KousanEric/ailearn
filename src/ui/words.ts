@@ -366,7 +366,7 @@ export const EN = {
   },
   stuck: (n: number) => `No progress for ${n} generations.`,
   curve: {
-    first: 'generation 0',
+    from: (g: number) => `generation ${g}`,
     tip: (g: number, passed: number, of: number, median: string) => `Generation ${g}: ${passed} of ${of}, median ${median}`,
     exam: (passed: number, of: number) => `Exam: ${passed} of ${of} new starts`,
     label: (trained: number, passed: number, of: number) => `Success rate over ${trained} generations. Latest test: ${passed} of ${of}.`,
@@ -736,7 +736,7 @@ export const ZH: Words = {
   },
   stuck: (n) => `已经 ${n} 代没有进步了。`,
   curve: {
-    first: '第 0 代',
+    from: (g) => `第 ${g} 代`,
     tip: (g, passed, of, median) => `第 ${g} 代：${of} 次成功 ${passed} 次，中位数 ${median}`,
     exam: (passed, of) => `考试：${of} 个新开局成功 ${passed} 次`,
     label: (trained, passed, of) => `${trained} 代的完成度曲线。最近一次测试：${of} 次成功 ${passed} 次。`,

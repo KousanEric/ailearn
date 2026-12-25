@@ -4,7 +4,7 @@ import type { EventId } from '../sim/events.ts';
 import type { FromTrainer, ToTrainer, TrainerState } from '../workers/trainer.worker.ts';
 import { TEST_EVERY } from './learner.ts';
 import { TASKS, worldHash } from './config.ts';
-import type { ExportedCheckpoint, ExportedRun, ExportedRunInfo } from './exported.ts';
+import type { ExportedCheckpoint, ExportedRun, ExportedRunInfo, PublishedRun, TestNumbers } from './exported.ts';
 import { type History, addRow, emptyHistory } from './history.ts';
 import { PASS_EXAM } from './learner.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
@@ -19,6 +19,8 @@ export interface Source {
   readonly permanent: boolean;
   /** Called after every real change. */
   onChange: () => void;
+  /** The tests whose brains can still be watched, or null if that goes for all of them. */
+  readonly brains: ReadonlySet<number> | null;
   checkpoint(generation: number): Promise<ExportedCheckpoint | undefined>;
   exportRun(): Promise<ExportedRun>;
   start(workers: number): void;
@@ -38,6 +40,7 @@ export class BrowserSource implements Source {
   history = emptyHistory();
   state: TrainerState = 'loading';
   message = '';
+  readonly brains = null;
   permanent = true;
   onChange = (): void => {};
   private readonly worker = new Worker(new URL('../workers/trainer.worker.ts', import.meta.url), { type: 'module' });
@@ -108,14 +111,16 @@ export class RecordedSource implements Source {
   readonly history = emptyHistory();
   readonly permanent = true;
   readonly message = '';
+  readonly brains: ReadonlySet<number>;
   onChange = (): void => {};
-  private readonly run: ExportedRun;
+  private readonly run: PublishedRun;
 
-  constructor(run: ExportedRun) {
+  constructor(run: PublishedRun) {
     if (run.config.world !== worldHash(run.config.event, run.config.level)) throw new Error('This run was trained with different physics or rules.');
     this.run = run;
-    for (const c of run.checkpoints) addRow(this.history, { ...c, type: 'test', seconds: c.seconds ?? [], failed: {}, facts: {} });
-    const last = run.checkpoints.at(-1);
+    this.brains = new Set(run.brains);
+    for (const t of run.tests) addRow(this.history, { ...t, type: 'test', seconds: t.seconds ?? [], failed: {}, facts: {} });
+    const last = run.tests.at(-1);
     const learned = run.exams.find((e) => e.passed >= PASS_EXAM);
     Object.assign(this.history, {
       generation: last?.generation ?? 0,
@@ -136,7 +141,7 @@ export class RecordedSource implements Source {
   static async load(name: string): Promise<RecordedSource> {
     const r = await fetch(`./runs/${name}.json`);
     if (!r.ok) throw new Error(`There is no pre-trained run called ${name}.`);
-    return new RecordedSource((await r.json()) as ExportedRun);
+    return new RecordedSource((await r.json()) as PublishedRun);
   }
   get config(): ExportedRun['config'] {
     return this.run.config;
@@ -144,11 +149,27 @@ export class RecordedSource implements Source {
   get state(): TrainerState {
     return 'finished';
   }
+  /** Brains that were asked for, so that every one is loaded only once. */
+  private readonly loaded = new Map<number, Promise<ExportedCheckpoint>>();
   async checkpoint(generation: number): Promise<ExportedCheckpoint | undefined> {
-    return this.run.checkpoints.find((c) => c.generation === generation);
+    const numbers = this.run.tests.find((t) => t.generation === generation);
+    if (!numbers || !this.brains.has(generation)) return undefined;
+    const known = this.loaded.get(generation);
+    if (known) return known;
+    const coming = this.fetchBrain(numbers);
+    this.loaded.set(generation, coming);
+    coming.catch(() => this.loaded.delete(generation)); // next time it is asked for again
+    return coming;
+  }
+  private async fetchBrain(numbers: TestNumbers): Promise<ExportedCheckpoint> {
+    const r = await fetch(`./runs/${this.run.name}/${numbers.generation}.json`);
+    if (!r.ok) throw new Error(`The brain of generation ${numbers.generation} did not arrive.`);
+    return { ...numbers, ...((await r.json()) as Omit<ExportedCheckpoint, keyof TestNumbers>) };
   }
   async exportRun(): Promise<ExportedRun> {
-    return this.run;
+    const { tests, brains, ...run } = this.run;
+    const stored = new Map((await Promise.all(brains.map((g) => this.checkpoint(g)))).map((c) => [c?.generation, c]));
+    return { ...run, checkpoints: tests.map((t) => stored.get(t.generation) ?? t) };
   }
   start(): void {}
   pause(): void {}

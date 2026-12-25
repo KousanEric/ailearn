@@ -1,17 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EVENT_IDS } from '../src/sim/events.ts';
 import { LEVELS } from '../src/sim/judge.ts';
-import { TASKS } from '../src/train/config.ts';
+import { TASKS, worldHash } from '../src/train/config.ts';
 import { Paused, dispatch } from '../src/train/dispatch.ts';
 import { decodeFloats, encodeFloats } from '../src/train/exported.ts';
-import { type TestPoint, addRow, emptyHistory, milestones, stuckFor } from '../src/train/history.ts';
+import { type TestPoint, addRow, emptyHistory, keptBrains, milestones, stuckFor } from '../src/train/history.ts';
 import { Learner, type Row, type RunJobs, TEST_EVERY } from '../src/train/learner.ts';
+import { RecordedSource } from '../src/train/source.ts';
 import type { Job, JobResult } from '../src/train/rollouts.ts';
 import { MemoryStore } from '../src/train/store.ts';
 import { ALGORITHMS, ALGORITHM_IDS } from '../src/train/algorithms/index.ts';
 import { OBS_SIZE } from '../src/sim/policy.ts';
 import type { AttemptResult } from '../src/sim/attempt.ts';
+import { axisOf } from '../src/ui/curve.ts';
 import { EN, ZH } from '../src/ui/words.ts';
 
 const point = (generation: number, passed: number, best: number): TestPoint => ({ generation, passed, of: 20, median: 0, best, simHours: 0 });
@@ -113,6 +115,67 @@ describe('history and milestones', () => {
     ]);
     expect(stuckFor({ tests })).toBe(50);
     expect(stuckFor({ tests: [] })).toBe(0);
+  });
+});
+
+describe('the axis of the curve', () => {
+  it('begins where the level began, and never has more numbers than there is room for', () => {
+    expect(axisOf(0, 0, 10)).toEqual({ begin: 0, end: 100, numbers: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] });
+    expect(axisOf(0, 645, 10).numbers).toEqual([0, 100, 200, 300, 400, 500, 600, 700]);
+    expect(axisOf(890, 898, 10)).toEqual({ begin: 890, end: 898, numbers: [890, 891, 892, 893, 894, 895, 896, 897, 898] });
+    expect(axisOf(9271, 39193, 10).numbers).toEqual([9271, 10000, 15000, 20000, 25000, 30000, 35000, 40000]);
+    for (const [from, to, most] of [[0, 14027, 5], [12752, 36723, 4], [42, 564, 10], [7, 7, 1], [99, 101, 1]] as const) {
+      const { begin, end, numbers } = axisOf(from, to, most);
+      expect(begin).toBe(from);
+      expect(end).toBeGreaterThanOrEqual(to);
+      expect(end).toBeGreaterThan(begin);
+      expect(numbers.length).toBeLessThanOrEqual(most + 1);
+      expect(numbers.at(-1)).toBe(end);
+    }
+  });
+});
+
+describe('a published run', () => {
+  const tests = Array.from({ length: 200 }, (_, i) => point(10 * i, i === 87 ? 3 : i > 140 ? 17 : 0, 0.5));
+  const exams = [{ generation: 1430, passed: 71, of: 100 }];
+  it('keeps the first brain, the last, all that are worth telling about, and others evenly in between', () => {
+    const kept = keptBrains({ tests, exams });
+    expect(kept).toHaveLength(24);
+    expect(kept).toEqual([...new Set(kept)].sort((a, b) => a - b));
+    for (const g of [0, 870, 1410, 1430, 1990]) expect(kept).toContain(g);
+    expect(Math.max(...kept.slice(1).map((g, i) => g - kept[i]!))).toBeLessThanOrEqual(150);
+  });
+  it('keeps everything if there is little, and nothing if there is nothing', () => {
+    expect(keptBrains({ tests: tests.slice(0, 7), exams: [] })).toEqual([0, 10, 20, 30, 40, 50, 60]);
+    expect(keptBrains({ tests: [], exams: [] })).toEqual([]);
+  });
+  describe('on the page', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const numbers = tests.map((t) => ({ ...t, seconds: null, attempts: t.generation * 64 }));
+    const config = { event: 'chair', level: 1, weights: TASKS.chair[1].weights, testEvery: TEST_EVERY, runSeed: 1, world: worldHash('chair', 1), strategy: 'ppo', budget: null } as const;
+    const open = (): RecordedSource => new RecordedSource({ name: 'chair-ppo-s1', config, tests: numbers, exams, brains: keptBrains({ tests, exams }) });
+    it('has the numbers of every test, and the brains with exactly their own numbers', async () => {
+      const asked: string[] = [];
+      vi.stubGlobal('fetch', async (url: string) => (asked.push(url), new Response(JSON.stringify({ params: url, mean: '', scale: '' }))));
+      const source = open();
+      expect(source.history.tests).toHaveLength(200);
+      expect(await source.checkpoint(870)).toMatchObject({ generation: 870, passed: 3, attempts: 870 * 64, params: './runs/chair-ppo-s1/870.json' });
+      await source.checkpoint(870);
+      expect(asked).toHaveLength(1);
+      expect(source.brains.has(880)).toBe(false);
+      expect(await source.checkpoint(880)).toBe(undefined);
+      const { checkpoints } = await source.exportRun();
+      expect(checkpoints).toHaveLength(200);
+      expect(checkpoints.filter((c) => c.params)).toHaveLength(24);
+    });
+    it('asks again for a brain that did not arrive', async () => {
+      let broken = true;
+      vi.stubGlobal('fetch', async () => new Response('{"params":"x"}', { status: broken ? 503 : 200 }));
+      const source = open();
+      await expect(source.checkpoint(0)).rejects.toThrow('did not arrive');
+      broken = false;
+      expect(await source.checkpoint(0)).toMatchObject({ generation: 0, params: 'x' });
+    });
   });
 });
 
