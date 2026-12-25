@@ -1,0 +1,2 @@
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+Model name:                              AMD EPYC 9V45 96-Core Processor

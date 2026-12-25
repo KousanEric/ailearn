@@ -1,0 +1,7 @@
+{"type":"test","generation":0,"passed":0,"of":20,"median":0,"best":0,"seconds":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"failed":{"limb-on-floor":12},"facts":{"shareA":0.5002,"work":5269.7684,"topHip":0.0923,"maxPull":132.2585},"attempts":0,"simHours":0}
+{"type":"generation","generation":169,"attempts":528,"simSteps":225440,"mean":11.651422345852927,"max":11.651422345852927,"parts":{"alive":0.672,"light":3.3408,"rise":5.3757,"backs":0.5313,"upright":1.9981,"level":-0.0264,"slip":-0.1556,"jerk":-0.0548,"effort":-0.0297},"bestSeconds":1,"thinkingSeconds":116}
+{"type":"test","generation":169,"passed":20,"of":20,"median":1,"best":1,"seconds":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"failed":{},"facts":{"shareA":0.4991,"work":1523.0101,"topHip":0.9403,"maxPull":117.5342},"attempts":528,"simHours":0.25048888888888887}
+{"type":"generation","generation":355,"attempts":859,"simSteps":451408,"mean":8.226510522803283,"max":10.807635013531309,"parts":{"alive":0.494,"light":2.4419,"rise":3.7811,"backs":0.3259,"upright":1.3871,"level":-0.0435,"slip":-0.0952,"jerk":-0.0474,"effort":-0.0174},"bestSeconds":1,"thinkingSeconds":276}
+{"type":"test","generation":355,"passed":20,"of":20,"median":1,"best":1,"seconds":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"failed":{},"facts":{"shareA":0.499,"work":1431.8683,"topHip":0.9513,"maxPull":99.1791},"attempts":859,"simHours":0.5015644444444445}
+{"type":"exam","generation":355,"passed":100,"of":100,"median":1}
+{"type":"end","learnedAt":355,"generation":355,"simHours":0.5015644444444445}
