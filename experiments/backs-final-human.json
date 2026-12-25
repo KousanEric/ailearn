@@ -1,0 +1,8 @@
+{
+  "why": "The final of back to back: the five ways of practising that suited it best in the qualifier (SAC, TD3, ES, PPO, GRPO), five new AIs each, and pure luck as the control group. Rules: docs/EXPERIMENT-EVENTS.md, choice: D-100.",
+  "event": "backs",
+  "rooms": ["sac", "td3", "es", "ppo", "grpo", "luck"],
+  "seeds": [1, 2, 3, 4, 5],
+  "hours": 36,
+  "climb": 3
+}
