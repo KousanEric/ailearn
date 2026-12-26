@@ -1,0 +1,16 @@
+{
+  "why": "Hopping duel, step 3, third and last round of settings (D-104, D-111): a draw costs 0.5 instead of 0.1, and a match may last 60 seconds instead of 20. The three PPO graduates of the third round of the basics fight against their own past for 24 hours each, as fighters for the league. Graduates of the other ways of practising will follow with the same settings and hours.",
+  "event": "duel",
+  "rooms": [
+    "ppo"
+  ],
+  "seeds": [
+    121,
+    122,
+    123
+  ],
+  "hours": 48,
+  "climb": 4,
+  "duels": 24,
+  "from": "51835694773"
+}
