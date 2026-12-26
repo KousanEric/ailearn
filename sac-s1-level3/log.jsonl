@@ -1,0 +1,5 @@
+{"type":"test","generation":25625,"passed":20,"of":20,"median":3,"best":3,"seconds":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"failed":{},"facts":{"shareA":0.4996,"work":1308.2432,"topHip":0.9542,"maxPull":130.812},"attempts":0,"simHours":0}
+{"type":"generation","generation":25749,"attempts":140,"simSteps":225998,"mean":42.20477634891357,"max":42.20477634891357,"parts":{"alive":2,"light":9.8875,"rise":19.1115,"backs":3.4096,"upright":8.5622,"level":-0.0298,"slip":-0.1519,"jerk":-0.5418,"effort":-0.0425},"bestSeconds":3,"thinkingSeconds":108}
+{"type":"test","generation":25749,"passed":19,"of":20,"median":3,"best":3,"seconds":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2.74,3],"failed":{"fell-over":1},"facts":{"shareA":0.5027,"work":1317.0894,"topHip":0.953,"maxPull":135.1036},"attempts":140,"simHours":0.25110888888888894}
+{"type":"exam","generation":25749,"passed":90,"of":100,"median":3}
+{"type":"end","learnedAt":25749,"generation":25749,"simHours":0.25110888888888894}
