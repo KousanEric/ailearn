@@ -1,0 +1,15 @@
+{
+  "why": "Toss and catch, step 2, third and last round of settings (D-113): only level 1 has a sling. Level 2 is practised from 0.3 m at first and then 5 cm higher step by step, level 5 with 20 kg at first and then 1 kg heavier step by step. The tests and all rules are as before. Four new PPO teams, with 96 hours for every level.",
+  "event": "toss",
+  "rooms": [
+    "ppo"
+  ],
+  "seeds": [
+    121,
+    122,
+    123,
+    124
+  ],
+  "hours": 96,
+  "climb": 5
+}
