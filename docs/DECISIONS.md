@@ -519,3 +519,8 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *The result:* 170 MB instead of 696 MB, and about 0.1 MB for opening an AI.
 - *Nothing is lost.* All brains of all tests stay public in the branches `results/*`. The page still shows a figure only with the numbers of its own brain.
 - *Found on the way:* the axis under the curve always began at generation 0 and had a number every 100 generations. SAC counts up to 39,193 generations, and at a higher level all points were squeezed into the right corner. Now the axis begins where the level began.
+
+**D-109 One hour of training in the page, and the same AI on two computers. (2026-12-25)**
+- *One hour in Chrome* (`scripts/soak.ts`, PPO, 458 rounds of practice). In the last 20 minutes the page showed 60 pictures per second. While we ran other work on the same laptop it fell to 40 for a moment.
+- *Memory.* The size of Chrome's process went up and down between 240 and 430 MB, and nobody could tell from that whether something was piling up. So the script now also asks Chrome to clean up first and to count then. In a second run of 15 minutes that was 76.5 MB after the first minute, 76.7 MB after the last, and never more than 88 MB. Nothing piles up. This exact counting was not done over the whole hour.
+- *Two computers.* We trained PPO 1 and SAC 1 of the chair final again on a Mac, for half an hour of practice. All tested brains (after 1,152 and 2,176 tries of PPO, 926 and 1,728 of SAC) are the same as those from GitHub's Linux computers, number by number, and so are the results of the tests. It also shows that nothing we have changed since then touches the chair.

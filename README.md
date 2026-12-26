@@ -41,7 +41,7 @@ How the rooms differ, in everyday words, and the rules of the experiment, writte
 - If an AI has not learned the task, the page says so. Curves are not smoothed and may go down.
 - The curves show every test. To keep the website small, about 24 brains of every AI and level can be watched on it. All the others are public too, in the branches `results/*`.
 - "Learned" means: at least 80 successes in 100 new starting positions the AI has never seen.
-- Every result can be repeated. The same seed gives exactly the same AI, bit by bit (checked between Node.js and Chrome on one computer).
+- Every result can be repeated. The same seed gives exactly the same AI, bit by bit (checked between Node.js and Chrome, and between a Mac and GitHub's Linux computers).
 
 ## Try it
 

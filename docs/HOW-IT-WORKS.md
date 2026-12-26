@@ -46,7 +46,7 @@ After every 15 minutes of practice (simulated time) the AI takes 20 tests from s
 
 ## 6. What makes it repeatable
 
-Computers of different makers can disagree in the last digit of a sine. After a million steps that small difference is a different fall. So the program has its own sine, exponential and random numbers ([det.ts](../src/sim/det.ts)), and the same seed gives the same AI, bit by bit. We checked this between Node.js and Chrome on one computer; other computers still have to be tried.
+Computers of different makers can disagree in the last digit of a sine. After a million steps that small difference is a different fall. So the program has its own sine, exponential and random numbers ([det.ts](../src/sim/det.ts)), and the same seed gives the same AI, bit by bit. We checked this between Node.js and Chrome, and between a Mac and GitHub's Linux computers: after half an hour of practice the brains were the same, number by number.
 
 ## 7. Questions we expect
 
