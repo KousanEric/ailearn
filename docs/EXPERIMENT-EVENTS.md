@@ -87,6 +87,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 - **Is the first one really the best?** We only say so if its lead over everybody else is larger than the margin of error of that lead (95%). Among five equally strong players this happens in fewer than 5 of 100 leagues; `tests/league.test.ts` repeats that 400 times. Otherwise we name those whose distance could be chance.
 - **Pure luck is not a player.** Everybody also meets the untrained brain 100 times. These matches give no points; they only show what 1000 points of strength mean.
 - **Did the matches help?** Every AI that has fought, also one that does not play for its way, meets itself as it was before its first match, 100 times. With more than 60 points it has become stronger, with fewer than 40 weaker, and in between we say that there is no clear difference. Two equally strong brains leave that range in fewer than 5 of 100 cases. These matches give no points either. *Added on 2026-12-26, before any league had been played, but after a first look at three of the five fighters on the log ([D-114](DECISIONS.md)).*
+- **Did they come prepared?** On the log, a match is like level 3 of the basics, but the last level before it has a motor. So the page also shows how many of 100 new tries everybody could still stay on the free log alone, right before the first match. *Added on 2026-12-26, after the first league on the log: that league was decided by it ([D-115](DECISIONS.md)).*
 - **What it does not show.** The league finds the strongest AI. One AI for each way is not enough to say that the way itself is better.
 
 ## Results
@@ -101,5 +102,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 | Three-legged race ([D-107](DECISIONS.md)) | 45 | 32 | 16 | 27 | 8 | 7 | ES |
 
 In the race two MBPO teams are still practising. However they end, the same five go to the final.
+
+**The first league on the log** ([D-115](DECISIONS.md)). PPO 112 won all 200 matches, TD3 111 got 98.5 points of 200 and SAC 111 1.5. But SAC and TD3 had almost forgotten the free log before their first match, because they had practised with a motor last. So this league shows who is the strongest now, not which way of practising learns to fight best.
 
 **The finals.** Back to back (`backs-final-human`) is running, the race (`race-final-human`) is waiting in the queue. `RUNS=runs/backs-final-human node scripts/compare.ts` answers the questions by the rules above, and the page shows an answer only when all AIs that belong to the question have finished. H4 cannot be asked in back to back, because MBPO is not in that final, and H2 not in the race, because ES is not in it. We wrote this program when 25 of the 30 AIs of back to back had finished. It only counts pairs, as the rules above say.

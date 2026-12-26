@@ -597,3 +597,38 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *What we add.* The league plays the same comparison for every AI that has fought, and the page shows it under the table. It gives no points and does not change who plays. The rule for "stronger" and "weaker" is in [EXPERIMENT-EVENTS.md](EXPERIMENT-EVENTS.md). We add it after having seen these three results, and say so there.
 - *Also on the page now:* the ways of practising that have no graduate, by name. The rules promised that, and it was missing.
 - *Both sides are fair.* Against themselves, 100 matches each, the first side won 49, 51 and 34 times and the second side 51, 48 and 39 times. The rest were draws (PPO 112, PPO 111, TD3 111).
+
+**D-115 The first league on the log, and why three fighters came unprepared. (2026-12-26)**
+- *The league.* `roll-battles-2`, played on 26 December: 60 seconds for a match, 100 matches in every room, half of them from each side. ES and GRPO have not passed the basics, MBPO is still practising them. So there were three players and three rooms. In the groups before, PPO 112 had beaten PPO 111 with 96 : 4, and TD3 111 had beaten TD3 112 with 52 : 35 and 13 draws.
+
+| | Against PPO 112 | Against TD3 111 | Against SAC 111 | Points of 200 | Strength |
+|---|---|---|---|---|---|
+| 1. PPO 112 | | 100 : 0 | 100 : 0 | 200 | 2637 ± 632 |
+| 2. TD3 111 | 0 : 100 | | 97 : 0, 3 draws | 98.5 | 1608 ± 118 |
+| 3. SAC 111 | 0 : 100 | 0 : 97, 3 draws | | 1.5 | 1193 ± 75 |
+
+By our rule PPO 112 is clearly the best. But many of its matches were no real fights: against SAC 111, 88 of 100 ended because SAC fell without anybody having done anything to it, against TD3 111 48 of 100.
+- *Did the matches make them stronger?* Newest brain against itself before its first match, 100 matches with the starts of the league:
+
+| | Won | Drawn | Lost | |
+|---|---|---|---|---|
+| PPO 112 | 63 | 11 | 26 | stronger |
+| PPO 111 | 44 | 2 | 54 | no clear difference (in the first look of D-114, with other starts, 36 : 61) |
+| TD3 112 | 31 | 16 | 53 | weaker |
+| TD3 111 | 31 | 6 | 63 | weaker |
+| SAC 111 | 0 | 0 | 100 | weaker |
+- *What we found while we looked for the reason.* Matches are fought on a log that turns freely, which is level 3 of the basics. After it comes level 4, where a motor turns the log. We let the graduates of level 4 stand on the free log again, alone, on 100 starts that are used nowhere else:
+
+| Stays on the free log for 10 seconds, out of 100 | In the exam of level 3 | After level 4, right before the first match |
+|---|---|---|
+| PPO 111 | 100 | 97 |
+| PPO 112 | 100 | 62 |
+| SAC 111 | 88 | 6 |
+| TD3 112 | 89 | 2 |
+| TD3 111 | 85 | 0 |
+
+- *Why.* A network only keeps what it keeps using. The five practised with the motor for 20 to 43 hours, and in that time nobody stood on a free log. It also works the other way round: after 24 hours of matches PPO 112 stayed on the free log in 24 of 24 tries, before them in 10, but on the log with the motor only in 8 of 24, before them in 20. (There we told it that an average opponent was on the log, because it has never been alone since.)
+- *Why PPO forgot less* we do not know. It is not the time: SAC 111 had practised with the motor for the shortest time of all (20 hours; PPO 27 and 28, TD3 40 and 43). It may be that SAC and TD3 correct themselves much more often for every hour of practice, and that their notebook starts empty at every level. We have not tested it.
+- *Do others have the same problem?* Only events in which the last level is not like the thing that counts. In the hopping duel, level 4 is level 3 with pushes, and nobody forgot anything: PPO 121, 122 and 123 passed level 3 again in 39 of 40 tries each. In all other events the last level is what counts.
+- *What it means.* This league shows how strong these five are now. It does not show how well SAC and TD3 can learn to fight, because they had lost the most important skill before their first match. The page says so, with the numbers of the table above. `scripts/league.ts` measures them itself.
+- *Proposal, not decided yet:* a fifth level that has nothing new, with the motor in half of the starts and without it in the other half, and then the matches again. It would be the third and last round of settings for the log.
