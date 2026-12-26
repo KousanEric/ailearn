@@ -11,6 +11,7 @@ inputs:
   duels: { description: 'Simulated hours of matches against its own past, after the last level', default: '0' }
   minutes: { description: Real minutes for this sitting, required: true }
   from: { description: The run whose saved state is continued. Empty means from the beginning, default: '' }
+  redo: { description: 'With "from": this level begins again, from what the AI knew after the level below', default: '' }
   token: { description: For showing the progress and for fetching the saved state, required: true }
 outputs:
   done: { description: Whether this AI is finished, value: '${{ steps.practise.outputs.done }}' }
@@ -29,6 +30,15 @@ runs:
         path: runs/cloud
         run-id: ${{ inputs.from }}
         github-token: ${{ inputs.token }}
+    - if: inputs.from != '' && inputs.redo != ''
+      shell: bash
+      env:
+        AI: ${{ inputs.room }}-s${{ inputs.seed }}
+        REDO: ${{ inputs.redo }}
+      run: |
+        below="$AI"; [ "$REDO" -le 2 ] || below="$AI-level$((REDO - 1))"
+        [ -f "runs/cloud/$below/state.bin" ] || { echo "$AI has nothing to begin level $REDO with"; exit 1; }
+        for level in $(seq "$REDO" 9); do rm -rf "runs/cloud/$AI-level$level"; done
     - id: practise
       shell: bash
       env:

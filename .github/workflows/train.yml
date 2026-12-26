@@ -21,6 +21,7 @@ jobs:
       duels: ${{ steps.read.outputs.duels }}
       minutes: ${{ steps.read.outputs.minutes }}
       from: ${{ steps.read.outputs.from }}
+      redo: ${{ steps.read.outputs.redo }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,6 +41,8 @@ jobs:
           echo "minutes=$(jq -c '.minutes // 320' "$file")" >> "$GITHUB_OUTPUT"
           # "from" is the number of an earlier run: its AIs go on practising, with the same rooms, seeds and hours.
           echo "from=$(jq -r '.from // ""' "$file")" >> "$GITHUB_OUTPUT"
+          # With "from": this level is learned again from its beginning, because its points have changed since then.
+          echo "redo=$(jq -r '.redo // ""' "$file")" >> "$GITHUB_OUTPUT"
           echo "event=$(jq -r '.event // "chair"' "$file")" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -64,6 +67,7 @@ jobs:
       duels: ${{ needs.plan.outputs.duels }}
       minutes: ${{ needs.plan.outputs.minutes }}
       from: ${{ needs.plan.outputs.from }}
+      redo: ${{ needs.plan.outputs.redo }}
 
   store:
     needs: [plan, train]

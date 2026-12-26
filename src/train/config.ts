@@ -57,6 +57,9 @@ const roll = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'ro
 // Three people and a dummy. `carry` is for a dummy that lies calmly on the arms of two or more, `hold` for a catch as the
 // rules demand it. `swing` pays once for every bit of upward speed that nobody had reached before in this attempt, and
 // `flight` for every bit of height without hands, up to the height that is asked for and not more.
+// `land` pays when the dummy comes down again where it was let go. Without it a crooked toss was worth as much as a
+// straight one, and practice made them higher but not straighter (D-119). It is only named in level 3, so the settings of
+// the other levels stay the same to the letter, and whoever has learned them can go on.
 const TOSS: RewardWeights = { alive: 0.2, stand: 0.5, carry: 1, hold: 3, swing: 0, flight: 0, soft: 0.05, jerk: 0.2, effort: 0.2 };
 const BOTH: RewardWeights = { carry: 0.5, swing: 2, flight: 8 };
 // Only level 1 has a sling, to learn to stand. It carries the dummy too, so in level 2 the dummy came down no faster than in
@@ -72,7 +75,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
   roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
-  toss: { 1: toss(1, {}, { sling: { first: 0.6, less: 0.05, enough: 0.75 } }), 2: toss(2, {}, HARDER), 3: toss(3, { carry: 0.2, swing: 3, flight: 10 }), 4: toss(4, BOTH), 5: toss(5, BOTH, HARDER) },
+  toss: { 1: toss(1, {}, { sling: { first: 0.6, less: 0.05, enough: 0.75 } }), 2: toss(2, {}, HARDER), 3: toss(3, { carry: 0.2, swing: 3, flight: 5, land: 5 }), 4: toss(4, BOTH), 5: toss(5, BOTH, HARDER) },
   duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3, { steady: 0.5 }), 4: hop(4, { steady: 0.5 }) },
 };
 
