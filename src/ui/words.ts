@@ -50,6 +50,8 @@ export interface EventWords {
   alone?: { title: string; why: string };
 }
 
+/** Two names: a and b. Three: a, b and c. */
+const list = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? ''));
 export const EN = {
   code: 'en',
   title: 'AI Sports Day',
@@ -167,13 +169,16 @@ export const EN = {
     strength: 'Strength',
     rule: (limit: number) => `A match that nobody has lost after ${limit} seconds is a draw. A win is one point, a draw half a point. Strength comes from all matches together: 400 more means ten wins for every defeat. The untrained brain has 1000. Everybody meets it too, but those matches give no points.`,
     best: (who: string) => `${who} is the strongest, by more than chance.`,
-    unsure: (who: string, others: readonly string[]) => `${who} is in front, but the lead over ${others.join(' and ')} could be chance.`,
+    unsure: (who: string, others: readonly string[]) => `${who} is in front, but the lead over ${list(others)} could be chance.`,
     chosen: (who: string, of: number) => `${who} plays for its way of practising because it was the best of ${of}.`,
-    failed: (ways: readonly string[]) => `${ways.join(' and ')} did not pass the basics and ${ways.length > 1 ? 'have' : 'has'} no place here.`,
-    practising: (ways: readonly string[]) => `${ways.join(' and ')} ${ways.length > 1 ? 'are' : 'is'} still practising the basics. Whoever passes them gets a place, and then the league is played again.`,
+    failed: (ways: readonly string[]) => `${list(ways)} did not pass the basics and ${ways.length > 1 ? 'have' : 'has'} no place here.`,
+    practising: (ways: readonly string[]) => `${list(ways)} ${ways.length > 1 ? 'are' : 'is'} still practising the basics. Whoever passes them gets a place, and then the league is played again.`,
     before: 'Did the matches make them stronger?',
     beforeNote: (matches: number) => `Every AI also met itself as it was before its first match, ${matches} times. These matches give no points.`,
     nowIs: 'Now it is',
+    alone: 'Alone, before',
+    /** Only for events in which the last lesson was different from a match. */
+    aloneNote: (tries: number, forgot: readonly string[]) => `Alone, before: out of ${tries} new tries right before the first match, how often it stayed on a free log for 10 seconds. Matches are fought on a free log, but the last lesson before them had a motor.` + (forgot.length ? ` ${list(forgot)} had forgotten most of the free log by then. So this league cannot tell how well their ways of practising learn to fight.` : ''),
     progress: { stronger: 'stronger', weaker: 'weaker', unclear: 'not clearly different' },
     untrained: 'Untrained brain',
     match: (i: number, of: number, s: number) => `Match ${i} of ${of}, ${s.toFixed(1)} s`,
@@ -615,6 +620,8 @@ export const ZH: Words = {
     before: '打了比赛，真的变强了吗？',
     beforeNote: (matches) => `每个 AI 还和开打之前的自己打了 ${matches} 局，不计积分。`,
     nowIs: '现在',
+    alone: '赛前独自',
+    aloneNote: (tries, forgot) => `赛前独自：第一场比赛之前，让它独自站自由滚木 ${tries} 次，有几次能站满 10 秒。比赛用的是自由滚木，但赛前最后一课用的是电机滚木。` + (forgot.length ? `那时 ${forgot.join('、')} 已经把自由滚木忘得差不多了，所以这次联赛不能说明它们的练习方法学不会对战。` : ''),
     progress: { stronger: '变强了', weaker: '变弱了', unclear: '看不出变化' },
     untrained: '没练过的大脑',
     match: (i, of, s) => `第 ${i} 局，共 ${of} 局，${s.toFixed(1)} 秒`,

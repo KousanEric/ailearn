@@ -4,7 +4,7 @@ import { placeFor } from './sim/attempt.ts';
 import { BATTLES, type Fight, battleOf } from './sim/battles.ts';
 import { loadBones } from './stage/bones.ts';
 import { LeagueStage } from './stage/leagueStage.ts';
-import { BEGINNER, type League, type Player, type Room, closeToLeader, leagueStrength, progress, score, table } from './train/league.ts';
+import { BEGINNER, type League, type Player, type Room, closeToLeader, forgot, leagueStrength, progress, score, table } from './train/league.ts';
 import { EN, ZH, type Words } from './ui/words.ts';
 import type { Answer, Ask, Brain } from './workers/match.worker.ts';
 
@@ -73,6 +73,7 @@ async function main(): Promise<void> {
   function drawTable(): void {
     if (!league) return;
     const w = words.league;
+    const gap = words === EN ? ' ' : ''; // between two sentences
     const lines = table([...players.keys()], league.rooms);
     const strength = leagueStrength(league.rooms, league.control);
     const row = (cells: (string | HTMLElement)[], tag: 'td' | 'th' = 'td', className = ''): HTMLElement => {
@@ -104,20 +105,22 @@ async function main(): Promise<void> {
     });
     const list = (ids: readonly (keyof Words['ways'])[]): string[] => ids.map((id) => words.ways[id].short);
     const { failed = [], practising = [] } = league.absent ?? {};
-    el('chosen').textContent = [...chosen, failed.length ? w.failed(list(failed)) : '', practising.length ? w.practising(list(practising)) : ''].filter(Boolean).join(' ');
+    el('chosen').textContent = [...chosen, failed.length ? w.failed(list(failed)) : '', practising.length ? w.practising(list(practising)) : ''].filter(Boolean).join(gap);
     // Did the matches help? This is about everybody who has fought, not only about the players of the league.
     const everybody = new Map([...league.groups.flatMap((g) => g.players), ...league.players].map((p) => [p.name, p]));
     const before = league.before ?? [];
     el('before').hidden = before.length === 0;
     if (!before.length) return;
     el('before-title').textContent = w.before;
-    el('before-note').textContent = w.beforeNote(before[0]!.matches.length);
+    const { alone } = league;
+    const called = (name: string): string => short(everybody.get(name)!);
+    el('before-note').textContent = [w.beforeNote(before[0]!.matches.length), alone ? w.aloneNote(alone.tries, forgot(alone).map(called)) : ''].join(gap);
     const share = (r: Room): number => ((s) => (s.a + s.drawn / 2) / Math.max(1, s.a + s.b + s.drawn))(score([r]));
     el('before-table').replaceChildren(
-      row([w.ai, w.nowIs, w.record], 'th'),
+      row([w.ai, w.nowIs, w.record, ...(alone ? [w.alone] : [])], 'th'),
       ...[...before].sort((x, y) => share(y) - share(x)).map((r) => {
         const s = score([r]);
-        return row([make('b', short(everybody.get(r.a)!)), w.progress[progress(r)], `${s.a}, ${s.drawn}, ${s.b}`]);
+        return row([make('b', called(r.a)), w.progress[progress(r)], `${s.a}, ${s.drawn}, ${s.b}`, ...(alone ? [`${Math.round((100 * alone.passed[r.a]!) / alone.tries)}%`] : [])]);
       }),
     );
   }

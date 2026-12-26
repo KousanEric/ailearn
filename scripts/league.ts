@@ -10,18 +10,19 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
+import loadMujoco from '@mujoco/mujoco';
 import { MATCH_TIME } from '../src/sim/attempt.ts';
 import { BATTLES, type BattleId, isBattle } from '../src/sim/battles.ts';
 import { EVENTS } from '../src/sim/events.ts';
-import type { LevelId } from '../src/sim/judge.ts';
+import { type LevelId, levelAt } from '../src/sim/judge.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from '../src/train/algorithms/index.ts';
-import { worldHash } from '../src/train/config.ts';
+import { TASKS, worldHash } from '../src/train/config.ts';
 import { beginner } from '../src/train/duellist.ts';
 import { decodeFloats, encodeFloats } from '../src/train/exported.ts';
-import { BEGINNER, GROUP_SEEDS, type League, type Played, type Player, type Room, beforeOf, closeToLeader, leagueStrength, pairs, progress, score, starts, table } from '../src/train/league.ts';
+import { ALONE_SEEDS, BEGINNER, GROUP_SEEDS, type League, type Played, type Player, type Room, beforeOf, closeToLeader, leagueStrength, pairs, progress, score, starts, table } from '../src/train/league.ts';
 import { chunk } from '../src/train/learner.ts';
 import { brainMeets } from '../src/train/meetOpponents.ts';
-import type { Fighter } from '../src/train/rollouts.ts';
+import { type Fighter, RolloutWorker } from '../src/train/rollouts.ts';
 import type { Delivery, Order } from './league-thread.ts';
 import { replaceFile } from './trainee.ts';
 
@@ -127,7 +128,22 @@ const rooms = await playAll(pairs(names));
 const control = await playAll(names.map((name) => [name, BEGINNER] as const));
 const before = basics ? undefined : await playAll(everybody.map((p) => [p.name, beforeOf(p.name)] as const));
 for (const t of threads) void t.terminate();
-const league: League = { event, matchTime: MATCH_TIME, basics, players, absent, rooms, control, before, groups };
+/** What could everybody still do alone when the matches began? Practice for a later level can push an earlier one out of the memory. */
+async function aloneBefore(level: LevelId): Promise<League['alone']> {
+  const worker = new RolloutWorker(await loadMujoco());
+  const seeds = starts(ALONE_SEEDS);
+  const passes = everybody.map(({ name }) => {
+    const folder = `${name}-level${passed(name)}`;
+    const { results } = worker.run({ ...levelAt(TASKS[event], level), id: 0, ...read(folder, newest(folder)!), kind: { test: { seeds } } });
+    const n = results.filter((r) => r.success).length;
+    console.log(`${name}, alone at level ${level} right before its first match: ${n} of ${seeds.length}`);
+    return [name, n] as const;
+  });
+  return { level, tries: seeds.length, passed: Object.fromEntries(passes) };
+}
+const { alone: likeAMatch } = BATTLES[event];
+const alone = basics || !likeAMatch ? undefined : await aloneBefore(likeAMatch);
+const league: League = { event, matchTime: MATCH_TIME, basics, players, absent, rooms, control, before, alone, groups };
 // Everything the page needs, in one folder: the results, and the brains exactly as they have played.
 for (const folder of [`${root}/league`, ...(basics ? [] : [`${import.meta.dirname}/../leagues/${event}`])]) {
   rmSync(folder, { recursive: true, force: true }); // nobody from an earlier league may stay behind

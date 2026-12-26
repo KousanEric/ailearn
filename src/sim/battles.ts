@@ -4,6 +4,7 @@ import type { Actor, EventSim, How } from './attempt.ts';
 import { DuelAttempts, Duels, GOAL_SENSES, OPPONENT_SENSES } from './duelAttempt.ts';
 import { DUEL_RULES } from './duelJudge.ts';
 import type { EventId } from './events.ts';
+import type { LevelId } from './judge.ts';
 import { ROLL_OPPONENT_SENSES } from './rollAttempt.ts';
 import { RollDuelAttempts, RollDuels } from './rollDuel.ts';
 import { ROLL_RULES } from './rollJudge.ts';
@@ -46,8 +47,10 @@ interface Battle {
   firstTime: number;
   /** Senses that tell where to go, which at the first levels of the basics mean nothing yet, and the level that gives them a meaning. */
   goal?: { senses: Senses; from: number };
+  /** The level of the basics that is like a match without an opponent, if a different level came after it: who practises that one can forget this one (D-115). */
+  alone?: LevelId;
 }
 export const BATTLES: Record<BattleId, Battle> = {
   duel: { arena: (mj) => new Duels(mj), open: (mj) => new DuelAttempts(mj), firstTime: DUEL_RULES.matchTime, opponentSenses: OPPONENT_SENSES, goal: { senses: GOAL_SENSES, from: 3 } },
-  roll: { arena: (mj) => new RollDuels(mj), open: (mj) => new RollDuelAttempts(mj), firstTime: ROLL_RULES.matchTime, opponentSenses: ROLL_OPPONENT_SENSES },
+  roll: { arena: (mj) => new RollDuels(mj), open: (mj) => new RollDuelAttempts(mj), firstTime: ROLL_RULES.matchTime, opponentSenses: ROLL_OPPONENT_SENSES, alone: 3 },
 };

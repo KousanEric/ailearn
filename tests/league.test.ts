@@ -5,7 +5,7 @@ import { placeFor } from '../src/sim/attempt.ts';
 import { DUEL_BRAIN, Duels } from '../src/sim/duelAttempt.ts';
 import { Policy } from '../src/sim/policy.ts';
 import { ALGORITHMS } from '../src/train/algorithms/index.ts';
-import { beforeOf, BEGINNER, closeToLeader, GROUP_SEEDS, LEAGUE_SEEDS, leagueStrength, MATCHES, pairs, type Played, playRoom, progress, type Room, score, starts, table } from '../src/train/league.ts';
+import { ALONE_SEEDS, beforeOf, BEGINNER, closeToLeader, forgot, GROUP_SEEDS, LEAGUE_SEEDS, leagueStrength, MATCHES, pairs, type Played, playRoom, progress, type Room, score, starts, table } from '../src/train/league.ts';
 
 const FIVE = ['es-s1', 'ppo-s1', 'td3-s1', 'sac-s1', 'mbpo-s1'];
 const played = (seed: number, winner: Played['winner'], isVoid = false): Played => ({ seed, winner, seconds: 3, how: null, lost: [null, null], void: isVoid });
@@ -14,6 +14,9 @@ const pretend = (names: readonly string[], wins: (a: string, b: string) => numbe
   pairs(names).map(([a, b]) => ({ a, b, matches: starts().map((s) => played(s, rng.uniform() < wins(a, b) ? 'a' : 'b')) }));
 
 describe('the plan', () => {
+  test('who passes fewer than half of the tries alone had forgotten most of it before the matches began', () => {
+    expect(forgot({ level: 3, tries: 100, passed: { 'ppo-s1': 62, 'td3-s1': 50, 'sac-s1': 6, 'es-s1': 0 } })).toEqual(['sac-s1', 'es-s1']);
+  });
   test('five players make ten rooms, and everybody meets everybody else once', () => {
     const rooms = pretend(FIVE, () => 0.5, new Rng(1));
     expect(rooms).toHaveLength(10);
@@ -24,6 +27,7 @@ describe('the plan', () => {
     expect(starts().filter((s) => placeFor(s) === 0)).toHaveLength(MATCHES / 2);
     expect(new Set(starts()).size).toBe(MATCHES);
     expect(LEAGUE_SEEDS + MATCHES).toBeLessThan(GROUP_SEEDS);
+    expect(GROUP_SEEDS + MATCHES).toBeLessThan(ALONE_SEEDS);
   });
 });
 

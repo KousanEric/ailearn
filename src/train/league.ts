@@ -3,6 +3,7 @@
 // Practice is something different: there an AI only meets its own past. Here the brains learn nothing any more.
 import { type How, MATCH_TIME, placeFor } from '../sim/attempt.ts';
 import type { Arena, BattleId } from '../sim/battles.ts';
+import type { LevelId } from '../sim/judge.ts';
 import type { Policy } from '../sim/policy.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 import { type Meeting, type Strength, strengths } from './strength.ts';
@@ -13,6 +14,8 @@ export const MATCHES = 100;
 export const LEAGUE_SEEDS = 4_000_000;
 /** Those of the matches that decide who plays for a way of practising. */
 export const GROUP_SEEDS = 5_000_000;
+/** Those of the question what the players could still do alone when their matches began. */
+export const ALONE_SEEDS = 8_100_000;
 /** The same AI as it was after the basics, before the first of its matches. */
 export const beforeOf = (name: string): string => `${name}-before`;
 /** The control group: a brain that has never practised anything. It is not a player, its matches only show what 1000 points mean. */
@@ -58,6 +61,8 @@ export interface League {
   control: Room[];
   /** Everybody, also who does not play in the league, against itself before its first match. No points either. Missing in trial runs. */
   before?: Room[];
+  /** How many of so many new tries everybody passed alone, right before its first match, on the level that is like a match. Missing if that was the last level of the basics. */
+  alone?: { level: LevelId; tries: number; passed: Record<string, number> };
   /** Ways of practising with several AIs: the rooms in which they found out who plays for them. */
   groups: { strategy: AlgorithmId; players: Player[]; rooms: Room[] }[];
 }
@@ -95,6 +100,8 @@ export function progress(room: Pick<Room, 'matches'>): 'stronger' | 'weaker' | '
   const lead = n ? (a + drawn / 2) / n - 0.5 : 0;
   return Math.abs(lead) <= 1 / Math.sqrt(Math.max(1, n)) + 1e-9 ? 'unclear' : lead > 0 ? 'stronger' : 'weaker'; // two standard errors
 }
+/** Who had forgotten most of what a match needs before it began: fewer than half of the tries, although the exam asks for 80 of 100. */
+export const forgot = ({ tries, passed }: NonNullable<League['alone']>): string[] => Object.keys(passed).filter((name) => passed[name]! < tries / 2);
 const meetings = (rooms: readonly Room[]): Meeting[] =>
   rooms.flatMap(({ a, b, matches }) => {
     const s = score([{ matches }]);
