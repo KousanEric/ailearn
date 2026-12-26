@@ -632,3 +632,16 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 - *Do others have the same problem?* Only events in which the last level is not like the thing that counts. In the hopping duel, level 4 is level 3 with pushes, and nobody forgot anything: PPO 121, 122 and 123 passed level 3 again in 39 of 40 tries each. In all other events the last level is what counts.
 - *What it means.* This league shows how strong these five are now. It does not show how well SAC and TD3 can learn to fight, because they had lost the most important skill before their first match. The page says so, with the numbers of the table above. `scripts/league.ts` measures them itself.
 - *Proposal, not decided yet:* a fifth level that has nothing new, with the motor in half of the starts and without it in the other half, and then the matches again. It would be the third and last round of settings for the log.
+
+**D-116 Hopping duel: a day of matches made all three PPO fighters stronger, and more careful. (2026-12-26)**
+- *What was trained.* `duel-battles-3`, the third and last round of settings for the hopping matches: PPO 121, 122 and 123, 24 hours each, up to 60 seconds for a match, a draw costs half a defeat.
+- *Did it help?* Newest brain against itself before its first match, 100 matches with fresh starts, half of them from each side:
+
+| | Won | Drawn | Lost | |
+|---|---|---|---|---|
+| PPO 121 | 72 | 4 | 24 | stronger |
+| PPO 122 | 73 | 15 | 12 | stronger |
+| PPO 123 | 90 | 1 | 9 | stronger |
+
+- *But two of them do not beat each other any more.* Against itself PPO 122 drew 98 of 100 matches and PPO 123 drew 99: both keep hopping for the whole minute. PPO 121 against itself: 36 wins from one side, 38 from the other, 26 draws. So the ring is fair for PPO 121. For the other two there are only two decided matches and one, too few to say anything about fairness.
+- *What we do not change.* This was the last round of settings. A draw is a real result: whoever cannot be pushed over has learned something. The league will show whether they can also win.
