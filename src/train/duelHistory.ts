@@ -31,6 +31,8 @@ export interface DuelAi {
   strategy: AlgorithmId;
   number: number;
   world: string;
+  /** Its matches are a draw after so many seconds. */
+  matchTime: number;
   /** Where it is right now, between two tests. */
   generation: number;
   practised: number;
@@ -49,7 +51,7 @@ export interface DuelStatus {
 }
 
 type Row = PractiseRow | OfficialRow;
-export function duelAi(id: Pick<DuelAi, 'name' | 'event' | 'strategy' | 'number' | 'world' | 'budgetHours'>, rows: readonly Row[], now?: PractiseRow): DuelAi {
+export function duelAi(id: Pick<DuelAi, 'name' | 'event' | 'strategy' | 'number' | 'world' | 'matchTime' | 'budgetHours'>, rows: readonly Row[], now?: PractiseRow): DuelAi {
   const official = rows.filter((r) => r.type === 'official');
   const last = official.at(-1);
   const ahead = now && last && now.generation > last.generation ? now : null;

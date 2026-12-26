@@ -2,6 +2,7 @@
 import loadMujoco from '@mujoco/mujoco';
 import { describe, expect, test } from 'vitest';
 import type { Actor } from '../src/sim/attempt.ts';
+import { BATTLES } from '../src/sim/battles.ts';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
 import { DUEL_BRAIN, Duels, HopAttempts, UnsafePoints, marksFor, pushFor, dodged } from '../src/sim/duelAttempt.ts';
 import { DUEL_RULES, DuelJudge, HOP_LEVELS, HOP_RULES, HopJudge, type Hopper, type Surroundings, hopper } from '../src/sim/duelJudge.ts';
@@ -22,8 +23,8 @@ function alone(level: 1 | 2 | 3 | 4, seconds: number, change: Change = () => ({}
   for (const t of times(seconds)) if (!j.step({ ...hopper(), ...change(t) }, calm, pushOver)) break;
   return j;
 }
-function duel(a: Change, b: Change = () => ({}), around: Around = () => ({}), seconds = 21): { judge: DuelJudge; separated: number[] } {
-  const judge = new DuelJudge();
+function duel(a: Change, b: Change = () => ({}), around: Around = () => ({}), seconds = 61, limit?: number): { judge: DuelJudge; separated: number[] } {
+  const judge = new DuelJudge(limit);
   const separated: number[] = [];
   for (const t of times(seconds)) {
     const said = judge.step([{ ...hopper(), ...a(t) }, { ...hopper(), ...b(t) }], { ...calm, ...around(t) });
@@ -105,10 +106,13 @@ describe('the duel', () => {
     expect(duel(falls(3), falls(3.09)).judge.verdict).toMatchObject({ winner: null, losses: ['fell', 'fell'] });
     expect(duel(falls(3), falls(3.11)).judge.verdict).toMatchObject({ winner: 1 });
   });
-  test('twenty seconds without a loser is a draw', () => {
-    const { judge } = duel(() => ({}));
-    expect(judge.verdict).toMatchObject({ winner: null, losses: [null, null] });
-    expect(judge.verdict?.seconds).toBeCloseTo(DUEL_RULES.matchTime, 6);
+  test('a minute without a loser is a draw, and twenty seconds in a match from before D-111', () => {
+    for (const [limit, seconds] of [[undefined, 60], [BATTLES.duel.firstTime, 20]] as const) {
+      const { judge } = duel(() => ({}), undefined, undefined, 61, limit);
+      expect(judge.verdict).toMatchObject({ winner: null, losses: [null, null] });
+      expect(judge.verdict?.seconds).toBeCloseTo(seconds, 6);
+    }
+    expect(duel((t) => (t > 40 ? { otherFloorContacts: 1 } : {})).judge.verdict).toMatchObject({ winner: 1 });
   });
   test('leaning on each other for two seconds: they are separated', () => {
     const { judge, separated } = duel(() => ({}), undefined, (t) => ({ touching: t > 1 && t < 4 && t % 0.3 > 0.1 }));
@@ -204,10 +208,16 @@ describe('the physics', async () => {
   test('the same seed gives the same match, and swapping sides is fair', () => {
     const duels = new Duels(mj);
     const brain = (seed: number): Policy => new Policy(initialParams(new Rng(seed), DUEL_BRAIN), neutralNorm(DUEL_BRAIN.obs), DUEL_BRAIN);
-    const once = duels.match([brain(1), brain(2)], 5, true);
+    const once = duels.match([brain(1), brain(2)], 5, { record: true });
     expect(once.void).toBe(null);
-    expect(duels.match([brain(1), brain(2)], 5, true)).toEqual(once);
+    expect(duels.match([brain(1), brain(2)], 5, { record: true })).toEqual(once);
     expect(duels.sim.model.nv).toBe(58);
+    // A shorter limit only ends the same match earlier.
+    const cut = duels.match([brain(1), brain(2)], 5, { record: true, limit: 0.2 });
+    expect(once.seconds).toBeGreaterThan(0.25);
+    expect(cut).toMatchObject({ winner: null, losses: [null, null], how: null });
+    expect(cut.seconds).toBeCloseTo(0.2, 6);
+    expect(cut.frames).toEqual(once.frames.slice(0, cut.frames.length));
   });
 });
 

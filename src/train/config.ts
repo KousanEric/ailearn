@@ -1,5 +1,5 @@
 // All numbers that shape training, in one place. Every change is explained in docs/DECISIONS.md.
-import type { RewardWeights } from '../sim/attempt.ts';
+import { MATCH_TIME, type RewardWeights } from '../sim/attempt.ts';
 import { mixSeed } from '../sim/det.ts';
 import { EVENTS, type EventId } from '../sim/events.ts';
 import type { LevelId, PerLevel } from '../sim/judge.ts';
@@ -24,8 +24,9 @@ export interface Task {
   sling?: { first: number; less: number; enough: number };
   /** Share of the weight that the sling carries in this round of practice. */
   help?: number;
-  /** In a duel: earlier brains to practise against in this round. */
+  /** In a duel: earlier brains to practise against in this round, and after how many seconds a match is a draw. */
   opponents?: readonly Fighter[];
+  matchTime?: number;
 }
 // alive is 0 on purpose: with 1 point per second, sitting still was worth more than any tip of under 4 seconds (D-049).
 const CHAIR: RewardWeights = { alive: 0, lift: 2, balance: 1, feetOff: 2, jerk: 1, effort: 0.2 };
@@ -72,15 +73,15 @@ export const ES_SETTINGS: EsConfig = { pairs: 32, sigma: 0.05, learningRate: 0.0
  * (with -0.1 it still was: D-104). At first there are also a few points for standing upright, getting closer and moving
  * well. They shrink with every hour of duels, and after `guideHours` only the result counts.
  */
-export const DUEL = { win: 1, draw: 0.5, guide: { upright: 0.02, closer: 0.1, slip: 0.2, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
+export const DUEL = { matchTime: MATCH_TIME, win: 1, draw: 0.5, guide: { upright: 0.02, closer: 0.1, slip: 0.2, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
 /** The same on the log, where nobody has to get closer. `top`: the weight above the highest line. */
-export const ROLL_DUEL = { win: 1, draw: 0.5, guide: { upright: 0.02, top: 0.02, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
+export const ROLL_DUEL = { matchTime: MATCH_TIME, win: 1, draw: 0.5, guide: { upright: 0.02, top: 0.02, jerk: 0.02, effort: 0.02 }, guideHours: 12 } as const;
 export const BATTLE_SETTINGS = { duel: DUEL, roll: ROLL_DUEL } as const satisfies Record<BattleId, object>;
 export function duelTask(hours: number, opponents: readonly Fighter[], event: BattleId = 'duel'): Task {
-  const { win, draw, guide, guideHours } = BATTLE_SETTINGS[event];
+  const { matchTime, win, draw, guide, guideHours } = BATTLE_SETTINGS[event];
   const left = Math.max(0, 1 - hours / guideHours);
   const weights = { win, draw, ...Object.fromEntries(Object.entries(guide).map(([k, x]) => [k, left * x])) } as DuelWeights | RollDuelWeights;
-  return { event, level: 4, weights, free: true, opponents };
+  return { event, level: 4, weights, free: true, opponents, matchTime };
 }
 
 /** Fingerprint of the physics and the rules. A brain may only be shown in the world it was trained in. */

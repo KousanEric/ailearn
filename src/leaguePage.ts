@@ -1,7 +1,7 @@
 // The league of the hopping duel or (?event=roll) of log rolling: a table of who is the best, and a room for every two AIs.
 // Every match on this page is simulated here and now, from the same brains and the same starts as the ones that count.
 import { placeFor } from './sim/attempt.ts';
-import { type Fight, battleOf } from './sim/battles.ts';
+import { BATTLES, type Fight, battleOf } from './sim/battles.ts';
 import { loadBones } from './stage/bones.ts';
 import { LeagueStage } from './stage/leagueStage.ts';
 import { BEGINNER, type League, type Player, type Room, closeToLeader, leagueStrength, score, table } from './train/league.ts';
@@ -62,6 +62,7 @@ function turned(frame: Float32Array): Float32Array {
 
 async function main(): Promise<void> {
   const league = await getJson<League>('index');
+  const limit = league?.matchTime ?? BATTLES[event].firstTime;
   const players = new Map(league?.players.map((p) => [p.name, p]));
   const short = (p: Player): string => `${words.ways[p.strategy].short} ${p.number}`;
   const nameOf = (name: string): string => short(players.get(name)!);
@@ -109,7 +110,7 @@ async function main(): Promise<void> {
     el('title').textContent = w.title[event];
     el('intro').textContent = league ? w.intro(league.players.length, league.rooms.length, league.rooms[0]?.matches.length ?? 0) : w.nobody;
     el('trial').textContent = league?.basics ? w.trial : '';
-    el('rule').textContent = league ? w.rule : '';
+    el('rule').textContent = league ? w.rule(limit) : '';
     el('now').textContent = league ? w.now : '';
     el('safety').textContent = words.safety;
     el('language').textContent = words.other;
@@ -184,7 +185,7 @@ async function main(): Promise<void> {
     const { seed } = room.matches[next]!;
     const both: [Brain, Brain] = [brains.get(room.a)!, brains.get(room.b)!];
     rings[i]!.asked = true;
-    workers[i % workers.length]!.postMessage({ ask: i, brains: placeFor(seed) === 0 ? both : [both[1], both[0]], seed } satisfies Ask);
+    workers[i % workers.length]!.postMessage({ ask: i, brains: placeFor(seed) === 0 ? both : [both[1], both[0]], seed, limit } satisfies Ask);
   }
   function sentence({ room, showing }: Ring): string {
     const w = words.league;

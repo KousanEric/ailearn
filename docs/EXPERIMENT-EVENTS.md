@@ -82,6 +82,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 - **Who plays.** One AI for every way of practising, always its newest brain. If a way has several AIs, they first play against each other by the same rules, with other starts, and the one with the most points plays for it.
 - **Every two have a room of their own.** Five AIs make ten pairs, so there are ten rooms.
 - **100 matches in every room**, 50 from each side. All rooms have the same 100 starts, which nobody has met in practice or in a test.
+- **A match lasts up to 60 seconds.** After that it is a draw. *Added on 2026-12-25, before any league had been played: the spec had 20 seconds for hopping and 30 for the log, but most matches between equals ended that way ([D-110](DECISIONS.md), [D-111](DECISIONS.md)). The fighters on the log practised with 30 seconds, all of them.*
 - **The table.** A win is one point, a draw half a point. Whoever has the most points is first.
 - **Is the first one really the best?** We only say so if its lead over everybody else is larger than the margin of error of that lead (95%). Among five equally strong players this happens in fewer than 5 of 100 leagues; `tests/league.test.ts` repeats that 400 times. Otherwise we name those whose distance could be chance.
 - **Pure luck is not a player.** Everybody also meets the untrained brain 100 times. These matches give no points; they only show what 1000 points of strength mean.

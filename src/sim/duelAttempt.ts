@@ -424,13 +424,13 @@ export class Duels {
     this.senses = new Senses(this.sim);
   }
 
-  /** `moment` is called after every fiftieth of a second, and when it is over. */
-  match(actors: readonly [Actor, Actor], seed: number, record = false, moment?: (people: readonly [Hopper, Hopper]) => void): Match {
+  /** `limit`: a draw after so many seconds. `moment` is called after every fiftieth of a second, and when it is over. */
+  match(actors: readonly [Actor, Actor], seed: number, { limit, record = false, moment }: { limit?: number; record?: boolean; moment?: (people: readonly [Hopper, Hopper]) => void } = {}): Match {
     const { sim, senses, last } = this;
     const before = sim.totalSteps;
     sim.reset(seed);
     senses.begin();
-    const judge = new DuelJudge();
+    const judge = new DuelJudge(limit);
     const people = senses.people as readonly [Hopper, Hopper];
     const frames: Float32Array[] = record ? [sim.qposCopy()] : [];
     for (const l of last) l.fill(0);
@@ -537,7 +537,7 @@ export class DuelAttempts implements EventSim {
       parts.jerk -= (w.jerk * jerk * CONTROL_DT) / DUEL_MOVES;
       parts.effort -= (w.effort * effort * CONTROL_DT) / PERSON_JOINTS.length;
     };
-    const m = this.duels.match(me === 0 ? [learner, opponent] : [opponent, learner], seed, opt.record, moment);
+    const m = this.duels.match(me === 0 ? [learner, opponent] : [opponent, learner], seed, { limit: opt.matchTime, record: opt.record, moment });
     const won = m.winner === me;
     const draw = m.winner === null;
     if (!m.void) {

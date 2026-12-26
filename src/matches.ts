@@ -1,5 +1,5 @@
 // The matches of the hopping duel or (?event=roll) of log rolling: any stored brain against any other one, simulated here and now.
-import { placeFor } from './sim/attempt.ts';
+import { MATCH_TIME, placeFor } from './sim/attempt.ts';
 import { type Fight, battleOf } from './sim/battles.ts';
 import { Figure } from './stage/figure.ts';
 import { MainStage } from './stage/mainStage.ts';
@@ -91,6 +91,8 @@ function brain({ ai, generation }: Fighter): Promise<Brain> {
   known.catch(() => brains.delete(name));
   return known;
 }
+/** Against its own past, everybody fights with the limit it practised with: that gives its recorded matches again. */
+const limitFor = (a: Fighter, b: Fighter): number => (a.ai === b.ai && aiOf(a)?.matchTime) || MATCH_TIME;
 /** The next match of the two who are chosen. The same start is played from both sides, one after the other. */
 async function play(wanted?: number): Promise<void> {
   if (!blue || !white) return;
@@ -99,7 +101,7 @@ async function play(wanted?: number): Promise<void> {
   try {
     const both = (await Promise.all([brain(blue), brain(white)])) as [Brain, Brain];
     if (waiting !== mine) return;
-    worker.postMessage({ ask: mine.ask, brains: mine.place === 0 ? both : [both[1], both[0]], seed: start } satisfies Ask);
+    worker.postMessage({ ask: mine.ask, brains: mine.place === 0 ? both : [both[1], both[0]], seed: start, limit: limitFor(mine.blue, mine.white) } satisfies Ask);
   } catch (e) {
     if (waiting === mine) waiting = null;
     fail(e);

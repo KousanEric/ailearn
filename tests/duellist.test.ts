@@ -36,6 +36,20 @@ describe('a match, seen by the one who learns', () => {
     }
     expect(placeFor(10)).not.toBe(placeFor(11));
   });
+  test('when the time is over it is a draw, and costs both half a point', () => {
+    for (const seed of [10, 11]) {
+      const r = world.run([still], seed, { level: 4, weights: only, opponent: falls, matchTime: 0.1 });
+      expect([r.score, r.seconds, r.success, r.failed]).toEqual([-0.5, 0.5, false, null]);
+      expect(r.duration).toBeCloseTo(0.1, 6);
+    }
+    expect(DUEL.matchTime).toBe(60);
+    const { params, norm } = ALGORITHMS.ppo.start(7, DUEL_BRAIN);
+    const task = duelTask(0, [{ params, norm }]);
+    expect(task.matchTime).toBe(60);
+    // The one who plays the matches really gets to know the limit.
+    const [short] = new RolloutWorker(mj).run({ ...task, matchTime: 0.1, id: 0, params, norm, kind: { test: { seeds: [1] } } }).results;
+    expect(short!.duration).toBeCloseTo(0.1, 6);
+  });
   test('every movement gets its points, and together they are the score', () => {
     let [acts, ended] = [0, null as boolean | null];
     const points: number[] = [];

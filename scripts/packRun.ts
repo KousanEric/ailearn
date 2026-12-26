@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { addRow, emptyHistory, keptBrains } from '../src/train/history.ts';
 import { type DuelStatus, duelAi } from '../src/train/duelHistory.ts';
-import { isBattle } from '../src/sim/battles.ts';
+import { BATTLES, isBattle } from '../src/sim/battles.ts';
 import { EVENTS, type EventId } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import type { AlgorithmId } from '../src/train/algorithms/index.ts';
@@ -133,10 +133,11 @@ export function duelStatus(root = FIRST): DuelStatus {
   const names = existsSync(root) ? readdirSync(root).filter((n) => /^\w+-s\d+-duel$/.test(n) && existsSync(`${root}/${n}/log.jsonl`)) : [];
   const ais = names.sort().map((name) => {
     newest = Math.max(newest, ...['log.jsonl', 'now.json'].map((f) => `${root}/${name}/${f}`).filter(existsSync).map((f) => statSync(f).mtimeMs));
-    const { strategy, runSeed, world, budget, event } = readConfig(name, root);
+    const { strategy, runSeed, world, budget, event, duel } = readConfig(name, root) as ExportedRun['config'] & { duel?: { matchTime?: number } };
     if (!isBattle(event)) throw new Error(`nobody fights in ${event}`);
+    const matchTime = duel?.matchTime ?? BATTLES[event].firstTime;
     const now = `${root}/${name}/now.json`;
-    return duelAi({ name, event, strategy, number: runSeed, world, budgetHours: simHours(budget ?? 0) }, readLog(name, root), existsSync(now) ? JSON.parse(readFileSync(now, 'utf8')) : undefined);
+    return duelAi({ name, event, strategy, number: runSeed, world, matchTime, budgetHours: simHours(budget ?? 0) }, readLog(name, root), existsSync(now) ? JSON.parse(readFileSync(now, 'utf8')) : undefined);
   });
   return { secondsSinceUpdate: (Date.now() - newest) / 1000, ais };
 }

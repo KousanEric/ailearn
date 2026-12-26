@@ -2,6 +2,7 @@
 import loadMujoco from '@mujoco/mujoco';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Actor } from '../src/sim/attempt.ts';
+import { BATTLES } from '../src/sim/battles.ts';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
 import { Rng } from '../src/sim/det.ts';
 import { Policy, initialParams, neutralNorm } from '../src/sim/policy.ts';
@@ -23,9 +24,9 @@ function alone(level: 1 | 2 | 3 | 4, seconds: number, change: Change = nothing, 
   for (const t of times(seconds)) if (!j.step({ ...roller(), ...change(t) }, { ...turning, ...log(t) })) break;
   return j;
 }
-function duel(a: Change, b: Change = nothing, log: Log = nothing): RollDuelJudge {
-  const j = new RollDuelJudge();
-  for (const t of times(31)) if (!j.step([{ ...roller(), ...a(t) }, { ...roller(), ...b(t) }], { ...turning, ...log(t) })) break;
+function duel(a: Change, b: Change = nothing, log: Log = nothing, limit?: number): RollDuelJudge {
+  const j = new RollDuelJudge(limit);
+  for (const t of times(61)) if (!j.step([{ ...roller(), ...a(t) }, { ...roller(), ...b(t) }], { ...turning, ...log(t) })) break;
   return j;
 }
 const after = (from: number, what: Partial<Roller>): Change => (t) => (t >= from ? what : {});
@@ -82,11 +83,14 @@ describe('the duel', () => {
     expect(v.seconds).toBeCloseTo(9, 1);
     expect(duel(nothing, nothing, (t) => ({ speed: t % 5 < 4.8 ? 0 : 1 })).verdict!.still).toBe(false); // turned in time
   });
-  test('half a minute without a winner: a draw', () => {
-    const j = duel(nothing, nothing, (t) => ({ speed: 3 * Math.cos(t) }));
-    expect(j.verdict).toMatchObject({ winner: null, still: false, losses: [null, null] });
-    expect(j.verdict!.seconds).toBeCloseTo(30, 2);
-    expect(j.turns).toBe(9); // 30 s of a cosine: it changes sign nine times
+  test('a minute without a winner is a draw, and half a minute in a match from before D-111', () => {
+    // A cosine changes its sign every 3.14 s.
+    for (const [limit, seconds, turns] of [[undefined, 60, 19], [BATTLES.roll.firstTime, 30, 9]] as const) {
+      const j = duel(nothing, nothing, (t) => ({ speed: 3 * Math.cos(t) }), limit);
+      expect(j.verdict).toMatchObject({ winner: null, still: false, losses: [null, null] });
+      expect(j.verdict!.seconds).toBeCloseTo(seconds, 2);
+      expect(j.turns).toBe(turns);
+    }
   });
   test('a match with an impossible foot does not count', () => {
     expect(duel(nothing, nothing, (t) => ({ depth: t > 3 ? 0.006 : 0 })).verdict).toMatchObject({ winner: null, void: 'sank-in' });
@@ -203,11 +207,17 @@ describe('attempts and matches', () => {
   });
   test('the same brains and the same seed give the same match again', () => {
     const duels = new RollDuels(mj);
-    const once = duels.match([brain(1), brain(2)], 5, true);
+    const once = duels.match([brain(1), brain(2)], 5, { record: true });
     expect(once.frames.length).toBe(once.speeds.length);
     duels.match([brain(3), brain(4)], 6);
-    expect(duels.match([brain(1), brain(2)], 5, true)).toEqual(once);
-    expect(new RollDuels(mj).match([brain(1), brain(2)], 5, true)).toEqual(once);
+    expect(duels.match([brain(1), brain(2)], 5, { record: true })).toEqual(once);
+    expect(new RollDuels(mj).match([brain(1), brain(2)], 5, { record: true })).toEqual(once);
+    // A shorter limit only ends the same match earlier.
+    const cut = duels.match([brain(1), brain(2)], 5, { record: true, limit: 0.2 });
+    expect(once.seconds).toBeGreaterThan(0.25);
+    expect(cut).toMatchObject({ winner: null, still: false, losses: [null, null], how: null });
+    expect(cut.seconds).toBeCloseTo(0.2, 6);
+    expect(cut.frames).toEqual(once.frames.slice(0, cut.frames.length));
   });
   test('a brain against itself: no end of the log is better', () => {
     const duels = new RollDuels(mj);

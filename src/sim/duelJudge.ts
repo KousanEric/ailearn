@@ -1,5 +1,6 @@
 // The hopping duel: decides, 250 times per simulated second, who is still in the game.
 // It only sees plain measurements, so every rule can be tested without physics.
+import { MATCH_TIME } from './attempt.ts';
 import { TIMESTEP } from './chairModel.ts';
 import { RING } from './duelModel.ts';
 import type { LevelId } from './judge.ts';
@@ -20,6 +21,7 @@ export const DUEL_RULES = {
   headSpeed: 0.5, // m/s
   /** Both lose within this time: a draw. */
   sameTime: 0.1, // s
+  /** Only for matches from before D-111, which are played again as they were. All newer ones last up to MATCH_TIME. */
   matchTime: 20, // s
   /** Leaning on each other for longer than this: the referee separates them, and they begin again. Short gaps count as leaning. */
   maxClinch: 2, // s
@@ -204,6 +206,12 @@ export class DuelJudge {
   bumps = 0;
   separations = 0;
   verdict: Verdict | null = null;
+  private readonly limit: number;
+
+  /** `limit`: a draw after so many seconds. */
+  constructor(limit: number = MATCH_TIME) {
+    this.limit = limit;
+  }
 
   /** Call once per physics step. 'separate' means: put both back to their places. 'over' means: read the verdict. */
   step(h: readonly [Hopper, Hopper], s: Surroundings): 'go-on' | 'separate' | 'over' {
@@ -232,7 +240,7 @@ export class DuelJudge {
       if (this.lostAt === Infinity) this.lostAt = this.time;
       return this.time - this.lostAt >= R.sameTime - 1e-9 ? end(a.lost ? 1 : 0) : 'go-on';
     }
-    if (this.time >= R.matchTime - 1e-9) return end(null);
+    if (this.time >= this.limit - 1e-9) return end(null);
     if (this.touch > R.maxClinch) {
       this.touch = 0;
       this.gap = Infinity;

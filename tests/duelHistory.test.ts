@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { circles, duelAi, shareAgainst, strengthOf } from '../src/train/duelHistory.ts';
 import type { MatchRow, OfficialRow, PractiseRow } from '../src/train/duellist.ts';
 
-const id = { name: 'ppo-s1-duel', event: 'duel', strategy: 'ppo', number: 1, world: 'x', budgetHours: 3 } as const;
+const id = { name: 'ppo-s1-duel', event: 'duel', strategy: 'ppo', number: 1, world: 'x', matchTime: 60, budgetHours: 3 } as const;
 /** `won` of ten against every opponent. */
 const row = (generation: number, simHours: number, met: Record<number, number>, how: MatchRow['how'] = 'alone'): OfficialRow => {
   const against = Object.entries(met).map(([g, won]) => ({ generation: Number(g), won, drawn: 0, matches: 10 }));

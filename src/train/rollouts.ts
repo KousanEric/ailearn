@@ -19,8 +19,9 @@ export interface Job {
   help?: number;
   params: Float32Array;
   norm: ObsNorm;
-  /** A duel: earlier brains to fight against. Every start has its own one of them. */
+  /** A duel: earlier brains to fight against, and the longest a match may last. Every start has its own opponent. */
   opponents?: readonly Fighter[];
+  matchTime?: number;
   /** Keep the movements, for showing them. */
   record?: boolean;
   /**
@@ -74,7 +75,7 @@ export class RolloutWorker {
     const world = job.opponents ? this.battle(job.event) : this.world(job.event);
     const { brain } = world;
     const opponents = job.opponents?.map((o) => new Policy(o.params, o.norm, brain));
-    const against = (seed: number): Pick<AttemptOptions, 'opponent'> => (opponents ? { opponent: opponents[opponentFor(seed, opponents.length)]! } : {});
+    const against = (seed: number): Pick<AttemptOptions, 'opponent' | 'matchTime'> => (opponents ? { opponent: opponents[opponentFor(seed, opponents.length)]!, matchTime: job.matchTime } : {});
     // Everybody in an attempt has the same brain, but sees and does something different.
     const everybody = <T>(make: (who: number) => T): T[] => Array.from({ length: world.people }, (_, who) => make(who));
     const results: AttemptResult[] = [];

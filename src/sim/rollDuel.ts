@@ -64,13 +64,13 @@ export class RollDuels {
     this.senses = new Senses(this.sim);
   }
 
-  /** `moment` is called after every fiftieth of a second, and when it is over. */
-  match(actors: readonly [Actor, Actor], seed: number, record = false, moment?: () => void): RollMatch {
+  /** `limit`: a draw after so many seconds. `moment` is called after every fiftieth of a second, and when it is over. */
+  match(actors: readonly [Actor, Actor], seed: number, { limit, record = false, moment }: { limit?: number; record?: boolean; moment?: () => void } = {}): RollMatch {
     const { sim, senses, last } = this;
     const before = sim.totalSteps;
     sim.reset(seed);
     senses.begin();
-    const judge = new RollDuelJudge();
+    const judge = new RollDuelJudge(limit);
     const people = senses.people as readonly [Roller, Roller];
     const frames: Float32Array[] = record ? [sim.qposCopy()] : [];
     const speeds: number[] = record ? [sim.speed] : [];
@@ -166,7 +166,7 @@ export class RollDuelAttempts implements EventSim {
       parts.jerk -= (w.jerk * jerk * CONTROL_DT) / ROLL_MOVES;
       parts.effort -= (w.effort * effort * CONTROL_DT) / PERSON_JOINTS.length;
     };
-    const m = this.duels.match(me === 0 ? [learner, opponent] : [opponent, learner], seed, opt.record, moment);
+    const m = this.duels.match(me === 0 ? [learner, opponent] : [opponent, learner], seed, { limit: opt.matchTime, record: opt.record, moment });
     const won = m.winner === me;
     const draw = m.winner === null;
     if (!m.void) {

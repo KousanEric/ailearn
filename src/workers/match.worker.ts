@@ -21,6 +21,8 @@ export interface Ask {
   /** The one in place A, then the one in place B. */
   brains: [Brain, Brain];
   seed: number;
+  /** A draw after so many seconds. */
+  limit: number;
 }
 export type Answer = { type: 'world'; info: ModelInfo; standing: Float32Array } | { type: 'match'; ask: number; match: Fight } | { type: 'error'; message: string };
 
@@ -36,11 +38,11 @@ const fail = (e: unknown): void => post({ type: 'error', message: String(e) });
 ready.catch(fail);
 
 self.onmessage = (e: MessageEvent<Ask>): void => {
-  const { ask, brains, seed } = e.data;
+  const { ask, brains, seed, limit } = e.data;
   const minds = brains.map((b) => new Policy(decodeFloats(b.params), { mean: decodeFloats(b.mean), scale: decodeFloats(b.scale) }, EVENTS[event].brain)) as [Policy, Policy];
   ready
     .then((arena) => {
-      const match = arena.match(minds, seed, true);
+      const match = arena.match(minds, seed, { limit, record: true });
       post({ type: 'match', ask, match }, match.frames.map((f) => f.buffer as ArrayBuffer));
     })
     .catch(fail);

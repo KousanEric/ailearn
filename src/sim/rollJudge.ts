@@ -1,5 +1,6 @@
 // Log rolling: decides, 250 times per simulated second, who is still in the game.
 // It only sees plain measurements, so every rule can be tested without physics.
+import { MATCH_TIME } from './attempt.ts';
 import { TIMESTEP } from './chairModel.ts';
 import type { LevelId } from './judge.ts';
 
@@ -11,6 +12,7 @@ export const ROLL_RULES = {
   maxStill: 5, // s
   /** Both lose within this time: a draw. */
   sameTime: 0.1, // s
+  /** Only for matches from before D-111, which are played again as they were. All newer ones last up to MATCH_TIME. */
   matchTime: 30, // s
   /** A foot this deep in the wood, below the carpet: the simulation has gone wrong. */
   maxDepth: 0.005, // m
@@ -137,6 +139,12 @@ export class RollDuelJudge {
   /** How often the log has changed its direction. */
   turns = 0;
   verdict: RollVerdict | null = null;
+  private readonly limit: number;
+
+  /** `limit`: a draw after so many seconds. */
+  constructor(limit: number = MATCH_TIME) {
+    this.limit = limit;
+  }
 
   /** Call once per physics step. Returns false when the match is over: read the verdict. */
   step(p: readonly [Roller, Roller], s: LogState): boolean {
@@ -163,6 +171,6 @@ export class RollDuelJudge {
       this.way = Math.sign(s.speed);
     }
     if (this.slow > R.maxStill + 1e-9) return end(null, null, true);
-    return this.time >= R.matchTime - 1e-9 ? end(null) : true;
+    return this.time >= this.limit - 1e-9 ? end(null) : true;
   }
 }

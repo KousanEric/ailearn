@@ -1,7 +1,7 @@
 // The league of the hopping duel and of log rolling. Every two players have a room of their own, and a table shows who is the best.
 // Five players make ten pairs, and so ten rooms.
 // Practice is something different: there an AI only meets its own past. Here the brains learn nothing any more.
-import { type How, placeFor } from '../sim/attempt.ts';
+import { type How, MATCH_TIME, placeFor } from '../sim/attempt.ts';
 import type { Arena, BattleId } from '../sim/battles.ts';
 import type { Policy } from '../sim/policy.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
@@ -44,6 +44,8 @@ export interface Room {
 export interface League {
   /** Missing in leagues from before log rolling had one: the hopping duel. */
   event?: BattleId;
+  /** A match was a draw after so many seconds. Missing in leagues from before D-111. */
+  matchTime?: number;
   /** true: nobody has practised a match yet. They only know the basics. */
   basics: boolean;
   players: Player[];
@@ -59,10 +61,10 @@ export const pairs = (names: readonly string[]): [string, string][] => names.fla
 export const starts = (first = LEAGUE_SEEDS): number[] => Array.from({ length: MATCHES }, (_, i) => first + i);
 
 /** All matches of one room. The same brains and the same seeds give the same room again, here and in the browser. */
-export function playRoom(arena: Arena, [a, b]: readonly [string, string], brains: readonly [Policy, Policy], seeds: readonly number[]): Room {
+export function playRoom(arena: Arena, [a, b]: readonly [string, string], brains: readonly [Policy, Policy], seeds: readonly number[], limit = MATCH_TIME): Room {
   const matches = seeds.map((seed): Played => {
     const place = placeFor(seed); // where a begins
-    const m = arena.match(place === 0 ? brains : [brains[1], brains[0]], seed);
+    const m = arena.match(place === 0 ? brains : [brains[1], brains[0]], seed, { limit });
     return { seed, winner: m.winner === null ? null : m.winner === place ? 'a' : 'b', seconds: +m.seconds.toFixed(3), how: m.how, lost: [m.losses[place] ?? null, m.losses[1 - place] ?? null], void: m.void !== null };
   });
   return { a, b, matches };

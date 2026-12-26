@@ -75,6 +75,7 @@ describe('real matches', () => {
     expect(room.matches.every((m) => m.void || m.winner === null || m.lost[m.winner === 'a' ? 1 : 0] !== null)).toBe(true);
     const direct = seeds.map((s) => duels.match(placeFor(s) === 0 ? [x, y] : [y, x], s));
     expect(direct.map((m, i) => (m.winner === null ? null : m.winner === placeFor(seeds[i]!) ? 'a' : 'b'))).toEqual(room.matches.map((m) => m.winner));
+    expect(playRoom(duels, ['x', 'y'], [x, y], seeds, 0.1).matches.map((m) => [m.winner, m.seconds])).toEqual(seeds.map(() => [null, 0.1]));
   });
   test('whoever stays up beats whoever falls, from both sides', () => {
     const still = { act: () => new Float64Array(DUEL_BRAIN.moves) } as unknown as Policy;

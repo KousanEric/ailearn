@@ -12,7 +12,7 @@ import { meetOpponents } from './meetOpponents.ts';
 import type { Fighter, Job } from './rollouts.ts';
 import { type Meeting, pickOpponent, testOpponents } from './strength.ts';
 
-/** Practice between two official tests, in physics steps: one simulated hour. A test is up to 100 matches of 20 seconds, on the log 30. */
+/** Practice between two official tests, in physics steps: one simulated hour. A test is up to 100 matches of up to a minute. */
 export const DUEL_TEST_EVERY = 900_000;
 /** Different opponents in one round of practice. */
 const OPPONENTS = 8;

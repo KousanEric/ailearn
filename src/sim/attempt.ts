@@ -36,6 +36,11 @@ export interface AttemptResult {
  * `alone`: the loser simply lost.
  */
 export type How = 'knocked' | 'dodged' | 'stopped' | 'alone';
+/**
+ * A match that nobody has lost after a minute is a draw. The spec had 20 seconds for hopping and 30 for the log, but two
+ * equally good fighters usually need longer than that, and most of their matches were draws (D-110, D-111).
+ */
+export const MATCH_TIME = 60; // s
 /** The place of the one who learns: 0 = A, 1 = B. Of every two neighbouring seeds one gives each. */
 export const placeFor = (seed: number): 0 | 1 => (seed & 1) as 0 | 1;
 
@@ -62,8 +67,9 @@ export interface AttemptOptions {
   record?: boolean;
   /** Adds up observations for normalisation: [sum..., sum of squares..., count]. */
   obsStats?: Float64Array;
-  /** In a duel: the one who is not learning. */
+  /** In a duel: the one who is not learning, and after how many seconds the match is a draw. */
   opponent?: Actor;
+  matchTime?: number;
   /** One for every person. */
   witnesses?: readonly Witness[];
   /** End as soon as the goal is reached (tests), or play to the time limit (training). */

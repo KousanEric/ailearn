@@ -13,6 +13,8 @@ export interface Order {
   event: BattleId;
   brains: readonly [Fighter, Fighter];
   seeds: number[];
+  /** A draw after so many seconds. */
+  limit: number;
 }
 export interface Delivery {
   id: number;
@@ -21,9 +23,9 @@ export interface Delivery {
 
 const engine = loadMujoco();
 let arena: Arena | null = null;
-parentPort?.on('message', async ({ id, event, brains, seeds }: Order) => {
+parentPort?.on('message', async ({ id, event, brains, seeds, limit }: Order) => {
   const mj = await engine;
   arena ??= BATTLES[event].arena(mj);
   const [a, b] = brains.map(({ params, norm }) => new Policy(params, norm, EVENTS[event].brain)) as [Policy, Policy];
-  parentPort?.postMessage({ id, matches: playRoom(arena, ['a', 'b'], [a, b], seeds).matches } satisfies Delivery);
+  parentPort?.postMessage({ id, matches: playRoom(arena, ['a', 'b'], [a, b], seeds, limit).matches } satisfies Delivery);
 });

@@ -7,6 +7,7 @@
 // THREADS=1 plays one match after the other; the result is the same, it only takes longer.
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
+import { MATCH_TIME } from '../src/sim/attempt.ts';
 import { BATTLES, type BattleId, isBattle } from '../src/sim/battles.ts';
 import { EVENTS } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
@@ -81,7 +82,7 @@ const play = async ([a, b]: readonly [string, string], first?: number): Promise<
         done[id] = await new Promise<Played[]>((ok, fail) => {
           thread.once('error', fail);
           thread.once('message', (d: Delivery) => (thread.off('error', fail), ok(d.matches)));
-          thread.postMessage({ id, event, brains: [brains.get(a)!, brains.get(b)!], seeds: parts[id]! } satisfies Order);
+          thread.postMessage({ id, event, brains: [brains.get(a)!, brains.get(b)!], seeds: parts[id]!, limit: MATCH_TIME } satisfies Order);
         });
       }
     }),
@@ -111,7 +112,7 @@ const names = players.map((p) => p.name);
 const rooms = await playAll(pairs(names));
 const control = await playAll(names.map((name) => [name, BEGINNER] as const));
 for (const t of threads) void t.terminate();
-const league: League = { event, basics, players, rooms, control, groups };
+const league: League = { event, matchTime: MATCH_TIME, basics, players, rooms, control, groups };
 // Everything the page needs, in one folder: the results, and the brains exactly as they have played.
 mkdirSync(`${root}/league`, { recursive: true });
 for (const { name, generation } of players) {
