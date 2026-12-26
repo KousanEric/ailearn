@@ -41,6 +41,15 @@ export type How = 'knocked' | 'dodged' | 'stopped' | 'alone';
  * equally good fighters usually need longer than that, and most of their matches were draws (D-110, D-111).
  */
 export const MATCH_TIME = 60; // s
+/** Plays a match to its end at once, and keeps all its pictures. */
+export function toTheEnd<M extends { frames: Float32Array[] }>(match: Generator<Float32Array, M, void>): M {
+  const frames: Float32Array[] = [];
+  for (;;) {
+    const next = match.next();
+    if (next.done) return { ...next.value, frames };
+    frames.push(next.value);
+  }
+}
 /** The place of the one who learns: 0 = A, 1 = B. Of every two neighbouring seeds one gives each. */
 export const placeFor = (seed: number): 0 | 1 => (seed & 1) as 0 | 1;
 

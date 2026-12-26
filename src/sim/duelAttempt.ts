@@ -1,7 +1,7 @@
 // The hopping duel: one attempt at the basics, alone, and one match of two. Everybody looks 50 times a second,
 // the physics and the judge run 250 times a second. The brain sees the same 74 numbers in both.
 import type { MainModule } from '@mujoco/mujoco';
-import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type How, type RewardParts, noteSeen, placeFor } from './attempt.ts';
+import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type How, type RewardParts, noteSeen, placeFor, toTheEnd } from './attempt.ts';
 import { LEN, STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
 import { Rng, mixSeed, onCircle } from './det.ts';
 import { DUEL_RULES, DuelJudge, HOP_LEVELS, HOP_RULES as H, HopJudge, type Hopper, type Surroundings, type Verdict, hopper } from './duelJudge.ts';
@@ -77,9 +77,13 @@ class Senses {
     this.sensors = d.sensordata as Float64Array;
     this.force = d.actuator_force as Float64Array;
   }
+  /** WASM memory may have grown, and then the old windows into it are gone. */
+  wake(): void {
+    if (this.qpos.length === 0) this.read();
+  }
   /** After everybody was put to a new place. */
   begin(): void {
-    if (this.qpos.length === 0) this.read(); // WASM memory has grown, and the old windows into it are gone
+    this.wake();
     this.wasDown.fill(false);
     this.sim.head.forEach((b, w) => {
       this.headWas[w] = [this.xpos[3 * b]!, this.xpos[3 * b + 1]!];
@@ -90,7 +94,7 @@ class Senses {
 
   /** Call after every physics step. */
   measure(): void {
-    if (this.qpos.length === 0) this.read();
+    this.wake();
     const { sim, xpos, xmat, sensors: s, qvel, around } = this;
     const pulls = sim.data.efc_force as Float64Array;
     this.people.forEach((h, w) => {
@@ -424,19 +428,26 @@ export class Duels {
     this.senses = new Senses(this.sim);
   }
 
-  /** `limit`: a draw after so many seconds. `moment` is called after every fiftieth of a second, and when it is over. */
-  match(actors: readonly [Actor, Actor], seed: number, { limit, record = false, moment }: { limit?: number; record?: boolean; moment?: (people: readonly [Hopper, Hopper]) => void } = {}): Match {
+  /** The whole match at once, see `play`. */
+  match(actors: readonly [Actor, Actor], seed: number, options?: Parameters<Duels['play']>[2]): Match {
+    return toTheEnd(this.play(actors, seed, options));
+  }
+  /**
+   * A little at a time: with `record`, it gives every picture (30 a second) as soon as it is calculated, and the result at
+   * the end. `limit`: a draw after so many seconds. `moment` is called after every fiftieth of a second, and when it is over.
+   */
+  *play(actors: readonly [Actor, Actor], seed: number, { limit, record = false, moment }: { limit?: number; record?: boolean; moment?: (people: readonly [Hopper, Hopper]) => void } = {}): Generator<Float32Array, Match, void> {
     const { sim, senses, last } = this;
     const before = sim.totalSteps;
     sim.reset(seed);
     senses.begin();
     const judge = new DuelJudge(limit);
     const people = senses.people as readonly [Hopper, Hopper];
-    const frames: Float32Array[] = record ? [sim.qposCopy()] : [];
     for (const l of last) l.fill(0);
     let steps = 0;
     let [touched, fair] = [-Infinity, 0];
     let path: number[][] = [];
+    if (record) yield sim.qposCopy();
     while (!judge.verdict) {
       // Both look before either of them moves.
       if (steps % STEPS_PER_ACTION === 0) {
@@ -465,14 +476,17 @@ export class Duels {
         } else if (steps % STEPS_PER_ACTION === 0) path.push([...people[0].foot, ...people[1].foot]);
         fair = steps;
       }
-      if (record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) frames.push(sim.qposCopy());
+      if (record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) {
+        yield sim.qposCopy();
+        senses.wake(); // in the meantime, a match in another ring may have needed more memory
+      }
       if (steps % STEPS_PER_ACTION === 0 || judge.verdict) moment?.(people);
     }
     const verdict = judge.verdict;
     const { winner } = verdict;
     const own = winner !== null && verdict.losses[1 - winner] === 'head';
     const how = winner === null ? null : own ? 'alone' : (fair - touched) * TIMESTEP < HOW.within ? 'knocked' : dodged(path, winner) ? 'dodged' : 'alone';
-    return { ...verdict, seed, how, physicsSteps: sim.totalSteps - before, bumps: judge.bumps, separations: judge.separations, hops: [judge.watch[0].allHops, judge.watch[1].allHops], frames };
+    return { ...verdict, seed, how, physicsSteps: sim.totalSteps - before, bumps: judge.bumps, separations: judge.separations, hops: [judge.watch[0].allHops, judge.watch[1].allHops], frames: [] };
   }
 }
 

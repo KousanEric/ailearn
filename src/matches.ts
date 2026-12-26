@@ -37,12 +37,19 @@ interface Fighter {
   ai: string;
   generation: number;
 }
-interface Showing {
+interface Wish {
+  ask: number;
   blue: Fighter;
   white: Fighter;
-  /** The place in which the one with the blue cloth began. */
+  /** The place in which the one with the blue cloth begins. */
   place: 0 | 1;
-  match: Fight;
+  seed: number;
+}
+interface Showing extends Wish {
+  /** What has been calculated so far. The simulation is always a little ahead of the picture. */
+  frames: Float32Array[];
+  /** null as long as it is not over: nobody knows how it will end. */
+  match: Fight | null;
 }
 let ais: DuelAi[] = [];
 let secondsSinceUpdate = 0;
@@ -54,7 +61,7 @@ let showing: Showing | null = null;
 let problem = '';
 let seed = 0;
 let asked = 0;
-let waiting: { ask: number; blue: Fighter; white: Fighter; place: 0 | 1 } | null = null;
+let waiting: Wish | null = null;
 
 const stage = new MainStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
 stage.event = event;
@@ -72,16 +79,29 @@ worker.onmessage = async ({ data }: MessageEvent<Answer>) => {
     figure = new Figure(event, data.info, await stage.bones);
     figure.pose(data.standing, data.standing, 0);
     stage.scene.add(figure.root);
-  } else if (waiting?.ask === data.ask) {
-    showing = { blue: waiting.blue, white: waiting.white, place: waiting.place, match: data.match };
-    waiting = null;
-    time = 0;
-    const numbers = [showing.blue, showing.white].map((f) => String(f.generation)) as [string, string];
-    if (showing.place === 1) numbers.reverse();
-    figure?.versus(numbers, showing.place);
+    dress();
+  } else {
+    if (waiting?.ask === data.ask) {
+      showing = { ...waiting, frames: [], match: null };
+      waiting = null;
+      time = 0;
+      dress();
+    }
+    if (showing?.ask !== data.ask) return; // nobody wants to see it any more
+    const begins = showing.frames.length === 0;
+    showing.frames.push(...data.frames);
+    showing.match = data.result;
+    if (!begins && !data.result) return; // only more pictures: nothing to write
   }
   update();
 };
+/** The numbers and the colour of the cloth. */
+function dress(): void {
+  if (!showing || !figure) return;
+  const numbers = [showing.blue, showing.white].map((f) => String(f.generation)) as [string, string];
+  if (showing.place === 1) numbers.reverse();
+  figure.versus(numbers, showing.place);
+}
 
 const brains = new Map<string, Promise<Brain>>();
 function brain({ ai, generation }: Fighter): Promise<Brain> {
@@ -97,11 +117,11 @@ const limitFor = (a: Fighter, b: Fighter): number => (a.ai === b.ai && aiOf(a)?.
 async function play(wanted?: number): Promise<void> {
   if (!blue || !white) return;
   const start = wanted ?? ++seed;
-  const mine = (waiting = { ask: ++asked, blue, white, place: placeFor(start) });
+  const mine: Wish = (waiting = { ask: ++asked, blue, white, place: placeFor(start), seed: start });
   try {
     const both = (await Promise.all([brain(blue), brain(white)])) as [Brain, Brain];
     if (waiting !== mine) return;
-    worker.postMessage({ ask: mine.ask, brains: mine.place === 0 ? both : [both[1], both[0]], seed: start, limit: limitFor(mine.blue, mine.white) } satisfies Ask);
+    worker.postMessage({ ring: 0, ask: mine.ask, brains: mine.place === 0 ? both : [both[1], both[0]], seed: start, limit: limitFor(mine.blue, mine.white) } satisfies Ask);
   } catch (e) {
     if (waiting === mine) waiting = null;
     fail(e);
@@ -189,7 +209,7 @@ function update(): void {
   }
   curve.update(ai ? pointsOf(ai) : [], f?.generation ?? null);
   if (!el('panel').hidden && ai) drawTable(ai);
-  Object.assign(document.body.dataset, { generation: f?.generation ?? '', seed: showing?.match.seed ?? '', winner: showing ? String(showing.match.winner) : '', ready: figure !== null });
+  Object.assign(document.body.dataset, { generation: f?.generation ?? '', seed: showing?.seed ?? '', winner: showing?.match ? String(showing.match.winner) : '', ready: figure !== null });
 }
 function drawTable(ai: DuelAi): void {
   const w = words.duels;
@@ -231,7 +251,7 @@ let last = 0;
 const [REST, REPLAY] = [1, 2];
 function sentence({ match: m, blue: a, white: b, place }: Showing, at: number): string {
   const w = words.duels;
-  if (at < m.seconds) return w.now(at);
+  if (!m || at < m.seconds) return w.now(at);
   if (m.void) return w.void;
   if (m.winner === null) return w.draw(m.seconds, m.losses.some((l) => l !== null));
   const why = m.losses[1 - m.winner]!;
@@ -242,8 +262,10 @@ function draw(now: number): void {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   if (showing && figure) {
-    time += dt;
-    const { frames, seconds } = showing.match;
+    const { frames, match } = showing;
+    // Nobody can look further ahead than it has been calculated.
+    time = match ? time + dt : Math.min(time + dt, (frames.length - 1) / 30);
+    const seconds = match?.seconds ?? Infinity;
     const back = Math.min(REPLAY, seconds);
     const again = time - seconds - REST;
     const replaying = again > 0;

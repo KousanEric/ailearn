@@ -1,6 +1,6 @@
 // Log rolling: one match of two, and the same match seen by the one of them who learns.
 import type { MainModule } from '@mujoco/mujoco';
-import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type How, type RewardParts, noteSeen, placeFor } from './attempt.ts';
+import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type How, type RewardParts, noteSeen, placeFor, toTheEnd } from './attempt.ts';
 import { STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import { CONTROL_DT, ROLL_BRAIN, Senses, TORQUE_LIMIT, bell } from './rollAttempt.ts';
@@ -64,19 +64,26 @@ export class RollDuels {
     this.senses = new Senses(this.sim);
   }
 
-  /** `limit`: a draw after so many seconds. `moment` is called after every fiftieth of a second, and when it is over. */
-  match(actors: readonly [Actor, Actor], seed: number, { limit, record = false, moment }: { limit?: number; record?: boolean; moment?: () => void } = {}): RollMatch {
+  /** The whole match at once, see `play`. */
+  match(actors: readonly [Actor, Actor], seed: number, options?: Parameters<RollDuels['play']>[2]): RollMatch {
+    return toTheEnd(this.play(actors, seed, options));
+  }
+  /**
+   * A little at a time: with `record`, it gives every picture (30 a second) as soon as it is calculated, and the result at
+   * the end. `limit`: a draw after so many seconds. `moment` is called after every fiftieth of a second, and when it is over.
+   */
+  *play(actors: readonly [Actor, Actor], seed: number, { limit, record = false, moment }: { limit?: number; record?: boolean; moment?: () => void } = {}): Generator<Float32Array, RollMatch, void> {
     const { sim, senses, last } = this;
     const before = sim.totalSteps;
     sim.reset(seed);
     senses.begin();
     const judge = new RollDuelJudge(limit);
     const people = senses.people as readonly [Roller, Roller];
-    const frames: Float32Array[] = record ? [sim.qposCopy()] : [];
     const speeds: number[] = record ? [sim.speed] : [];
     for (const l of last) l.fill(0);
     let [steps, fastest, maxDepth, going] = [0, 0, 0, true];
     const path: { speeds: number[]; twists: [number, number][] } = { speeds: [], twists: [] };
+    if (record) yield sim.qposCopy();
     while (going) {
       // Both look before either of them moves.
       if (steps % STEPS_PER_ACTION === 0) {
@@ -101,14 +108,15 @@ export class RollDuels {
         path.twists.push([senses.twist(0), senses.twist(1)]);
       }
       if (record && Math.floor(steps * TIMESTEP * 30) > Math.floor((steps - 1) * TIMESTEP * 30)) {
-        frames.push(sim.qposCopy());
         speeds.push(sim.speed);
+        yield sim.qposCopy();
+        senses.wake(); // in the meantime, a match on another log may have needed more memory
       }
       if (whole || !going) moment?.();
     }
     const verdict = judge.verdict!;
     const how = verdict.winner === null ? null : stopped(path.speeds, path.twists, verdict.winner) ? 'stopped' : 'alone';
-    return { ...verdict, seed, how, physicsSteps: sim.totalSteps - before, steps: [judge.watch[0].steps, judge.watch[1].steps], turns: judge.turns, fastest, maxDepth, frames, speeds };
+    return { ...verdict, seed, how, physicsSteps: sim.totalSteps - before, steps: [judge.watch[0].steps, judge.watch[1].steps], turns: judge.turns, fastest, maxDepth, frames: [], speeds };
   }
 }
 

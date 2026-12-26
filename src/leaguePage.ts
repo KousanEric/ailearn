@@ -32,11 +32,12 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', classNam
   Object.assign(document.createElement(tag), { textContent: text, className });
 
 interface Showing {
-  /** Which of the room's matches it is, and what this browser has calculated. */
+  /** Which of the room's matches it is. */
   index: number;
-  match: Fight;
-  /** The states with the first AI of the room always in the first body, whatever end of the ring it began at. */
+  /** What this browser has calculated so far, with the first AI of the room always in the first body, whatever end of the ring it began at. */
   frames: Float32Array[];
+  /** null as long as it is not over. */
+  match: Fight | null;
   seconds: number;
 }
 interface Ring {
@@ -165,18 +166,24 @@ async function main(): Promise<void> {
         stage ??= new LeagueStage(el('canvas') as HTMLCanvasElement, data.info, bones, event);
         return;
       }
-      const ring = rings[data.ask]!;
-      const { match } = data;
-      const official = ring.room.matches[ring.next]!;
+      const ring = rings[data.ring]!;
+      if (ring.asked) {
+        ring.showing = { index: ring.next, frames: [], match: null, seconds: 0 };
+        ring.next = (ring.next + 1) % ring.room.matches.length;
+        ring.asked = false;
+        document.body.dataset['showing'] = String(rings.filter((r) => r.showing).length);
+      }
+      const showing = ring.showing!;
+      const official = ring.room.matches[showing.index]!;
       const place = placeFor(official.seed);
+      showing.frames.push(...(place === 0 ? data.frames : data.frames.map(turned)));
+      const match = (showing.match = data.result);
+      if (!match) return;
       const winner = match.winner === null ? null : match.winner === place ? 'a' : 'b';
       if (winner !== official.winner) {
         el('problem').textContent = words.league.differs;
         document.body.dataset['different'] = String(Number(document.body.dataset['different'] ?? 0) + 1);
       }
-      ring.showing = { index: ring.next, match, frames: place === 0 ? match.frames : match.frames.map(turned), seconds: 0 };
-      ring.next = (ring.next + 1) % ring.room.matches.length;
-      ring.asked = false;
       document.body.dataset['matches'] = String(Number(document.body.dataset['matches'] ?? 0) + 1);
     };
   }
@@ -185,14 +192,14 @@ async function main(): Promise<void> {
     const { seed } = room.matches[next]!;
     const both: [Brain, Brain] = [brains.get(room.a)!, brains.get(room.b)!];
     rings[i]!.asked = true;
-    workers[i % workers.length]!.postMessage({ ask: i, brains: placeFor(seed) === 0 ? both : [both[1], both[0]], seed, limit } satisfies Ask);
+    workers[i % workers.length]!.postMessage({ ring: i, ask: next, brains: placeFor(seed) === 0 ? both : [both[1], both[0]], seed, limit } satisfies Ask);
   }
   function sentence({ room, showing }: Ring): string {
     const w = words.league;
     const { index, match, seconds } = showing!;
     const m = room.matches[index]!;
-    const now = w.match(index + 1, room.matches.length, Math.min(seconds, match.seconds));
-    if (seconds < match.seconds) return now;
+    const now = w.match(index + 1, room.matches.length, Math.min(seconds, match?.seconds ?? Infinity));
+    if (!match || seconds < match.seconds) return now;
     if (match.void) return `${now}. ${words.duels.void}`;
     if (match.winner === null) return `${now}. ${w.draw}`;
     const a = match.winner === placeFor(m.seed);
@@ -205,7 +212,7 @@ async function main(): Promise<void> {
   let last = 0;
   let drawn = 0;
   function draw(now: number): void {
-    const waiting = rings.some((r) => !r.showing && stage?.visible(r.view));
+    const waiting = rings.some((r) => !r.showing?.match && !(r.showing && r.showing.frames.length > 30) && stage?.visible(r.view));
     if (!still || drawn < 3) requestAnimationFrame(draw);
     if (now - last < 31) return; // 30 pictures a second are enough for this many rooms
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -215,10 +222,11 @@ async function main(): Promise<void> {
     rings.forEach((ring, i) => {
       if (!stage!.visible(ring.view)) return; // nobody looks: this room waits
       const { showing } = ring;
-      if (!ring.asked && (!showing || (!still && showing.seconds > showing.match.seconds + REST))) ask(i);
+      if (!ring.asked && (!showing || (!still && showing.match && showing.seconds > showing.match.seconds + REST))) ask(i);
       if (!showing || (still && waiting)) return;
-      showing.seconds = still ? Math.min(1, showing.match.seconds) : showing.seconds + dt;
-      const { frames } = showing;
+      const { frames, match } = showing;
+      // Nobody can look further ahead than it has been calculated.
+      showing.seconds = still ? Math.min(1, match?.seconds ?? 1) : match ? showing.seconds + dt : Math.min(showing.seconds + dt, (frames.length - 1) / 30);
       const f = Math.min(frames.length - 1, showing.seconds * 30);
       const at = Math.floor(f);
       stage!.show(ring.view, frames[at]!, frames[at + 1] ?? frames[at]!, f - at);

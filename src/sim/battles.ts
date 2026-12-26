@@ -34,6 +34,8 @@ export interface Arena {
   readonly sim: EventSim['sim'];
   /** `limit`: a draw after so many seconds, MATCH_TIME if nothing else is said. */
   match(actors: readonly [Actor, Actor], seed: number, options?: { limit?: number; record?: boolean }): Fight;
+  /** The same match a little at a time: with `record`, it gives every picture as soon as it is calculated. Several rings can take turns. */
+  play(actors: readonly [Actor, Actor], seed: number, options?: { limit?: number; record?: boolean }): Generator<Float32Array, Fight, void>;
 }
 interface Battle {
   arena(mj: MainModule): Arena;

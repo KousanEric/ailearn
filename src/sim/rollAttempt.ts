@@ -65,6 +65,10 @@ export class Senses {
     this.sensors = d.sensordata as Float64Array;
     this.force = d.actuator_force as Float64Array;
   }
+  /** WASM memory may have grown, and then the old windows into it are gone. */
+  wake(): void {
+    if (this.qpos.length === 0) this.read();
+  }
   begin(): void {
     this.measure();
     this.speedWas = this.log.speed;
@@ -72,7 +76,7 @@ export class Senses {
   }
   /** Call after every physics step. */
   measure(): void {
-    if (this.qpos.length === 0) this.read(); // WASM memory has grown, and the old windows into it are gone
+    this.wake();
     const { sim, xpos, sensors: s, qvel, log } = this;
     let depth = 0;
     const touch = this.bump >= 0 && s[this.bump]! > 0 ? s[this.bump + SENSOR.pos + 1]! : null;
