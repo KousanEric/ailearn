@@ -19,6 +19,7 @@
       p { margin: 0; color: #5c6662; }
       #state { font-weight: 600; color: #1e2422; }
       #rooms { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }
+      #rooms.alone { grid-template-columns: minmax(0, 1040px); }
       article { display: flex; flex-direction: column; min-height: 420px; }
       .view { flex: 1; min-height: 190px; max-height: 600px; margin: 6px 0 4px; }
       .ais { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
@@ -31,6 +32,7 @@
       .way { color: #1e2422; min-height: 2.8em; }
       .differs { margin-top: 3px; min-height: 4.2em; }
       article > p { font-size: 13px; }
+      .alone .way { min-height: 0; } .alone .differs { display: none; } /* it compares with rooms that are not here */
       .mini { height: 74px; position: relative; }
       .side { text-align: right; }
       .standings { justify-content: flex-start; gap: 8px; min-height: 0; }

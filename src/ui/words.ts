@@ -46,6 +46,8 @@ export interface EventWords {
   /** "Generation 12: ..." `reached`: whole seconds, or steps or metres. */
   held(reached: number, level: LevelId): string;
   notYet: string;
+  /** If only one way of practising takes part, the page compares nothing and must not look as if it did. `why`: the reason. */
+  alone?: { title: string; why: string };
 }
 
 export const EN = {
@@ -134,6 +136,10 @@ export const EN = {
       result: (median, goal, level) => (level === 3 ? `They toss it ${median.toFixed(1)} m high` : `They hold it for ${median.toFixed(1)} s`) + `, goal: ${goal}`,
       held: (n, level) => (level === 3 ? `first time they toss it ${n} m high` : `first time they hold it still for ${n} s`),
       notYet: 'They have not held the dummy still for a second yet.',
+      alone: {
+        title: 'Can three people learn to toss and catch together?',
+        why: 'Only one way of practising takes part: with a coach (PPO). For two others (SAC and TD3) the computers needed 7 to 16 times as long for the same hours of practice, so they would not have finished in time. This event does not compare ways of practising. It shows how far one of them gets.',
+      },
     },
   } as Record<EventId, EventWords>,
   other: '中文',
@@ -382,6 +388,7 @@ export const EN = {
   rooms: {
     title: 'What is the best way to practise?',
     intro: (task: string) => `One task for all rooms: ${task}. Same body, same first brains, same hours of practice. Only the way of practising is different.`,
+    task: (task: string) => `The task: ${task}.`,
     live: 'Training live.',
     asOf: (minutes: number) => `Training on GitHub's computers, as of ${minutes} min ago.`,
     silent: (minutes: number) => `Nobody is practising at the moment. Last news ${minutes < 120 ? `${minutes} min` : `${Math.round(minutes / 60)} h`} ago.`,
@@ -568,6 +575,10 @@ export const ZH: Words = {
       result: (median, goal, level) => (level === 3 ? `本代抛起 ${median.toFixed(1)} 米` : `本代稳住 ${median.toFixed(1)} 秒`) + `，目标：${goal}`,
       held: (n, level) => (level === 3 ? `第一次抛起 ${n} 米` : `第一次稳稳托住 ${n} 秒`),
       notYet: '还没有把假人稳稳托住 1 秒。',
+      alone: {
+        title: '三个人能一起学会抛接吗？',
+        why: '这里只有一种练习方法：有教练（PPO）。另外两种（SAC 和 TD3）练同样多的小时，电脑要花 7 到 16 倍的时间，赶不上截止日期。所以这个项目不比较方法，只看这一种能走多远。',
+      },
     },
   },
   other: 'English',
@@ -762,6 +773,7 @@ export const ZH: Words = {
   rooms: {
     title: '怎样练习最好？',
     intro: (task) => `所有房间同一个任务：${task}。身体一样，起始大脑一样，练习时间一样，只有练习方法不同。`,
+    task: (task) => `任务：${task}。`,
     live: '正在训练。',
     asOf: (minutes) => `正在 GitHub 的机器上训练，这是 ${minutes} 分钟前的进度。`,
     silent: (minutes) => `现在没有 AI 在练，最近的进度是 ${minutes < 120 ? `${minutes} 分钟` : `${Math.round(minutes / 60)} 小时`}前的。`,

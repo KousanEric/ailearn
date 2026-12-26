@@ -137,7 +137,8 @@ async function main(): Promise<void> {
   });
 
   const standings = make('article', '', 'standings');
-  el('rooms').append(standings);
+  if (rooms.length > 1) el('rooms').append(standings);
+  else el('rooms').className = 'alone';
 
   const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, event, info, bones, viewBoxes, PER_VIEW);
   const seats: Seat[] = holds.map(({ id, number, hold, view, place }) => ({
@@ -186,9 +187,11 @@ async function main(): Promise<void> {
   }
   function speak(): void {
     document.documentElement.lang = words.code;
-    document.title = `${words.title} · ${words.rooms.title}`;
-    el('title').textContent = words.rooms.title;
-    el('intro').textContent = `${words.rooms.intro(words.events[event].task)}${climbs ? ` ${words.heights.intro(levels)}` : ''}`;
+    const { task, alone } = words.events[event];
+    const single = rooms.length === 1 ? alone : undefined;
+    document.title = `${words.title} · ${single?.title ?? words.rooms.title}`;
+    el('title').textContent = single?.title ?? words.rooms.title;
+    el('intro').textContent = [single ? words.rooms.task(task) : words.rooms.intro(task), climbs ? words.heights.intro(levels) : '', single?.why].filter(Boolean).join(' ');
     el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${RISKY.includes(event) ? ` ${words.safety}` : ''}`;
     el('events').replaceChildren(
       ...(Object.keys(EVENT_GROUPS) as (keyof typeof EVENT_GROUPS)[]).flatMap((group) => {
