@@ -6,7 +6,8 @@
 // meet, every two of them in a room of their own. Always the newest brain of an AI, never a chosen one. In a trial run
 // it is the one that passed its last exam, or the newest one of somebody who has not passed any.
 // THREADS=1 plays one match after the other; the result is the same, it only takes longer.
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+// A league that counts is also written to leagues/<event>, which belongs to the repository: the website shows it from there.
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import { MATCH_TIME } from '../src/sim/attempt.ts';
@@ -128,12 +129,15 @@ const before = basics ? undefined : await playAll(everybody.map((p) => [p.name, 
 for (const t of threads) void t.terminate();
 const league: League = { event, matchTime: MATCH_TIME, basics, players, absent, rooms, control, before, groups };
 // Everything the page needs, in one folder: the results, and the brains exactly as they have played.
-mkdirSync(`${root}/league`, { recursive: true });
-for (const { name, generation } of players) {
-  const { params, norm } = brains.get(name)!;
-  replaceFile(`${root}/league/${name}.json`, JSON.stringify({ generation, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale) }));
+for (const folder of [`${root}/league`, ...(basics ? [] : [`${import.meta.dirname}/../leagues/${event}`])]) {
+  rmSync(folder, { recursive: true, force: true }); // nobody from an earlier league may stay behind
+  mkdirSync(folder, { recursive: true });
+  for (const { name, generation } of players) {
+    const { params, norm } = brains.get(name)!;
+    replaceFile(`${folder}/${name}.json`, JSON.stringify({ generation, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale) }));
+  }
+  replaceFile(`${folder}/index.json`, JSON.stringify(league));
 }
-replaceFile(`${root}/league/index.json`, JSON.stringify(league));
 
 const lines = table(names, rooms);
 const strength = leagueStrength(rooms, control);
