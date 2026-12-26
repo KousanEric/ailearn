@@ -245,7 +245,7 @@ export class MainStage {
       // Straight at the side of the log, and hardly higher than the feet on it.
       return wide
         ? { at: simToWorld(0, 0, 1.3), far: 7.2, around: -90, above: 3, aside: 0.2 - (this.side * 0.4) / innerWidth, down: 0 }
-        : { at: simToWorld(0, 0, 2.1), far: 11.5, around: -90, above: 3, aside: 0, down: 0 };
+        : { at: simToWorld(0, 0, 2.85), far: 11.5, around: -90, above: 3, aside: 0, down: 0 };
     }
     if (this.layout === LAYOUT.toss) {
       // Room for the highest point above and for all three pairs of feet below.

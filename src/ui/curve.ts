@@ -161,7 +161,7 @@ export class Curve {
     }
     // Several exams in a short time share one label, or nobody could read any of them.
     const write = (group: CurveData['exams']): { text: SVGTextElement; at: number; long: number } => {
-      const text = add('text', { fill: INK, 'font-size': 12 }, this.words.exam(group.map((e) => e.passed), group[0]!.of)) as SVGTextElement;
+      const text = add('text', { fill: INK, 'font-size': 12, stroke: PAPER, 'stroke-width': 4, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, this.words.exam(group.map((e) => e.passed), group[0]!.of)) as SVGTextElement;
       const long = text.getComputedTextLength();
       // To the right of its point if there is room, otherwise to the left, and never over the percentages.
       const x = this.x(group.at(-1)!.generation);

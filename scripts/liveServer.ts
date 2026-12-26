@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { EVENT_IDS } from '../src/sim/events.ts';
-import { ROOTS, duelStatus, eventOf, hasBegun, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
+import { ROOTS, duelStatus, eventOf, hasBegun, hasMatches, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
 
 export function liveServer(): Plugin {
   return {
@@ -22,8 +22,10 @@ export function liveServer(): Plugin {
           const begun = ROOTS.filter(hasBegun);
           if (parts[0] === 'index') return reply(200, begun.map(eventOf));
           const known = (EVENT_IDS as readonly string[]).includes(parts[0] ?? '');
-          const root = known ? begun.find((r) => eventOf(r) === parts[0]) : ROOTS[0];
           const [kind, name = '', generation = ''] = known ? parts.slice(1) : parts;
+          // The newest basics and the matches of an event may lie in different sets of runs.
+          const about = known ? begun.filter((r) => eventOf(r) === parts[0]) : ROOTS.slice(0, 1);
+          const root = (['matches', 'fighter', 'league'].includes(kind ?? '') && about.find(hasMatches)) || about[0];
           if (!root) return reply(404, { error: 'nobody has practised this yet' });
           if (kind === 'status') return reply(200, roomsStatus(root));
           if (kind === 'model') return reply(200, rawFile('model.json', root));

@@ -63,8 +63,18 @@ let seed = 0;
 let asked = 0;
 let waiting: Wish | null = null;
 
-const stage = new MainStage(() => document.querySelector('footer')?.offsetHeight ?? 0);
+const strip = document.querySelector('footer')!;
+const stage = new MainStage(() => strip.offsetHeight);
 stage.event = event;
+// On a phone there is no free corner for the lines about the practice. They stand in the strip, and the picture ends above it.
+const phone = matchMedia('(max-width: 760px)');
+const arrange = (): void => (phone.matches ? strip.prepend(el('status')) : strip.before(el('status')));
+phone.onchange = arrange;
+arrange();
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--strip', phone.matches ? `${strip.offsetHeight}px` : '');
+  dispatchEvent(new Event('resize'));
+}).observe(strip);
 let figure: Figure | null = null;
 const curve = new StrengthCurve(el('curve'), (generation) => blue && choose({ ...blue, generation }, white));
 const worker = new Worker(new URL('./workers/match.worker.ts', import.meta.url), { type: 'module', name: event });

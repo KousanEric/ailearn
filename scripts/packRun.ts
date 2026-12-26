@@ -38,6 +38,8 @@ function readLog(name: string, root: string): readonly any[] {
 }
 /** Has anybody practised in this set of runs yet? */
 export const hasBegun = (root: string): boolean => existsSync(root) && readdirSync(root).some((name) => existsSync(`${root}/${name}/log.jsonl`));
+/** Whether somebody there has begun to fight against their own past. */
+export const hasMatches = (root: string): boolean => readdirSync(root).some((name) => name.endsWith('-duel') && existsSync(`${root}/${name}/log.jsonl`));
 export const readConfig = (name: string, root = FIRST): ExportedRun['config'] =>
   ({ event: 'chair', ...JSON.parse(readFileSync(`${root}/${name}/config.json`, 'utf8')) }); // the first runs did not say which event
 
