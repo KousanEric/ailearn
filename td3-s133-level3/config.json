@@ -1,0 +1,21 @@
+{
+  "event": "duel",
+  "runSeed": 133,
+  "level": 3,
+  "world": "8f7143e1",
+  "strategy": "td3",
+  "weights": {
+    "alive": 0.2,
+    "upright": 0.5,
+    "spot": 0.5,
+    "air": 1,
+    "near": 5,
+    "mark": 3,
+    "slip": 2,
+    "jerk": 0.2,
+    "effort": 0.2,
+    "steady": 0.5
+  },
+  "testEvery": 225000,
+  "budget": 43200000
+}
