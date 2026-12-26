@@ -5,7 +5,7 @@ import { placeFor } from '../src/sim/attempt.ts';
 import { DUEL_BRAIN, Duels } from '../src/sim/duelAttempt.ts';
 import { Policy } from '../src/sim/policy.ts';
 import { ALGORITHMS } from '../src/train/algorithms/index.ts';
-import { BEGINNER, GROUP_SEEDS, LEAGUE_SEEDS, MATCHES, type Played, type Room, closeToLeader, leagueStrength, pairs, playRoom, score, starts, table } from '../src/train/league.ts';
+import { beforeOf, BEGINNER, closeToLeader, GROUP_SEEDS, LEAGUE_SEEDS, leagueStrength, MATCHES, pairs, type Played, playRoom, progress, type Room, score, starts, table } from '../src/train/league.ts';
 
 const FIVE = ['es-s1', 'ppo-s1', 'td3-s1', 'sac-s1', 'mbpo-s1'];
 const played = (seed: number, winner: Played['winner'], isVoid = false): Played => ({ seed, winner, seconds: 3, how: null, lost: [null, null], void: isVoid });
@@ -55,6 +55,15 @@ describe('the table', () => {
       if (closeToLeader(table(FIVE, rooms), rooms).length === 0) clear++;
     }
     expect(clear / 400).toBeLessThan(0.05);
+  });
+  test('an AI is called stronger or weaker than before its matches only if chance hardly ever does that', () => {
+    const rng = new Rng(5);
+    const room = (share: number): Room => pretend(['x', beforeOf('x')], () => share, rng)[0]!;
+    expect([room(0.9), room(0.1)].map(progress)).toEqual(['stronger', 'weaker']);
+    let called = 0;
+    for (let i = 0; i < 2000; i++) if (progress(room(0.5)) !== 'unclear') called++;
+    expect(called / 2000).toBeLessThan(0.05);
+    expect(progress({ matches: [played(1, 'a', true)] })).toBe('unclear'); // nothing but void matches
   });
 });
 

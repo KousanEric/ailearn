@@ -86,6 +86,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 - **The table.** A win is one point, a draw half a point. Whoever has the most points is first.
 - **Is the first one really the best?** We only say so if its lead over everybody else is larger than the margin of error of that lead (95%). Among five equally strong players this happens in fewer than 5 of 100 leagues; `tests/league.test.ts` repeats that 400 times. Otherwise we name those whose distance could be chance.
 - **Pure luck is not a player.** Everybody also meets the untrained brain 100 times. These matches give no points; they only show what 1000 points of strength mean.
+- **Did the matches help?** Every AI that has fought, also one that does not play for its way, meets itself as it was before its first match, 100 times. With more than 60 points it has become stronger, with fewer than 40 weaker, and in between we say that there is no clear difference. Two equally strong brains leave that range in fewer than 5 of 100 cases. These matches give no points either. *Added on 2026-12-26, before any league had been played, but after a first look at three of the five fighters on the log ([D-114](DECISIONS.md)).*
 - **What it does not show.** The league finds the strongest AI. One AI for each way is not enough to say that the way itself is better.
 
 ## Results

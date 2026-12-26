@@ -583,3 +583,17 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *What stays:* the physics, all exams, level 1 and the points. The test is always the full level.
 - *Who takes part.* Only PPO, four new teams, with 96 hours for every level instead of 48. PPO practises about 21 simulated hours in a real hour, SAC and TD3 only 1 to 3, so a single level would keep them busy for days. That makes toss and catch no comparison of ways of practising, and the page has to say so.
 - *Agreed with the user on 25 December.* In a rehearsal of the first round at level 2, a graduate of level 1 reached 61% of the goal on average, and at 75% the drop rises.
+
+**D-114 Did the matches make them stronger? (2026-12-26, before any league had been played)**
+- *What we saw.* Three of the five fighters on the log have finished their 24 hours. We let the newest brain of each meet itself as it was right after the basics: 100 matches, 50 from each side, up to 60 seconds, with starts that are used nowhere else.
+
+| Newest brain against itself before its first match | Won | Drawn | Lost |
+|---|---|---|---|
+| PPO 112 | 73 | 8 | 19 |
+| PPO 111 | 36 | 3 | 61 |
+| TD3 111 | 28 | 9 | 63 |
+
+- *What that means.* Fighting against yourself for a day does not have to make you better. Two of three have lost something that they could do before. The curve of strength on the page of the matches did not show it for PPO 111: it comes from only ten matches for every opponent, and its margin of error is about 230 points.
+- *What we add.* The league plays the same comparison for every AI that has fought, and the page shows it under the table. It gives no points and does not change who plays. The rule for "stronger" and "weaker" is in [EXPERIMENT-EVENTS.md](EXPERIMENT-EVENTS.md). We add it after having seen these three results, and say so there.
+- *Also on the page now:* the ways of practising that have no graduate, by name. The rules promised that, and it was missing.
+- *Both sides are fair.* Against themselves, 100 matches each, the first side won 49, 51 and 34 times and the second side 51, 48 and 39 times. The rest were draws (PPO 112, PPO 111, TD3 111).

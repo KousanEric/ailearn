@@ -4,7 +4,7 @@ import { placeFor } from './sim/attempt.ts';
 import { BATTLES, type Fight, battleOf } from './sim/battles.ts';
 import { loadBones } from './stage/bones.ts';
 import { LeagueStage } from './stage/leagueStage.ts';
-import { BEGINNER, type League, type Player, type Room, closeToLeader, leagueStrength, score, table } from './train/league.ts';
+import { BEGINNER, type League, type Player, type Room, closeToLeader, leagueStrength, progress, score, table } from './train/league.ts';
 import { EN, ZH, type Words } from './ui/words.ts';
 import type { Answer, Ask, Brain } from './workers/match.worker.ts';
 
@@ -102,7 +102,24 @@ async function main(): Promise<void> {
       const p = league.players.find((x) => x.strategy === g.strategy);
       return p ? [w.chosen(short(p), g.players.length)] : [];
     });
-    el('chosen').textContent = chosen.join(' ');
+    const list = (ids: readonly (keyof Words['ways'])[]): string[] => ids.map((id) => words.ways[id].short);
+    const { failed = [], practising = [] } = league.absent ?? {};
+    el('chosen').textContent = [...chosen, failed.length ? w.failed(list(failed)) : '', practising.length ? w.practising(list(practising)) : ''].filter(Boolean).join(' ');
+    // Did the matches help? This is about everybody who has fought, not only about the players of the league.
+    const everybody = new Map([...league.groups.flatMap((g) => g.players), ...league.players].map((p) => [p.name, p]));
+    const before = league.before ?? [];
+    el('before').hidden = before.length === 0;
+    if (!before.length) return;
+    el('before-title').textContent = w.before;
+    el('before-note').textContent = w.beforeNote(before[0]!.matches.length);
+    const share = (r: Room): number => ((s) => (s.a + s.drawn / 2) / Math.max(1, s.a + s.b + s.drawn))(score([r]));
+    el('before-table').replaceChildren(
+      row([w.ai, w.nowIs, w.record], 'th'),
+      ...[...before].sort((x, y) => share(y) - share(x)).map((r) => {
+        const s = score([r]);
+        return row([make('b', short(everybody.get(r.a)!)), w.progress[progress(r)], `${s.a}, ${s.drawn}, ${s.b}`]);
+      }),
+    );
   }
   function speak(): void {
     const w = words.league;
@@ -127,6 +144,8 @@ async function main(): Promise<void> {
     speak();
   };
 
+  // The fewer rooms, the larger their pictures.
+  el('rooms').className = (league?.rooms.length ?? 0) <= 3 ? 'three' : (league?.rooms.length ?? 0) <= 6 ? 'six' : '';
   for (const room of league?.rooms ?? []) {
     const box = make('article');
     const heading = make('h2');

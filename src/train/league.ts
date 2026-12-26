@@ -13,6 +13,8 @@ export const MATCHES = 100;
 export const LEAGUE_SEEDS = 4_000_000;
 /** Those of the matches that decide who plays for a way of practising. */
 export const GROUP_SEEDS = 5_000_000;
+/** The same AI as it was after the basics, before the first of its matches. */
+export const beforeOf = (name: string): string => `${name}-before`;
 /** The control group: a brain that has never practised anything. It is not a player, its matches only show what 1000 points mean. */
 export const BEGINNER = 'generation-0';
 
@@ -49,9 +51,13 @@ export interface League {
   /** true: nobody has practised a match yet. They only know the basics. */
   basics: boolean;
   players: Player[];
+  /** Ways of practising without a graduate: they have failed the basics, or they are still at it. */
+  absent?: { failed: AlgorithmId[]; practising: AlgorithmId[] };
   rooms: Room[];
   /** Everybody against the beginner. These are not rooms of the league. */
   control: Room[];
+  /** Everybody, also who does not play in the league, against itself before its first match. No points either. Missing in trial runs. */
+  before?: Room[];
   /** Ways of practising with several AIs: the rooms in which they found out who plays for them. */
   groups: { strategy: AlgorithmId; players: Player[]; rooms: Room[] }[];
 }
@@ -78,6 +84,16 @@ export function score(rooms: readonly Pick<Room, 'matches'>[]): Score {
   const all = rooms.flatMap((r) => r.matches).filter((m) => !m.void);
   const count = (w: Played['winner']): number => all.filter((m) => m.winner === w).length;
   return { a: count('a'), b: count('b'), drawn: count(null) };
+}
+/**
+ * Has a become stronger than b, which is the same AI before its first match? In 100 matches two equally strong brains
+ * get 40 to 60 points each, more than 19 times out of 20. Only outside of that do we call it a change.
+ */
+export function progress(room: Pick<Room, 'matches'>): 'stronger' | 'weaker' | 'unclear' {
+  const { a, b, drawn } = score([room]);
+  const n = a + b + drawn;
+  const lead = n ? (a + drawn / 2) / n - 0.5 : 0;
+  return Math.abs(lead) <= 1 / Math.sqrt(Math.max(1, n)) + 1e-9 ? 'unclear' : lead > 0 ? 'stronger' : 'weaker'; // two standard errors
 }
 const meetings = (rooms: readonly Room[]): Meeting[] =>
   rooms.flatMap(({ a, b, matches }) => {
