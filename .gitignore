@@ -7,3 +7,5 @@ public/rooms/
 public/matches/
 public/league/
 shots/
+# short-lived copies of my measuring tools
+scripts/_*
