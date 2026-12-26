@@ -1,0 +1,20 @@
+{
+  "event": "duel",
+  "runSeed": 112,
+  "level": 4,
+  "world": "5b2a43fe",
+  "strategy": "ppo",
+  "weights": {
+    "alive": 0.2,
+    "upright": 0.5,
+    "spot": 0.5,
+    "air": 1,
+    "near": 5,
+    "mark": 3,
+    "slip": 2,
+    "jerk": 0.2,
+    "effort": 0.2
+  },
+  "testEvery": 225000,
+  "budget": 43200000
+}
