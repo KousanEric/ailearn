@@ -22,11 +22,11 @@ Different sports suit different kinds of training, so every event looks for its 
 | Event | What has to be learned | How far it is (26 December 2026) |
 |---|---|---|
 | Tipping a chair | tip it back 12° or more for 10 seconds | finished: 60 AIs, all five ways of practising beat pure luck, no way is clearly the best |
-| Back to back | two people get up from the floor together | the final is running: 25 of 30 AIs have finished, five of them can stand up together even when one partner is heavier |
-| Three-legged race | 10 m in 15 seconds with two legs tied together | all three PPO pairs of the qualifier finished the race, the final with 30 AIs has begun |
-| Hopping duel | hop on one leg and knock the other one over | seven PPO AIs have learned the basics, two of them have fought against their own past; the last round of the basics is running for SAC, TD3 and MBPO |
+| Back to back | two people get up from the floor together | finished: five of 30 teams can stand up together even when one partner is heavier; three ways of practising beat pure luck, no way is clearly the best |
+| Three-legged race | 10 m in 15 seconds with two legs tied together | in the final all five PPO pairs have finished the race; SAC, TD3 and MBPO are still practising |
+| Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past; SAC, TD3 and MBPO are still practising the basics |
 | Log rolling | two people on one log, whoever falls first loses | the first league has been played: PPO 112 won all 200 matches. SAC and TD3 had forgotten how to stand on a free log while they practised on one with a motor |
-| Toss and catch | three people toss a 20 kg practice dummy and catch it | one PPO team catches the dummy from 0.3 m above their arms and holds it, 165 times out of 200; from 0.8 m nobody can do it yet |
+| Toss and catch | three people toss a 20 kg practice dummy and catch it | two PPO teams catch the dummy from 0.8 m above their arms and hold it, one of them 158 times out of 200; nobody can toss it yet |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 

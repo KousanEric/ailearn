@@ -645,3 +645,28 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 
 - *But two of them do not beat each other any more.* Against itself PPO 122 drew 98 of 100 matches and PPO 123 drew 99: both keep hopping for the whole minute. PPO 121 against itself: 36 wins from one side, 38 from the other, 26 draws. So the ring is fair for PPO 121. For the other two there are only two decided matches and one, too few to say anything about fairness.
 - *What we do not change.* This was the last round of settings. A draw is a real result: whoever cannot be pushed over has learned something. The league will show whether they can also win.
+
+**D-117 Back to back: the final is finished. (2026-12-26)** 30 teams (six rooms, five in each), up to 36 hours for every level, 1.2 million tries.
+
+| | Levels learned by the five teams (of 3) | The middle one |
+|---|---|---|
+| SAC | 3 3 1 1 1 | level 1 after 0.5 h |
+| TD3 | 3 1 1 1 1 | level 1 after 0.5 h |
+| PPO | 3 3 1 1 1 | level 1 after 4.0 h |
+| ES | 1 1 1 1 0 | level 1 after 2.5 h |
+| GRPO | 1 0 0 0 0 | none |
+| Pure luck | 0 0 0 0 0 | none |
+
+- *The answers, by the rules written down before.* We only call a difference clear if at least 23 of 25 pairs agree. PPO, TD3 and SAC are clearly better than pure luck (25 of 25 pairs each). ES (22.5) and GRPO (15) are not. There is no clear difference between PPO and ES (15 of 25), SAC and PPO (18) or SAC and TD3 (20). So no way of practising is clearly the best, as in the chair.
+- *Five teams learned everything,* also to get up when one partner is heavier. We tested them again on 200 starts that were never used before:
+
+| | Exam of level 3 | How many exams it needed there | Fresh starts, of 200 |
+|---|---|---|---|
+| SAC 1 | 90 | 1 | 179 (89.5%) |
+| SAC 3 | 88 | 2 | 171 (85.5%) |
+| TD3 4 | 83 | 1 | 177 (88.5%) |
+| PPO 4 | 85 | 2 | 164 (82%) |
+| PPO 1 | 80 | 4 | 138 (69%) |
+
+- *A pass can be luck.* PPO 1 took the exam of level 2 22 times and that of level 3 four times before it passed, and on fresh starts it is clearly below 80%. Whoever may repeat an exam often enough passes it one day. We knew that when we wrote the rules, and that is why we publish the second number. The result of the final does not change.
+- *Steps up did not hurt here.* SAC and TD3 passed 17 to 20 of 20 tests right after they had entered level 3, and most of the skill stayed (SAC 3 went down to 10 before it passed). In the hopping duel it was gone after a quarter of an hour. We are looking for the reason.

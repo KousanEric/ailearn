@@ -92,7 +92,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 
 ## Results
 
-*As of 25 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
+*As of 26 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
 
 **The qualifiers.** Every way of practising has three AIs, and 45 points are possible.
 
@@ -101,8 +101,12 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 | Back to back ([D-100](DECISIONS.md)) | 14 | 44 | 37 | 6 | 12 | 22 | MBPO |
 | Three-legged race ([D-107](DECISIONS.md)) | 45 | 32 | 16 | 27 | 8 | 7 | ES |
 
-In the race two MBPO teams are still practising. However they end, the same five go to the final.
+The race qualifier ended with three MBPO teams at level 2, before they had used up their hours. That changes nothing about the five.
 
 **The first league on the log** ([D-115](DECISIONS.md)). PPO 112 won all 200 matches, TD3 111 got 98.5 points of 200 and SAC 111 1.5. But SAC and TD3 had almost forgotten the free log before their first match, because they had practised with a motor last. So this league shows who is the strongest now, not which way of practising learns to fight best.
 
-**The finals.** Back to back (`backs-final-human`) is running, the race (`race-final-human`) is waiting in the queue. `RUNS=runs/backs-final-human node scripts/compare.ts` answers the questions by the rules above, and the page shows an answer only when all AIs that belong to the question have finished. H4 cannot be asked in back to back, because MBPO is not in that final, and H2 not in the race, because ES is not in it. We wrote this program when 25 of the 30 AIs of back to back had finished. It only counts pairs, as the rules above say.
+**The final of back to back** ([D-117](DECISIONS.md)). PPO, TD3 and SAC are clearly better than pure luck (25 of 25 pairs each), ES (22.5) and GRPO (15) are not. H2, H3 and H5: no clear difference (15, 18 and 20 of 25 pairs, 23 are needed). Five of 30 teams learned all three levels: SAC 1, SAC 3, TD3 4, PPO 1 and PPO 4.
+
+**The final of the race** (`race-final-human`) is running. All five PPO teams have already learned all five levels; SAC, TD3 and MBPO are still practising.
+
+**How the answers are found.** `RUNS=runs/backs-final-human node scripts/compare.ts` answers the questions by the rules above, and the page shows an answer only when all AIs that belong to the question have finished. H4 cannot be asked in back to back, because MBPO is not in that final, and H2 not in the race, because ES is not in it. We wrote this program when 25 of the 30 AIs of back to back had finished. It only counts pairs, as the rules above say.
