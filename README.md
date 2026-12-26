@@ -48,9 +48,13 @@ How the rooms differ, in everyday words, and the rules of the experiment, writte
 You need [Node.js](https://nodejs.org) 24 or newer.
 
 ```sh
+git clone --single-branch https://github.com/KousanEric/ailearn.git
+cd ailearn
 npm install
 npm run dev        # then open the address it prints
 ```
+
+Please keep `--single-branch`: that is a download of about 5 MB. Without it, git also fetches every brain of every experiment, more than 1 GB.
 
 - `index.html`: train one AI in your own browser. Pause, look back at any earlier brain, test it again.
 - `rooms.html`: watch all rooms next to each other while the trainer below is running.
