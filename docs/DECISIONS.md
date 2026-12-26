@@ -670,3 +670,10 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 
 - *A pass can be luck.* PPO 1 took the exam of level 2 22 times and that of level 3 four times before it passed, and on fresh starts it is clearly below 80%. Whoever may repeat an exam often enough passes it one day. We knew that when we wrote the rules, and that is why we publish the second number. The result of the final does not change.
 - *Steps up did not hurt here.* SAC and TD3 passed 17 to 20 of 20 tests right after they had entered level 3, and most of the skill stayed (SAC 3 went down to 10 before it passed). In the hopping duel it was gone after a quarter of an hour. We are looking for the reason.
+
+**D-118 Log rolling: ten of twelve AIs have finished the basics, and two get the rest of their hours. (2026-12-26)**
+- *The points by the rule written before the start:* PPO, SAC and TD3 16 of 20 each, MBPO 6, ES and GRPO 3 each. Five AIs passed all four levels (PPO 111 and 112, TD3 111 and 112, SAC 111), SAC 112 passed three, MBPO 112 one, and the other five none.
+- *A tie that the rule cannot break.* One way should drop out, but ES and GRPO are exactly equal: neither of them learned even to stand on the locked log, so there is no better AI among them either. We do not invent a new rule afterwards. It changes nothing: only graduates play in the league, so neither of them has a place in it, and the page names both as not having passed.
+- *MBPO has not had its 48 hours.* It thinks so long that the 21 hours of computing for one AI were used up after 40.8 hours of practice (MBPO 111, level 1) and 37.3 hours (MBPO 112, level 2). The rule says 48 hours for every level, for everybody. So both go on where they stopped (`roll-basics-2-more`), as was decided for the race in D-107.
+- *One difference:* they go on with the program of today, in which the sling waits for 16 tries before it carries less (D-105). That can only help them.
+- *What can still change:* MBPO keeps its fourth place in any case, because ES and GRPO have finished. If one of the two passes all four levels, it fights for 24 hours like the others, and the league is played again.

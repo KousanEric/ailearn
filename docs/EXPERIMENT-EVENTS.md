@@ -103,6 +103,8 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 
 The race qualifier ended with three MBPO teams at level 2, before they had used up their hours. That changes nothing about the five.
 
+**The basics on the log** ([D-118](DECISIONS.md)). Every way has two AIs, and 20 points are possible: PPO, SAC and TD3 16 each, MBPO 6, ES and GRPO 3 each. ES and GRPO share the last place, and our rule cannot separate them, because none of their four AIs passed even one level. That does not touch the league, where only graduates play. The two AIs of MBPO are still practising, because their computing time ended before their 48 hours.
+
 **The first league on the log** ([D-115](DECISIONS.md)). PPO 112 won all 200 matches, TD3 111 got 98.5 points of 200 and SAC 111 1.5. But SAC and TD3 had almost forgotten the free log before their first match, because they had practised with a motor last. So this league shows who is the strongest now, not which way of practising learns to fight best.
 
 **The final of back to back** ([D-117](DECISIONS.md)). PPO, TD3 and SAC are clearly better than pure luck (25 of 25 pairs each), ES (22.5) and GRPO (15) are not. H2, H3 and H5: no clear difference (15, 18 and 20 of 25 pairs, 23 are needed). Five of 30 teams learned all three levels: SAC 1, SAC 3, TD3 4, PPO 1 and PPO 4.

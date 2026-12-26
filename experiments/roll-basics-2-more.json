@@ -1,0 +1,9 @@
+{
+  "why": "Log rolling: the two AIs of MBPO go on where roll-basics-2 stopped (D-118). It thinks so long that the four sittings of GitHub ended before the 48 hours that everybody gets for a level. The same rooms, seeds, hours and levels.",
+  "event": "roll",
+  "rooms": ["mbpo"],
+  "seeds": [111, 112],
+  "hours": 48,
+  "climb": 4,
+  "from": "51678112620"
+}
