@@ -52,8 +52,10 @@
       a { color: #1f4e79; }
       #language { font: inherit; color: #1e2422; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
       :focus-visible { outline: 2px solid #1e2422; outline-offset: 2px; }
-      #events { display: flex; gap: 22px; border-bottom: 1px solid #cfd2c8; }
-      #events a { padding: 4px 0 6px; font-size: 16px; color: #5c6662; text-decoration: none; margin-bottom: -1px; border-bottom: 3px solid transparent; }
+      #events { display: flex; flex-wrap: wrap; column-gap: 44px; border-bottom: 1px solid #cfd2c8; }
+      #events span { display: flex; flex-wrap: wrap; column-gap: 18px; align-items: baseline; }
+      #events small { font-size: 12px; color: #5c6662; }
+      #events a { white-space: nowrap; padding: 4px 0 6px; font-size: 16px; color: #5c6662; text-decoration: none; margin-bottom: -1px; border-bottom: 3px solid transparent; }
       #events a[aria-current] { color: #1e2422; font-weight: 600; border-color: #1f4e79; }
       #events[hidden] { display: none; }
       #note { font-size: 12px; max-width: 130ch; }

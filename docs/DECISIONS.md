@@ -545,5 +545,6 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 | PPO 112 | 7 | 0 | 30.0 s |
 | PPO 102 (pilot) | 13 | 2 | 40.5 s |
 
-- *What follows from it* is for the user to decide, because the 30 seconds come from the spec. Our proposal: 60 seconds in the league. Nobody would have to practise again, and no result is touched, because the league has not been played yet.
+- *Hopping is the same story.* There a match ends after 20 seconds. The two pilots of `duel-battles-2`, 20 matches each against themselves: PPO 101 drew 11 of them, with 60 seconds only 2. PPO 102 drew 14, with 60 seconds 8. Against each other, with 60 seconds, nobody drew: 15 to 5 for PPO 101.
+- *What follows from it* is for the user to decide, because both limits come from the spec. Our proposal: 60 seconds for every match in both duels. The fighters on the log would not have to practise again, and no result is touched, because no league has been played yet.
 - *The page.* The questions H1 to H5 are now answered on the pages of back to back and the three-legged race too, as [EXPERIMENT-EVENTS.md](EXPERIMENT-EVENTS.md) had promised. Only questions whose ways of practising are both in the final are asked, and nothing is answered before all AIs of the question have finished.

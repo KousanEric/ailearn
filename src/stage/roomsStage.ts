@@ -11,14 +11,14 @@ import { PageViews } from './pageViews.ts';
 import { LANE, Track } from './track.ts';
 
 /** Metres from one attempt to the next, and how much the lanes are apart: someone falling backwards must not land in a neighbour. */
-const LAYOUT: Record<EventId, { step: number; lanes: readonly [number, number]; high: number }> = {
+const LAYOUT: Record<EventId, { step: number; lanes: readonly [number, number]; high: number; middle?: number }> = {
   chair: { step: 1, lanes: [-0.35, 0.45], high: 1.76 },
   backs: { step: 1.5, lanes: [-0.35, 0.45], high: 1.95 },
   // Runners are next to each other in their own lanes. The width is what the camera sees of that from the front.
   race: { step: LANE * 0.79, lanes: [0, 0], high: 2.2 },
   duel: { step: 1.2, lanes: [-0.35, 0.45], high: 1.95 },
   // Every log points away from the viewer, so that several fit next to each other. The person stands at its far end.
-  roll: { step: 1.5, lanes: [0, 0], high: 2.7 },
+  roll: { step: 1.5, lanes: [0, 0], high: 3, middle: 1.2 },
   toss: { step: 2.5, lanes: [0, 0], high: 2.9 },
 };
 
@@ -32,13 +32,16 @@ export class RoomsStage {
   /** Metres that have to be visible: fewer figures are shown from closer by. */
   private readonly width: number;
   private readonly high: number;
+  /** The height that the camera looks at: on a log everybody stands higher up. */
+  private readonly middle: number;
   private readonly racing: boolean;
 
   constructor(canvas: HTMLCanvasElement, event: EventId, info: ModelInfo, bones: Bones, views: HTMLElement[], perView: number) {
     this.views = views;
-    const { step, lanes, high } = LAYOUT[event];
+    const { step, lanes, high, middle = 0.74 } = LAYOUT[event];
     this.width = 0.6 + perView * step;
     this.high = high;
+    this.middle = middle;
     this.racing = event === 'race';
     this.page = new PageViews(canvas);
     this.gym = new Gym(this.page.renderer, this.scene, 'crowd');
@@ -86,7 +89,7 @@ export class RoomsStage {
         camera.lookAt(simToWorld(x, 0, 0.8));
       } else {
         camera.position.copy(simToWorld(0.9, -distance - 0.6, 1.35));
-        camera.lookAt(simToWorld(0, 0, 0.74));
+        camera.lookAt(simToWorld(0, 0, this.middle));
       }
       camera.updateProjectionMatrix();
       page.draw(b, this.scene, camera);

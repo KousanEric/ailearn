@@ -1,5 +1,5 @@
 // The rooms, each with a few AIs that practise in the same way. All movements and numbers come from the trainer.
-import { EVENTS, EVENT_IDS, type EventId, unitOf } from './sim/events.ts';
+import { EVENTS, EVENT_GROUPS, type EventId, unitOf } from './sim/events.ts';
 import { isBattle } from './sim/battles.ts';
 import type { ModelInfo } from './sim/modelInfo.ts';
 import type { CrowdMember } from './stage/figure.ts';
@@ -43,6 +43,9 @@ const choice = {
   },
 };
 let words = choice.words;
+/** Whoever tries these at home may get hurt. The page says that they are only a simulation. */
+const RISKY: readonly EventId[] = ['chair', 'duel', 'roll', 'toss'];
+
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { textContent: text, className });
 
@@ -154,7 +157,7 @@ async function main(): Promise<void> {
     const w = words.rooms;
     const ago = status.secondsSinceUpdate;
     const over = status.ais.length > 0 && status.ais.every((a) => a.finished);
-    el('state').textContent = over ? w.finished : !LIVE ? w.stopped : ago < 90 ? w.live : ago < 900 ? w.asOf(Math.round(ago / 60)) : w.stopped;
+    el('state').textContent = over ? w.finished : !LIVE ? w.stopped : ago < 90 ? w.live : (ago < 900 ? w.asOf : w.silent)(Math.round(ago / 60));
     const attempts = status.ais.reduce((n, a) => n + a.attempts, 0);
     el('progress').textContent = w.attempts(attempts);
     document.body.dataset['attempts'] = String(attempts);
@@ -186,12 +189,17 @@ async function main(): Promise<void> {
     document.title = `${words.title} · ${words.rooms.title}`;
     el('title').textContent = words.rooms.title;
     el('intro').textContent = `${words.rooms.intro(words.events[event].task)}${climbs ? ` ${words.heights.intro(levels)}` : ''}`;
-    el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${event === 'chair' ? ` ${words.safety}` : ''}`;
+    el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${RISKY.includes(event) ? ` ${words.safety}` : ''}`;
     el('events').replaceChildren(
-      ...EVENT_IDS.filter((e) => events.includes(e)).map((e) => {
-        const link = Object.assign(make('a', words.events[e].name), { href: `?event=${e}` });
-        if (e === event) link.setAttribute('aria-current', 'page');
-        return link;
+      ...(Object.keys(EVENT_GROUPS) as (keyof typeof EVENT_GROUPS)[]).flatMap((group) => {
+        const links = EVENT_GROUPS[group].filter((e) => events.includes(e)).map((e) => {
+          const link = Object.assign(make('a', words.events[e].name), { href: `?event=${e}` });
+          if (e === event) link.setAttribute('aria-current', 'page');
+          return link;
+        });
+        const box = make('span');
+        box.append(make('small', words.groups[group]), ...links);
+        return links.length ? [box] : [];
       }),
     );
     el('events').hidden = events.length < 2;

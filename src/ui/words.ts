@@ -55,6 +55,7 @@ export const EN = {
   atLevel: (event: string, level: LevelId) => `${event}, level ${level}`,
   /** A result with its unit. */
   amount: (n: number, unit: Unit) => (unit === 'steps' ? `${n.toFixed(0)} steps` : unit === 'metres' ? `${n.toFixed(1)} m` : unit === 'marks' ? `${n.toFixed(0)} marks` : `${n.toFixed(1)} s`),
+  groups: { balance: 'Balance', teamwork: 'Teamwork', duel: 'Duels' },
   events: {
     chair: {
       name: 'Tipping a chair',
@@ -376,6 +377,7 @@ export const EN = {
     intro: (task: string) => `One task for all rooms: ${task}. Same body, same first brains, same hours of practice. Only the way of practising is different.`,
     live: 'Training live.',
     asOf: (minutes: number) => `Training on GitHub's computers, as of ${minutes} min ago.`,
+    silent: (minutes: number) => `Nobody is practising at the moment. Last news ${minutes < 120 ? `${minutes} min` : `${Math.round(minutes / 60)} h`} ago.`,
     finished: 'Training finished.',
     stopped: 'Training stopped.',
     attempts: (n: number) => `${whole(n)} attempts so far.`,
@@ -480,6 +482,7 @@ export const ZH: Words = {
   eventPick: '项目',
   atLevel: (event, level) => `${event}，第 ${level} 关`,
   amount: (n, unit) => (unit === 'steps' ? `${n.toFixed(0)} 步` : unit === 'metres' ? `${n.toFixed(1)} 米` : unit === 'marks' ? `${n.toFixed(0)} 个点` : `${n.toFixed(1)} 秒`),
+  groups: { balance: '平衡', teamwork: '合作', duel: '对抗' },
   events: {
     chair: {
       name: '翘椅子',
@@ -747,6 +750,7 @@ export const ZH: Words = {
     intro: (task) => `所有房间同一个任务：${task}。身体一样，起始大脑一样，练习时间一样，只有练习方法不同。`,
     live: '正在训练。',
     asOf: (minutes) => `正在 GitHub 的机器上训练，这是 ${minutes} 分钟前的进度。`,
+    silent: (minutes) => `现在没有 AI 在练，最近的进度是 ${minutes < 120 ? `${minutes} 分钟` : `${Math.round(minutes / 60)} 小时`}前的。`,
     finished: '训练结束。',
     stopped: '训练已停止。',
     attempts: (n) => `已经尝试 ${whole(n)} 次。`,

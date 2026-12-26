@@ -23,6 +23,8 @@ import { tossModelXml } from './tossModel.ts';
 
 export const EVENT_IDS = ['chair', 'backs', 'race', 'duel', 'roll', 'toss'] as const;
 export type EventId = (typeof EVENT_IDS)[number];
+/** One person alone, people who help each other, and people who fight each other. */
+export const EVENT_GROUPS = { balance: ['chair'], teamwork: ['backs', 'race', 'toss'], duel: ['duel', 'roll'] } as const satisfies Record<string, readonly EventId[]>;
 
 export type Unit = 'seconds' | 'steps' | 'metres' | 'marks';
 interface EventInfo {

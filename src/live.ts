@@ -75,7 +75,7 @@ function drawNumbers(): void {
   }
   // GitHub's computers send their news every few minutes.
   const [w, ago] = [EN.rooms, secondsSinceUpdate];
-  el('state').textContent = run.finished ? w.finished : ago < 90 ? w.live : ago < 900 ? w.asOf(Math.round(ago / 60)) : w.stopped;
+  el('state').textContent = run.finished ? w.finished : ago < 90 ? w.live : (ago < 900 ? w.asOf : w.silent)(Math.round(ago / 60));
   el('progress').textContent = `Trained to generation ${run.generation}. ${run.attempts.toLocaleString('en')} attempts, about ${run.simHours.toFixed(1)} hours of practice.`;
   document.body.dataset['trainedTo'] = String(run.generation);
   if (chosenRun !== run.name) {
