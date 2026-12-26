@@ -154,12 +154,12 @@ describe('the physics', async () => {
 
 describe('the sling', () => {
   /** Practice in which every attempt gets `reached` seconds far. Notes how much help there was in every round. */
-  const practise = async (reached: number | ((round: number) => number), rounds: number, algorithm = ALGORITHMS.es): Promise<{ l: Learner; helps: (number | undefined)[] }> => {
-    const l = new Learner(algorithm, 1, Infinity, undefined, TASKS.race[1]);
+  const practise = async (reached: number | ((round: number) => number), rounds: number, algorithm = ALGORITHMS.es, task = TASKS.race[1], what: 'help' | 'easier' = 'help'): Promise<{ l: Learner; helps: (number | undefined)[] }> => {
+    const l = new Learner(algorithm, 1, Infinity, undefined, task);
     l.snapshot.counters.nextTest = Infinity;
     const helps: (number | undefined)[] = [];
     const run = async (jobs: Omit<Job, 'id'>[]): Promise<JobResult[]> => {
-      helps.push(jobs[0]!.help);
+      helps.push(jobs[0]!.help && what === 'easier' ? NaN : jobs[0]![what]);
       return jobs.map((job, id) => {
         const tries = Array.from({ length: 'train' in job.kind ? job.kind.train.samples.length : 0 }, (_, i) => i);
         const seconds = typeof reached === 'number' ? reached : reached(helps.length - 1);
@@ -179,6 +179,14 @@ describe('the sling', () => {
   });
   test('stays as it is while practice goes badly', async () => {
     expect((await practise(3, 5)).l.help).toBe(0.6);
+  });
+  test('without a sling, practice can begin like the level below and get harder in ten steps, by the same rule', async () => {
+    const task = { ...TASKS.race[2], sling: undefined, ramp: { steps: 10, enough: 0.75 } };
+    const { l, helps } = await practise(10, 12, ALGORITHMS.es, task, 'easier');
+    expect(helps).toEqual([1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, undefined, undefined]);
+    expect([l.easier, l.help]).toEqual([0, 0]);
+    const slow = (await practise(5, 5, ALGORITHMS.es, task, 'easier')).l;
+    expect([slow.easier, slow.help]).toEqual([1, 0]);
   });
   describe('for a way of practising with a single try in every round', () => {
     const single: Algorithm = { ...ALGORITHMS.es, plan: (...a) => [{ ...ALGORITHMS.es.plan(...a)[0]!, kind: { train: { sigma: 0.1, runSeed: 1, generation: 0, seed: 1, samples: [0] } } }], learn: () => undefined };

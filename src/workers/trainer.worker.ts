@@ -81,7 +81,7 @@ function pack(learner: Learner, rows: readonly Row[]): ExportedCheckpoint | null
   const { params, norm } = mind;
   const vary = learner.algorithm.vary?.(mind);
   const { generation, passed, of, median, best, seconds, attempts, simHours } = t;
-  return { generation, passed, of, median, best, seconds, attempts, simHours, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale), ...(vary && { vary: storeExplore(vary) }), ...(learner.help > 0 && { help: learner.help }) };
+  return { generation, passed, of, median, best, seconds, attempts, simHours, params: encodeFloats(params), mean: encodeFloats(norm.mean), scale: encodeFloats(norm.scale), ...(vary && { vary: storeExplore(vary) }), ...(learner.help > 0 && { help: learner.help }), ...(learner.easier > 0 && { easier: learner.easier }) };
 }
 
 async function train(): Promise<void> {

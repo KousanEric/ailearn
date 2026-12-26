@@ -25,9 +25,9 @@ export interface Counters {
   exams: number;
   goodTests: number;
   best: number;
-  /** Share of the weight that the sling carries during practice, in events that have one. */
+  /** How much the sling carries during practice, or how much of the way to this level is still missing (see Task). */
   help?: number;
-  /** Tries since the last time it was decided about the sling, and how far they got in all. Only while there are too few to decide. */
+  /** Tries since the last time it was decided about that, and how far they got in all. Only while there are too few to decide. */
   waiting?: { tries: number; reached: number };
 }
 /**
@@ -52,6 +52,7 @@ export interface GenerationRow {
   parts: RewardParts;
   bestSeconds: number;
   help?: number;
+  easier?: number;
 }
 export interface TestRow {
   type: 'test';
@@ -94,9 +95,12 @@ export const median = (xs: readonly number[]): number => {
 export const simHours = (steps: number): number => (steps * TIMESTEP) / 3600;
 export const passedCount = (results: readonly AttemptResult[]): number => results.filter((r) => r.success).length;
 
-/** The same AI at the beginning of the next level, or of the duels. Its rounds go on counting; its practice starts at zero. */
-export function graduated(algorithm: Algorithm, mind: Mind, duels = false): Snapshot {
-  algorithm.graduate?.(mind, duels);
+/**
+ * The same AI at the beginning of the next level, or of the duels. Its rounds go on counting; its practice starts at zero.
+ * `same`: it goes on with what it can do already and has nothing new to find, as in the duels or on a ramp.
+ */
+export function graduated(algorithm: Algorithm, mind: Mind, same = false): Snapshot {
+  algorithm.graduate?.(mind, same);
   return { mind, counters: newCounters() };
 }
 
@@ -127,9 +131,16 @@ export class Learner {
   get generation(): number {
     return this.s.mind.round;
   }
+  private get aid(): number {
+    return this.s.counters.help ?? this.task.sling?.first ?? (this.task.ramp ? 1 : 0);
+  }
   /** How much the sling carries in the next round of practice. */
   get help(): number {
-    return this.s.counters.help ?? this.task.sling?.first ?? 0;
+    return this.task.ramp ? 0 : this.aid;
+  }
+  /** How much of the way to this level is still missing in the next round of practice. */
+  get easier(): number {
+    return this.task.ramp ? this.aid : 0;
   }
   get testDue(): boolean {
     return this.s.counters.simSteps >= this.s.counters.nextTest;
@@ -143,20 +154,21 @@ export class Learner {
 
   private async practise(run: RunJobs): Promise<GenerationRow> {
     const { algorithm, seed, s, task } = this;
-    const { help } = this;
-    const done = await run(algorithm.plan(s.mind, seed, help > 0 ? { ...task, help } : task));
+    const { aid, help, easier } = this;
+    const done = await run(algorithm.plan(s.mind, seed, { ...task, ...(help > 0 && { help }), ...(easier > 0 && { easier }) }));
     const results = done.flatMap((r) => r.results);
     algorithm.learn(s.mind, seed, done);
     const c = s.counters;
     c.attempts += results.length;
     c.simSteps += results.reduce((a, r) => a + r.physicsSteps, 0);
-    if (task.sling && help > 0) {
+    const rule = task.ramp ? { less: 1 / task.ramp.steps, enough: task.ramp.enough } : task.sling;
+    if (rule && aid > 0) {
       const tries = (c.waiting?.tries ?? 0) + results.length;
       const reached = results.reduce((a, r) => a + r.seconds, c.waiting?.reached ?? 0);
       if (tries < TRIES_TO_DECIDE) c.waiting = { tries, reached };
       else {
         delete c.waiting;
-        if (reached / tries >= task.sling.enough * levelAt(EVENTS[task.event].goal, task.level)) c.help = Math.max(0, +(help - task.sling.less).toFixed(4));
+        if (reached / tries >= rule.enough * levelAt(EVENTS[task.event].goal, task.level)) c.help = Math.max(0, +(aid - rule.less).toFixed(4));
       }
     }
     const scores = results.map((r) => r.score);
@@ -170,6 +182,7 @@ export class Learner {
       parts: averages(results.map((r) => r.parts)),
       bestSeconds: Math.max(...results.map((r) => r.seconds)),
       ...(task.sling && { help }),
+      ...(task.ramp && { easier }),
     };
   }
 

@@ -121,11 +121,12 @@ function make(id: Judge): Algorithm {
       return inGroups(m, runSeed, task, this.vary!(m), (m as TwinMind).starts, TRIES);
     },
 
-    // By now the variations are tiny. Something new has to be found, so they start wide again. Not in the duels: who
-    // sways widely loses nearly every match against a steady opponent, and learns only that everything is lost (D-092).
-    graduate(m, duels = false) {
+    // By now the variations are tiny. Something new has to be found, so they start wide again. Not where it goes on with
+    // what it can do already. In the duels, who sways widely loses nearly every match against a steady opponent, and learns
+    // only that everything is lost (D-092).
+    graduate(m, same = false) {
       const mind = m as TwinMind;
-      if (duels) return;
+      if (same) return;
       mind.logSigma = new Float64Array(mind.shape.moves).fill(ln(firstSigma(mind.shape)));
       mind.sigmaAdam = adamState(mind.shape.moves);
       mind.starts = STARTS.first;

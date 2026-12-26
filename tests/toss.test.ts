@@ -221,6 +221,22 @@ describe('the world', () => {
     expect(b).toEqual(a);
     expect(play(brain(3), 12, 1).score).not.toBe(a.score);
   });
+  test('level 2 is practised from higher and higher: first exactly like level 1, in the end exactly like the test', () => {
+    const run = (level: 1 | 2 | 4 | 5, easier?: number) => {
+      const r = world.run([always({}), always({}), always({})], 9, { level, weights: TASKS.toss[2]!.weights, free: true, record: true, ...(easier !== undefined && { easier }) });
+      return { first: r.frames[0]!, load: r.facts['load'], height: r.frames[0]![world.sim.hipsAt[3]! + 2]!, weight: world.sim.weight[3]! / 9.81 };
+    };
+    const [one, two] = [run(1), run(2)];
+    expect(run(2, 1)).toEqual(one);
+    expect(run(2, 0)).toEqual(two);
+    expect(two.height - one.height).toBeCloseTo(0.5, 6);
+    expect(run(2, 0.3).height - one.height).toBeCloseTo(0.35, 6); // 0.65 m
+    // In level 5 it is the weight.
+    const [four, five] = [run(4), run(5)];
+    expect(run(5, 1)).toEqual(four);
+    expect(run(5, 0.5).weight).toBeCloseTo((four.weight + five.weight) / 2, 6);
+    expect(run(5, 0.5).height).toBe(five.height);
+  });
   test('in a mirror, B sees exactly what A saw', () => {
     const { sim, senses } = world;
     const { data } = sim;

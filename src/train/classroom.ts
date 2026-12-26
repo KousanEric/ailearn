@@ -25,7 +25,7 @@ export function classJobs({ strategy, runSeed, event, level }: ExportedRun['conf
     norm: { mean: decodeFloats(c.mean), scale: decodeFloats(c.scale) },
     obsStats: new Float64Array(0), // only needed for learning
   };
-  const task = { ...levelAt(TASKS[event], level), ...(c.help && { help: c.help }) };
+  const task = { ...levelAt(TASKS[event], level), ...(c.help && { help: c.help }), ...(c.easier && { easier: c.easier }) };
   const size = classSize(event);
   if (c.vary) {
     const how = readExplore(c.vary);

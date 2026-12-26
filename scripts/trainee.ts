@@ -58,7 +58,7 @@ export class Trainee {
       else {
         // It goes on with everything it had when it learned the level below.
         const below = deserialize(readFileSync(`${spec.root}/${aiName({ ...spec, level: (level - 1) as LevelId })}/state.bin`)) as Snapshot;
-        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind), task);
+        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind, !!task.ramp), task);
       }
       return;
     }
@@ -110,7 +110,7 @@ export class Trainee {
     const vary = learner.algorithm.vary?.(mind);
     this.write(
       `gen-${g}.json`,
-      JSON.stringify({ runSeed: learner.seed, generation: g, attempts: counters.attempts, simSteps: counters.simSteps, params: encodeFloats(mind.params), mean: encodeFloats(mind.norm.mean), scale: encodeFloats(mind.norm.scale), ...(vary && { vary: storeExplore(vary) }), ...(learner.help > 0 && { help: learner.help }) }),
+      JSON.stringify({ runSeed: learner.seed, generation: g, attempts: counters.attempts, simSteps: counters.simSteps, params: encodeFloats(mind.params), mean: encodeFloats(mind.norm.mean), scale: encodeFloats(mind.norm.scale), ...(vary && { vary: storeExplore(vary) }), ...(learner.help > 0 && { help: learner.help }), ...(learner.easier > 0 && { easier: learner.easier }) }),
     );
     this.write(
       'view.json',

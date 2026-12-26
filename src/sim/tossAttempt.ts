@@ -5,7 +5,7 @@ import type { MainModule } from '@mujoco/mujoco';
 import { type Actor, type AttemptOptions, type AttemptResult, type EventSim, type RewardParts, noteSeen } from './attempt.ts';
 import { LEN, STEPS_PER_ACTION, TIMESTEP } from './chairModel.ts';
 import { onCircle } from './det.ts';
-import { levelAt } from './judge.ts';
+import { type LevelId, levelAt } from './judge.ts';
 import { PERSON_JOINTS } from './pairBody.ts';
 import type { BrainShape } from './policy.ts';
 import { TOSS_LEVELS, TOSS_RULES, TossJudge, type TossMeasurement, quiet } from './tossJudge.ts';
@@ -227,7 +227,11 @@ export class TossAttempts implements EventSim {
     const help = opt.help ?? 0;
     const w = opt.weights as TossWeights;
     const before = sim.totalSteps;
-    sim.reset(seed, level.kilograms, level.drop, help);
+    // In practice, the drop and the weight may still be somewhere between the level below and this one.
+    const easier = opt.easier ?? 0;
+    const below = easier > 0 ? levelAt(TOSS_LEVELS, (opt.level - 1) as LevelId) : level;
+    const between = (what: 'kilograms' | 'drop'): number => level[what] + easier * (below[what] - level[what]);
+    sim.reset(seed, between('kilograms'), between('drop'), help);
     senses.begin();
     const { now } = senses;
     const judge = new TossJudge(level);

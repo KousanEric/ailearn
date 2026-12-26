@@ -65,6 +65,7 @@ export function packBrain(name: string, generation: number, root = FIRST): Store
     scale: c.scale,
     ...(c.vary && { vary: c.vary }),
     ...(c.help && { help: c.help }),
+    ...(c.easier && { easier: c.easier }),
   };
 }
 

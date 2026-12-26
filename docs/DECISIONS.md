@@ -562,3 +562,24 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *What changes.* The engine hands over its pictures as soon as it has them, a third of a second at a time. The rooms of the league take turns, and the one that is closest to running out goes first. In the same rehearsal all six rooms began within a quarter of a second. Nobody knows how a match ends before it does: the result comes with the last picture.
 - *If a computer is too slow,* the match waits for the engine. It never guesses what comes next.
 - *What stays the same:* every number. A test lets matches take turns while the engine needs more memory in between, and compares them picture by picture with the same matches calculated alone.
+
+**D-113 Toss and catch, level 2: the sling was in the way. (2026-12-25)**
+- *What we saw.* PPO 111, the only team that has passed level 1, used up its 48 hours at level 2, where the dummy falls from 0.8 m instead of 0.3 m. Its best test was 2 of 20. In the last hours nearly every attempt failed because the push on the dummy was more than 8 times its weight. In practice, the sling still carried 60% of everybody for 47 of the 48 hours.
+- *Why.* The sling carries the dummy too. With 60% in the sling, a dummy from 0.8 m arrives with 2.5 m/s, as fast as one from 0.3 m without a sling. In the test it arrives with 4 m/s. So the team practised for two days what it already knew, and meanwhile it forgot how to stand without help:
+
+| 20 new starts each | Caught |
+|---|---|
+| After level 2, from 0.8 m, sling carries 60% | 19 |
+| the same, 40% | 2 |
+| the same, 20% or nothing | 0 |
+| After level 1, no sling, from 0.3 m | 18 |
+| the same from 0.4 m | 10 |
+| the same from 0.5 m | 3 |
+| the same from 0.65 m | 2 |
+| the same from 0.8 m | 0 |
+
+- *Can the level be passed at all?* Yes. A search over simple hand-written movements (no learning, not part of the project) found one that takes the dummy from 0.8 m with raised arms and gives way. For the first 1.2 seconds, 19 of 20 new starts stayed below 8 times the weight, half of them below 6.6. So the rule stays as it is.
+- *What we change for the third and last round of settings.* Only level 1 has a sling, to learn to stand. Level 2 is practised from 0.3 m at first, and 5 cm higher whenever practice reaches 75% of the goal on average, the same rule by which the sling gets shorter. The spec asks for exactly that: first from 0.3 m, then faster and faster. In level 5 the weight grows in the same way, from 20 to 30 kg. Because this is nothing new to find, only more of the same, PPO keeps its small variations there, as in the duels (D-092). Levels 3 and 4 have neither sling nor steps: every centimetre of a toss already gives points.
+- *What stays:* the physics, all exams, level 1 and the points. The test is always the full level.
+- *Who takes part.* Only PPO, four new teams, with 96 hours for every level instead of 48. PPO practises about 21 simulated hours in a real hour, SAC and TD3 only 1 to 3, so a single level would keep them busy for days. That makes toss and catch no comparison of ways of practising, and the page has to say so.
+- *It begins only if the user agrees.*

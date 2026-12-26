@@ -71,6 +71,8 @@ export interface AttemptOptions {
   weights: RewardWeights;
   /** Share of everybody's weight that a sling carries, in events that have one. Only for practice. */
   help?: number;
+  /** From 1 (like the level below) to 0 (this level), where something gets harder step by step. Only for practice. */
+  easier?: number;
   /** Allow different movements left and right. */
   free?: boolean;
   record?: boolean;

@@ -17,6 +17,8 @@ export interface Job {
   free: boolean;
   /** Share of the weight that a sling carries, see Task. */
   help?: number;
+  /** How much of the way to this level is still missing, see Task. */
+  easier?: number;
   params: Float32Array;
   norm: ObsNorm;
   /** A duel: earlier brains to fight against, and the longest a match may last. Every start has its own opponent. */
@@ -71,7 +73,7 @@ export class RolloutWorker {
   }
 
   run(job: Job): JobResult {
-    const { level, weights, free, help = 0, norm, params, record = false } = job;
+    const { level, weights, free, help = 0, easier = 0, norm, params, record = false } = job;
     const world = job.opponents ? this.battle(job.event) : this.world(job.event);
     const { brain } = world;
     const opponents = job.opponents?.map((o) => new Policy(o.params, o.norm, brain));
@@ -86,7 +88,7 @@ export class RolloutWorker {
       for (const s of samples) {
         const stats = new Float64Array(2 * brain.obs + 1);
         const policy = new Policy(sampleParams(params, sigma, runSeed, generation, s), norm, brain);
-        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, obsStats: stats, ...against(seed) }));
+        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, easier, record, obsStats: stats, ...against(seed) }));
         obsStats.push(stats);
       }
     } else if ('explore' in job.kind) {
@@ -96,7 +98,7 @@ export class RolloutWorker {
         if (lived >= moments) break;
         const stats = new Float64Array(2 * brain.obs + 1);
         const explorers = everybody((who) => new Explorer(params, norm, how, who ? mixSeed(noiseSeed, first + i, who) : mixSeed(noiseSeed, first + i), brain));
-        results.push(world.run(explorers, seed, { level, weights, free, help, record, obsStats: stats, witnesses: explorers, ...against(seed) }));
+        results.push(world.run(explorers, seed, { level, weights, free, help, easier, record, obsStats: stats, witnesses: explorers, ...against(seed) }));
         obsStats.push(stats);
         for (const e of explorers) {
           const trace = e.trace();
@@ -107,7 +109,7 @@ export class RolloutWorker {
     } else {
       const policy = new Policy(params, norm, brain);
       for (const seed of job.kind.test.seeds) {
-        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, record, stopOnSuccess: true, ...against(seed) }));
+        results.push(world.run(everybody(() => policy), seed, { level, weights, free, help, easier, record, stopOnSuccess: true, ...against(seed) }));
       }
     }
     return { id: job.id, results, obsStats, traces };

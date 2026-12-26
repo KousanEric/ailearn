@@ -31,9 +31,9 @@ export interface Algorithm {
   learn(mind: Mind, runSeed: number, results: readonly JobResult[]): void;
   /**
    * Get ready for the next level, or for the duels. The brain stays; what only made sense under the old rules is forgotten.
-   * `duels`: the movements stay the same as before, only an opponent is new.
+   * `same`: there is nothing new to find. It goes on with the movements it has, in the duels or where practice begins like the level below.
    */
-  graduate?(mind: Mind, duels?: boolean): void;
+  graduate?(mind: Mind, same?: boolean): void;
 }
 
 export const actorSizes = ({ obs, hidden, act }: BrainShape, more = 0): number[] => [obs, hidden, hidden, act + more];

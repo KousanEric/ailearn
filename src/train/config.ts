@@ -24,6 +24,13 @@ export interface Task {
   sling?: { first: number; less: number; enough: number };
   /** Share of the weight that the sling carries in this round of practice. */
   help?: number;
+  /**
+   * Or practice begins exactly like the level below, and comes closer to this one by one of so many steps, by the rule of
+   * the sling. For whoever knows it already and only has to get better at it (D-113).
+   */
+  ramp?: { steps: number; enough: number };
+  /** How much of the way to this level is still missing in this round of practice. 1: like the level below. 0: like the test. */
+  easier?: number;
   /** In a duel: earlier brains to practise against in this round, and after how many seconds a match is a draw. */
   opponents?: readonly Fighter[];
   matchTime?: number;
@@ -52,7 +59,10 @@ const roll = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'ro
 // `flight` for every bit of height without hands, up to the height that is asked for and not more.
 const TOSS: RewardWeights = { alive: 0.2, stand: 0.5, carry: 1, hold: 3, swing: 0, flight: 0, soft: 0.05, jerk: 0.2, effort: 0.2 };
 const BOTH: RewardWeights = { carry: 0.5, swing: 2, flight: 8 };
-const toss = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'toss', level, weights: { ...TOSS, ...change }, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
+// Only level 1 has a sling, to learn to stand. It carries the dummy too, so in level 2 the dummy came down no faster than in
+// level 1 without it, and the team forgot how to stand alone (D-113). A higher drop and a heavier dummy come step by step.
+const HARDER = { ramp: { steps: 10, enough: 0.75 } };
+const toss = (level: LevelId, change: RewardWeights = {}, start: Pick<Task, 'sling' | 'ramp'> = {}): Task => ({ event: 'toss', level, weights: { ...TOSS, ...change }, free: true, ...start });
 export const TASKS: Record<EventId, PerLevel<Task>> = {
   chair: {
     1: { event: 'chair', level: 1, weights: { ...CHAIR, feetOff: 0 }, free: false },
@@ -62,7 +72,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
   roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
-  toss: { 1: toss(1), 2: toss(2), 3: toss(3, { carry: 0.2, swing: 3, flight: 10 }), 4: toss(4, BOTH), 5: toss(5, BOTH) },
+  toss: { 1: toss(1, {}, { sling: { first: 0.6, less: 0.05, enough: 0.75 } }), 2: toss(2, {}, HARDER), 3: toss(3, { carry: 0.2, swing: 3, flight: 10 }), 4: toss(4, BOTH), 5: toss(5, BOTH, HARDER) },
   duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3, { steady: 0.5 }), 4: hop(4, { steady: 0.5 }) },
 };
 

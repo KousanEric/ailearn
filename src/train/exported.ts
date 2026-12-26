@@ -25,6 +25,8 @@ export interface ExportedCheckpoint extends TestNumbers {
   vary?: StoredExplore;
   /** Share of the weight that a sling carried when it practised. Missing if there was none. */
   help?: number;
+  /** How much of the way to this level was still missing when it practised. Missing if it was exactly like the test. */
+  easier?: number;
 }
 /** Explore as plain text. */
 export type StoredExplore = Exclude<Explore, { kind: 'own' }> | { kind: 'own'; head: string };

@@ -47,7 +47,7 @@ describe('going on to the next level', () => {
     expect(new Set(levels)).toEqual(new Set([2]));
     expect(two.snapshot.counters.simSteps).toBeGreaterThan(0);
   });
-  it.each(['ppo', 'grpo'] as const)('%s varies its movements widely again at the next level, but not in the duels', (id) => {
+  it.each(['ppo', 'grpo'] as const)('%s varies its movements widely again at the next level, but not where it goes on with what it can do: in the duels and on a ramp', (id) => {
     const sizes = (mind: Mind): number[] => {
       const how = ALGORITHMS[id].vary!(mind);
       return how.kind === 'noise' ? how.sigma : [];
