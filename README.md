@@ -22,11 +22,11 @@ Different sports suit different kinds of training, so every event looks for its 
 | Event | What has to be learned | How far it is (25 December 2026) |
 |---|---|---|
 | Tipping a chair | tip it back 12° or more for 10 seconds | finished: 60 AIs, all five ways of practising beat pure luck, no way is clearly the best |
-| Back to back | two people get up from the floor together | qualifier finished, the final is running |
+| Back to back | two people get up from the floor together | the final is running: 25 of 30 AIs have finished, five of them can stand up together even when one partner is heavier |
 | Three-legged race | 10 m in 15 seconds with two legs tied together | all three PPO pairs of the qualifier finished the race, the final with 30 AIs has begun |
 | Hopping duel | hop on one leg and knock the other one over | seven PPO AIs have learned the basics, two of them have fought against their own past; the last round of the basics is running for SAC, TD3 and MBPO |
 | Log rolling | two people on one log, whoever falls first loses | five AIs from three ways of practising have passed the basics and now fight against their own past; the first fighters win with sudden stops of the log |
-| Toss and catch | three people toss a 20 kg practice dummy and catch it | the first AIs are practising, nobody has caught it yet |
+| Toss and catch | three people toss a 20 kg practice dummy and catch it | one PPO team catches the dummy from 0.3 m above their arms and holds it, 165 times out of 200; from 0.8 m nobody can do it yet |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 
@@ -59,7 +59,7 @@ npm run dev        # then open the address it prints
 
 ```sh
 node scripts/rooms.ts --per-room 5 --hours 6 --threads 2   # train all rooms on your own computer
-node scripts/compare.ts                                    # the result, by the rules of the experiment
+RUNS=runs/rooms node scripts/compare.ts                    # the result, by the rules of the experiment
 npm test                                                   # all tests
 ```
 

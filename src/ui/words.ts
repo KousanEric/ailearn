@@ -368,7 +368,7 @@ export const EN = {
   curve: {
     from: (g: number) => `generation ${g}`,
     tip: (g: number, passed: number, of: number, median: string) => `Generation ${g}: ${passed} of ${of}, median ${median}`,
-    exam: (passed: number, of: number) => `Exam: ${passed} of ${of} new starts`,
+    exam: (passed: number[], of: number) => `${passed.length > 1 ? 'Exams' : 'Exam'}: ${passed.join(', ')} of ${of} new starts`,
     label: (trained: number, passed: number, of: number) => `Success rate over ${trained} generations. Latest test: ${passed} of ${of}.`,
   },
   rooms: {
@@ -428,6 +428,7 @@ export const EN = {
     luck: (n: number, of: number) => (n === of ? `All ${of} ways of learning clearly beat pure luck.` : n === 0 ? 'No way of learning clearly beat pure luck here.' : `${n} of the ${of} ways of learning clearly beat pure luck.`),
     sooner: (a: string, b: string, won: number, of: number) => `Yes, clearly. "${a}" learned it sooner than "${b}" in ${won} of ${of} pairs of AIs.`,
     longer: (a: string, b: string, won: number, of: number) => `Partly. Neither room clearly learned it sooner, but "${a}" got further than "${b}" in ${won} of ${of} pairs of AIs.`,
+    further: (a: string, b: string, won: number, of: number) => `Yes, clearly. "${a}" got further than "${b}", or just as far in less practice, in ${won} of ${of} pairs of AIs.`,
     other: (a: string, b: string, won: number, of: number) => `No, the other way round: "${b}" did better than "${a}" in ${won} of ${of} pairs of AIs.`,
     none: (a: string, b: string) => `No clear difference between "${a}" and "${b}" in this task.`,
     rule: (won: number, of: number) => `We only say "clearly" if at least ${won} of ${of} pairs agree. By pure luck that happens in about 3 of 100 cases.`,
@@ -738,7 +739,7 @@ export const ZH: Words = {
   curve: {
     from: (g) => `第 ${g} 代`,
     tip: (g, passed, of, median) => `第 ${g} 代：${of} 次成功 ${passed} 次，中位数 ${median}`,
-    exam: (passed, of) => `考试：${of} 个新开局成功 ${passed} 次`,
+    exam: (passed, of) => `考试：${of} 个新开局${passed.length > 1 ? '分别' : ''}成功 ${passed.join('、')} 次`,
     label: (trained, passed, of) => `${trained} 代的完成度曲线。最近一次测试：${of} 次成功 ${passed} 次。`,
   },
   rooms: {
@@ -797,6 +798,7 @@ export const ZH: Words = {
     luck: (n, of) => (n === of ? `${of} 种学习方法都明显胜过纯靠运气。` : n === 0 ? '在这里，没有一种学习方法明显胜过运气。' : `${of} 种学习方法里，有 ${n} 种明显胜过纯靠运气。`),
     sooner: (a, b, won, of) => `是，很明显。${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”先学会。`,
     longer: (a, b, won, of) => `部分是。谁先学会看不出明显差别，但 ${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”成绩更好。`,
+    further: (a, b, won, of) => `是，很明显。${of} 对 AI 里，有 ${won} 对是“${a}”比“${b}”走得更远，或者走得一样远但练得更少。`,
     other: (a, b, won, of) => `不是，正好相反：${of} 对 AI 里，有 ${won} 对是“${b}”比“${a}”做得好。`,
     none: (a, b) => `在这个任务里，“${a}”和“${b}”没有明显差别。`,
     rule: (won, of) => `${of} 对里至少有 ${won} 对一致，我们才说“明显”。纯靠运气出现这种情况的机会，大约是 100 次里 3 次。`,

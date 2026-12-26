@@ -11,8 +11,11 @@ if (![name, into].every((x) => /^[\w-]+$/.test(x))) throw new Error('which exper
 const folder = `runs/${into}`;
 mkdirSync(folder, { recursive: true });
 const git = (...args: string[]): Buffer => execFileSync('git', args, { maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'ignore'] });
-const unpack = (branch: string): void => {
-  execFileSync('tar', ['-x', '-C', folder], { input: git('archive', branch) });
+// Only what has changed since `before`: writing the brains of hours ago again every few minutes would keep the whole computer busy.
+const unpack = (branch: string, before?: string): void => {
+  const changed = before ? git('diff', '--name-only', '--diff-filter=d', before, branch).toString().split('\n').filter(Boolean) : [];
+  if (before && !changed.length) return;
+  execFileSync('tar', ['-x', '-C', folder], { input: git('archive', branch, ...changed) });
 };
 const seen = new Map<string, string>();
 
@@ -22,7 +25,7 @@ function look(): boolean {
   for (const line of refs) {
     const [branch = '', commit = ''] = line.split(' ');
     if (seen.get(branch) === commit) continue;
-    unpack(branch);
+    unpack(branch, seen.get(branch));
     seen.set(branch, commit);
     console.log(`${new Date().toLocaleTimeString('en', { hour12: false })}  ${branch}`);
     if (branch.includes('/results/')) return true;

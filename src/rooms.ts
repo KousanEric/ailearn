@@ -6,6 +6,7 @@ import type { CrowdMember } from './stage/figure.ts';
 import { loadBones } from './stage/bones.ts';
 import { RoomsStage } from './stage/roomsStage.ts';
 import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
+import { FINALS } from './train/compare.ts';
 import type { DuelStatus } from './train/duelHistory.ts';
 import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from './train/exported.ts';
 import { MiniCurves } from './ui/miniCurves.ts';
@@ -175,9 +176,10 @@ async function main(): Promise<void> {
       const learned = ais.filter((a) => a.learnedAt !== null).length;
       summary.textContent = `${w.learned(learned, ais.length)} ${learned === ais.length ? '' : least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
     });
-    // The questions were written down for the chair. Other events only show who learned what.
-    el('findings').hidden = event !== 'chair';
-    if (event === 'chair') showFindings(el('findings'), status.ais, words);
+    // Only a final has the control group and answers questions. The qualifiers before it choose the five and nothing else.
+    const final = event === 'chair' || luck.length ? FINALS[event] : undefined;
+    el('findings').hidden = !final;
+    if (final) showFindings(el('findings'), final, status.ais, words);
   }
   function speak(): void {
     document.documentElement.lang = words.code;
@@ -228,17 +230,21 @@ async function main(): Promise<void> {
     try {
       status = await getJson<LiveStatus>(`${from}status`);
       write();
-      for (const seat of seats) {
-        const ai = aiOf(seat.id, seat.number);
-        const newest = ai?.tests.at(-1);
-        if (!ai || !newest) continue;
-        const key = `${ai.name} ${newest.generation}`;
-        if (key === seat.loading) continue;
-        seat.loading = key;
-        const v = await getJson<RecordedView>(`${from}view/${ai.name}`).catch(() => null);
-        if (v) seat.next = decode(v, info.nq);
-        else seat.loading = '';
-      }
+      const queue = [...seats];
+      const load = async (): Promise<void> => {
+        for (let seat = queue.shift(); seat; seat = queue.shift()) {
+          const ai = aiOf(seat.id, seat.number);
+          const newest = ai?.tests.at(-1);
+          if (!ai || !newest) continue;
+          const key = `${ai.name} ${newest.generation}`;
+          if (key === seat.loading) continue;
+          seat.loading = key;
+          const v = await getJson<RecordedView>(`${from}view/${ai.name}`).catch(() => null);
+          if (v) seat.next = decode(v, info.nq);
+          else seat.loading = '';
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, load)); // one by one, a visitor would look at empty rooms for a long time
     } catch {
       el('state').textContent = words.rooms.noConnection;
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/sim/det.ts';
 import type { LiveAi } from '../src/train/exported.ts';
-import { compareRooms, needed, outcome, pairsWon, summarise, verdict } from '../src/train/compare.ts';
+import { compareClimbs, compareRooms, needed, outcome, pairsWon, planned, summarise, verdict } from '../src/train/compare.ts';
 
 const ai = (learnedAfter: number | null, hold: number): LiveAi =>
   ({ learnedAt: learnedAfter === null ? null : 7, tests: [{ generation: 7, simHours: learnedAfter ?? 6, median: hold }], finished: true }) as unknown as LiveAi;
@@ -47,6 +47,19 @@ describe('comparing rooms', () => {
       if (verdict(pairsWon(a, b, (x, y) => x < y), 5, 5) !== 'no clear difference') uneven++;
     }
     expect([uneven, all]).toEqual([8, 252]);
+  });
+  it('in a final with levels, the higher level wins, then the fewer hours; two without a level are equal', () => {
+    const at = (...passed: number[]): LiveAi => ({ climb: { passed, hours: 99, level: 1 } }) as unknown as LiveAi;
+    const nobody = [at(), at(), at(), at(), at()];
+    expect(compareClimbs([at(5, 9), at(1), at(1), at(1), at(1)], nobody)).toEqual({ won: 25, pairs: 25, verdict: 'first' });
+    // Four of five got to level 1: the fifth is only equal to pure luck, and 22.5 pairs are not enough.
+    expect(compareClimbs([at(1), at(1), at(1), at(1), at()], nobody)).toEqual({ won: 22.5, pairs: 25, verdict: 'no clear difference' });
+    expect(compareClimbs([at(3), at(30, 31)], [at(2), at(4)])).toMatchObject({ won: 3 });
+  });
+  it('asks only the questions whose ways of practising are in the final', () => {
+    const asked = (...rooms: Parameters<typeof planned>[0]): string[] => planned(rooms).map((q) => `${q.hypothesis} ${q.first} ${q.second}`);
+    expect(asked('luck', 'es', 'ppo', 'td3', 'sac', 'mbpo')).toEqual(['H1 es luck', 'H1 ppo luck', 'H1 td3 luck', 'H1 sac luck', 'H1 mbpo luck', 'H2 ppo es', 'H3 sac ppo', 'H4 mbpo sac', 'H5 sac td3']);
+    expect(asked('luck', 'grpo', 'ppo', 'td3', 'sac', 'mbpo').slice(5)).toEqual(['H3 sac ppo', 'H4 mbpo sac', 'H5 sac td3']);
   });
   it('does not call an AI that never learned "zero hours"', () => {
     expect(outcome(ai(null, 9.9)).hoursToLearn).toBe(Infinity);

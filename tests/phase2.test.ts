@@ -13,7 +13,7 @@ import { MemoryStore } from '../src/train/store.ts';
 import { ALGORITHMS, ALGORITHM_IDS } from '../src/train/algorithms/index.ts';
 import { OBS_SIZE } from '../src/sim/policy.ts';
 import type { AttemptResult } from '../src/sim/attempt.ts';
-import { axisOf } from '../src/ui/curve.ts';
+import { axisOf, freest, joined } from '../src/ui/curve.ts';
 import { EN, ZH } from '../src/ui/words.ts';
 
 const point = (generation: number, passed: number, best: number): TestPoint => ({ generation, passed, of: 20, median: 0, best, simHours: 0 });
@@ -132,6 +132,25 @@ describe('the axis of the curve', () => {
       expect(numbers.length).toBeLessThanOrEqual(most + 1);
       expect(numbers.at(-1)).toBe(end);
     }
+  });
+});
+
+describe('the labels of the exams', () => {
+  it('share one label when they would overlap, and only then', () => {
+    // A label is 100 wide, 20 more for every further exam, and begins to the right of the last exam of its group.
+    const span = (g: number[]): [number, number] => [g.at(-1)! + 10, g.at(-1)! + 110 + 20 * (g.length - 1)];
+    expect(joined([], span)).toEqual([]);
+    expect(joined([50], span)).toEqual([[50]]);
+    expect(joined([50, 200, 400], span)).toEqual([[50], [200], [400]]);
+    expect(joined([388, 394, 441], span)).toEqual([[388, 394, 441]]);
+    expect(joined([50, 300, 320, 440], span)).toEqual([[50], [300, 320, 440]]);
+  });
+  it('stand where the curve is not in their way', () => {
+    const low = [[0, 80], [50, 78], [100, 80]] as const;
+    const high = [[0, 80], [50, 30], [100, 40], [150, 25]] as const;
+    expect(freest([40, 75, 20], 40, 160, low)).toBe(40);
+    expect(freest([40, 75, 20], 60, 160, high)).toBe(75);
+    expect(freest([40, 75, 20], 60, 160, [])).toBe(40);
   });
 });
 

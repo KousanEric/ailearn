@@ -36,6 +36,32 @@ export function axisOf(from: number, to: number, most: number): { begin: number;
   }
 }
 
+/** Joins neighbours until none of their labels overlap. `span` says from where to where the label of a group goes. */
+export function joined<T>(all: readonly T[], span: (group: T[]) => readonly [from: number, to: number]): T[][] {
+  const groups = all.map((one) => [one]);
+  for (let i = 1; i < groups.length; ) {
+    const [a, b] = [groups[i - 1]!, groups[i]!];
+    const [[, end], [start]] = [span(a), span(b)];
+    if (end < start) i++;
+    else {
+      groups.splice(i - 1, 2, [...a, ...b]);
+      i = Math.max(1, i - 1); // the new label is longer and may reach the one before
+    }
+  }
+  return groups;
+}
+
+/** The first of these heights where a line of text between `from` and `to` has the least of the curve behind it. */
+export function freest(heights: readonly number[], from: number, to: number, points: readonly (readonly [x: number, y: number])[]): number {
+  const crossed = (height: number): number =>
+    points.filter(([x, y], i) => {
+      const [before, above] = points[i - 1] ?? [x, y];
+      return x >= from && before <= to && Math.max(y, above) > height - 11 && Math.min(y, above) < height + 4;
+    }).length;
+  const least = Math.min(...heights.map(crossed));
+  return heights.find((h) => crossed(h) === least)!;
+}
+
 export class Curve {
   private readonly svg = document.createElementNS(NS, 'svg');
   private readonly tip = document.createElement('div');
@@ -125,24 +151,32 @@ export class Curve {
     add('line', { x1: this.left, x2: Math.max(this.left, this.x(trainedTo)), y1: bottom, y2: bottom, stroke: INK, 'stroke-width': 2 });
     for (const g of this.data.marks ?? []) add('line', { x1: this.x(g), x2: this.x(g), y1: bottom, y2: bottom + 6, stroke: INK, 'stroke-width': 2 });
     if (showing !== null) add('line', { x1: this.x(showing), x2: this.x(showing), y1: top - 6, y2: bottom, stroke: INK, 'stroke-width': 1 });
-    if (tests.length > 1) {
-      const points = tests.map((t) => `${this.x(t.generation)},${y(t.passed / t.of)}`).join(' ');
-      add('polyline', { points, fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round' });
-    }
+    const points = tests.map((t) => [this.x(t.generation), y(t.passed / t.of)] as const);
+    if (points.length > 1) add('polyline', { points: points.join(' '), fill: 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round' });
     // Hundreds of tests on a small screen: smaller points, or nobody could see the line.
     const crowded = tests.length > (this.right - this.left) / 9;
     for (const t of tests) {
       const on = t.generation === showing;
       add('circle', { cx: this.x(t.generation), cy: y(t.passed / t.of), r: on ? 6 : crowded ? 1.5 : 4, fill: on ? INK : BLUE, stroke: PAPER, 'stroke-width': on || !crowded ? 2 : 0 });
     }
-    for (const e of exams) {
-      // To the right of its point if there is room, otherwise to the left, and never over the percentages.
-      const x = this.x(e.generation);
-      const text = add('text', { fill: INK, 'font-size': 12, y: y(0.5) - 6 }, this.words.exam(e.passed, e.of)) as SVGTextElement;
+    // Several exams in a short time share one label, or nobody could read any of them.
+    const write = (group: CurveData['exams']): { text: SVGTextElement; at: number; long: number } => {
+      const text = add('text', { fill: INK, 'font-size': 12 }, this.words.exam(group.map((e) => e.passed), group[0]!.of)) as SVGTextElement;
       const long = text.getComputedTextLength();
+      // To the right of its point if there is room, otherwise to the left, and never over the percentages.
+      const x = this.x(group.at(-1)!.generation);
       const most = this.box.clientWidth - 4 - long;
-      const at = x + 10 <= most ? x + 10 : x - 10 - long >= this.left ? x - 10 - long : Math.max(this.left, most);
+      return { text, long, at: x + 10 <= most ? x + 10 : x - 10 - long >= this.left ? x - 10 - long : Math.max(this.left, most) };
+    };
+    const span = (group: CurveData['exams']): [number, number] => {
+      const { text, at, long } = write(group);
+      text.remove();
+      return [at, at + long + 8];
+    };
+    for (const group of joined(exams, span)) {
+      const { text, at, long } = write(group);
       text.setAttribute('x', String(at));
+      text.setAttribute('y', String(freest([y(0.5) - 6, bottom - 7, top + 13], at, at + long, points)));
     }
     this.svg.setAttribute('aria-label', this.words.label(trainedTo, tests.at(-1)?.passed ?? 0, tests.at(-1)?.of ?? 20));
   }

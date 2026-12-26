@@ -14,10 +14,17 @@ import type { ExportedCheckpoint, ExportedRun, LiveAi, LiveStatus, PublishedRun,
 export const ROOTS = (process.env['RUNS'] ?? 'runs/rooms').split(',');
 const FIRST = ROOTS[0] as string;
 
-/** A running trainer may be halfway through its last line: that line is simply not there yet. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function readLog(name: string, root: string): any[] {
-  return readFileSync(`${root}/${name}/log.jsonl`, 'utf8')
+const logs = new Map<string, { version: string; rows: any[] }>();
+/** A running trainer may be halfway through its last line: that line is simply not there yet. A log that has not changed is not read again. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function readLog(name: string, root: string): readonly any[] {
+  const file = `${root}/${name}/log.jsonl`;
+  const { mtimeMs, size } = statSync(file);
+  const version = `${mtimeMs} ${size}`;
+  const known = logs.get(file);
+  if (known?.version === version) return known.rows;
+  const rows = readFileSync(file, 'utf8')
     .split('\n')
     .flatMap((line) => {
       try {
@@ -26,7 +33,11 @@ function readLog(name: string, root: string): any[] {
         return [];
       }
     });
+  logs.set(file, { version, rows });
+  return rows;
 }
+/** Has anybody practised in this set of runs yet? */
+export const hasBegun = (root: string): boolean => existsSync(root) && readdirSync(root).some((name) => existsSync(`${root}/${name}/log.jsonl`));
 export const readConfig = (name: string, root = FIRST): ExportedRun['config'] =>
   ({ event: 'chair', ...JSON.parse(readFileSync(`${root}/${name}/config.json`, 'utf8')) }); // the first runs did not say which event
 
@@ -134,6 +145,6 @@ export function duelStatus(root = FIRST): DuelStatus {
 export const rawFile = (path: string, root = FIRST): string => readFileSync(`${root}/${path}`, 'utf8');
 /** The event that this set of runs is about. */
 export function eventOf(root = FIRST): EventId {
-  const { ais } = liveStatus(1, root);
-  return ais[0] ? readConfig(ais[0].name, root).event : 'chair';
+  const first = existsSync(root) ? readdirSync(root).sort().find((name) => existsSync(`${root}/${name}/log.jsonl`)) : undefined;
+  return first ? readConfig(first, root).event : 'chair';
 }

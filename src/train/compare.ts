@@ -1,4 +1,5 @@
-// The comparison promised in docs/EXPERIMENT.md. Written before the official runs.
+// The comparisons promised in docs/EXPERIMENT.md and docs/EXPERIMENT-EVENTS.md. Written before the official runs.
+import type { EventId } from '../sim/events.ts';
 import type { AlgorithmId } from './algorithms/index.ts';
 import type { LiveAi } from './exported.ts';
 import { median } from './learner.ts';
@@ -64,6 +65,11 @@ export const higher = (a: Pick<LiveAi, 'climb'>, b: Pick<LiveAi, 'climb'>): bool
   const [x, y] = [a.climb?.passed ?? [], b.climb?.passed ?? []];
   return x.length > y.length || (x.length === y.length && (x.at(-1) ?? 0) < (y.at(-1) ?? 0));
 };
+/** Two rooms of a final with several levels: in how many pairs is the AI of the first one better, and is that enough? */
+export function compareClimbs(a: readonly LiveAi[], b: readonly LiveAi[]): { won: number; pairs: number; verdict: Verdict } {
+  const won = a.reduce((sum, x) => sum + b.reduce((s, y) => s + (higher(x, y) ? 1 : higher(y, x) ? 0 : 0.5), 0), 0);
+  return { won, pairs: a.length * b.length, verdict: verdict(won, a.length, b.length) };
+}
 /** Every AI meets every AI of the other rooms. A win is a point, a tie half a point. */
 export function tournament(rooms: readonly AlgorithmId[], ais: readonly LiveAi[]): Map<AlgorithmId, number> {
   const of = (id: AlgorithmId): LiveAi[] => ais.filter((a) => a.strategy === id);
@@ -101,13 +107,32 @@ export function summarise(id: AlgorithmId, ais: readonly LiveAi[]): RoomSummary 
   };
 }
 
-/** The only comparisons that count as results: H1 to H5, for the chair. Everything else is a hint. */
-export const PLANNED: readonly { hypothesis: string; first: AlgorithmId; second: AlgorithmId }[] = [
-  ...(['es', 'ppo', 'td3', 'sac', 'mbpo'] as const).map((first) => ({ hypothesis: 'H1', first, second: 'luck' as const })),
+export interface Final {
+  /** The five that suit the event best, by its qualifier, and pure luck as the control group. */
+  rooms: readonly AlgorithmId[];
+  /** AIs in every room. All of them have to finish before anything is called a result. */
+  perRoom: number;
+}
+export const FINALS: Partial<Record<EventId, Final>> = {
+  chair: { rooms: ['es', 'ppo', 'td3', 'sac', 'mbpo', 'luck'], perRoom: 10 },
+  backs: { rooms: ['es', 'grpo', 'ppo', 'td3', 'sac', 'luck'], perRoom: 5 },
+  race: { rooms: ['grpo', 'ppo', 'td3', 'sac', 'mbpo', 'luck'], perRoom: 5 },
+};
+interface Question {
+  hypothesis: string;
+  first: AlgorithmId;
+  second: AlgorithmId;
+}
+const BETWEEN: readonly Question[] = [
   { hypothesis: 'H2', first: 'ppo', second: 'es' },
   { hypothesis: 'H3', first: 'sac', second: 'ppo' },
   { hypothesis: 'H4', first: 'mbpo', second: 'sac' },
   { hypothesis: 'H5', first: 'sac', second: 'td3' },
+];
+/** The only comparisons that count as results: H1 to H5, as far as both ways of practising are in this final. Everything else is a hint. */
+export const planned = (rooms: readonly AlgorithmId[]): Question[] => [
+  ...rooms.filter((id) => id !== 'luck').map((first) => ({ hypothesis: 'H1', first, second: 'luck' as const })),
+  ...BETWEEN.filter((q) => rooms.includes(q.first) && rooms.includes(q.second)),
 ];
 
 export function compareRooms(a: RoomSummary, b: RoomSummary): { byHours: number; hours: Verdict; byHold: number; hold: Verdict; pairs: number } {

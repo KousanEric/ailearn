@@ -29,8 +29,9 @@ let secondsSinceUpdate = 0;
 let chosenRun = new URLSearchParams(location.search).get('ai') ?? 'ppo-s1';
 let wanted: number | null = null; // null follows the newest test
 
-const isTraining = (r: LiveAi): boolean => !r.finished && secondsSinceUpdate < 90;
-const currentRun = (): LiveAi | undefined => runs.find((r) => r.name === chosenRun);
+// An AI that goes up a level practises on under a new name (ppo-s1, then ppo-s1-level2). It is still the same AI, so the page stays with it.
+const person = (name: string): string => name.replace(/-level\d$/, '');
+const currentRun = (): LiveAi | undefined => runs.find((r) => person(r.name) === person(chosenRun));
 const roomName = (r: LiveAi): string => `${EN.ways[r.strategy].name} (${EN.ways[r.strategy].short})`;
 const runLabel = (r: LiveAi): string =>
   `${roomName(r)}, AI ${r.number}${r.learnedAt !== null ? ' (learned it)' : r.finished ? ' (not learned)' : ''}`;
@@ -72,13 +73,18 @@ function drawNumbers(): void {
     el('generation').textContent = 'Waiting for training to start';
     return;
   }
-  const live = isTraining(run);
-  el('state').textContent = live ? 'Training live' : run.finished ? 'Training finished' : 'Training stopped';
+  // GitHub's computers send their news every few minutes.
+  const [w, ago] = [EN.rooms, secondsSinceUpdate];
+  el('state').textContent = run.finished ? w.finished : ago < 90 ? w.live : ago < 900 ? w.asOf(Math.round(ago / 60)) : w.stopped;
   el('progress').textContent = `Trained to generation ${run.generation}. ${run.attempts.toLocaleString('en')} attempts, about ${run.simHours.toFixed(1)} hours of practice.`;
   document.body.dataset['trainedTo'] = String(run.generation);
-  if (pick.options.length !== runs.length) pick.replaceChildren(...runs.map((r) => new Option(runLabel(r), r.name)));
-  else runs.forEach((r, i) => ((pick.options[i] as HTMLOptionElement).text = runLabel(r)));
-  pick.value = chosenRun;
+  if (chosenRun !== run.name) {
+    chosenRun = run.name;
+    wanted = null; // a brain picked on the curve belongs to the level it was tested at
+  }
+  if (pick.options.length !== runs.length) pick.replaceChildren(...runs.map(() => new Option()));
+  runs.forEach((r, i) => Object.assign(pick.options[i]!, { text: runLabel(r), value: r.name }));
+  pick.value = run.name;
   el('room').textContent = `${roomName(run)}, AI ${run.number}: ${EN.ways[run.strategy].sentence} ${EN.ways[run.strategy].differs}`;
   el('milestone').textContent = milestone(run);
   const mine = player.showing?.run === run.name ? player.showing : null;

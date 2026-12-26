@@ -94,8 +94,11 @@ export class MiniCurves {
     }
     const control = roomAverage(this.luck);
     if (control.length) {
-      add('polyline', { points: control.map((p) => `${x(p.hours).toFixed(1)},${y(p.seconds).toFixed(1)}`).join(' '), fill: 'none', stroke: '#5C6662', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
-      add('text', { ...label, x: left + 6, y: y(control[0]!.seconds) - 5 }, this.luckName);
+      const dashed = (points: string): void => add('polyline', { points, fill: 'none', stroke: '#5C6662', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+      dashed(control.map((p) => `${x(p.hours).toFixed(1)},${y(p.seconds).toFixed(1)}`).join(' '));
+      // Its name goes under the axis. Among the lines of ten AIs nobody could read it.
+      dashed(`${left + 22},${h - 6} ${left + 40},${h - 6}`);
+      add('text', { ...label, x: left + 46, y: h - 2 }, this.luckName);
     }
     for (const ai of this.ais) line(ai.tests.map((t) => `${x(t.simHours).toFixed(1)},${y(t.median).toFixed(1)}`).join(' '), 1, '#9DB2C6');
     const average = roomAverage(this.ais);

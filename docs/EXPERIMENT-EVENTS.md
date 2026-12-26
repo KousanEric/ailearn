@@ -89,4 +89,15 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 
 ## Results
 
-Not yet. The qualifiers (`backs-qualifier-human` and `race-qualifier-human`) have only just begun.
+*As of 25 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
+
+**The qualifiers.** Every way of practising has three AIs, and 45 points are possible.
+
+| | PPO | SAC | TD3 | MBPO | GRPO | ES | Drops out |
+|---|---|---|---|---|---|---|---|
+| Back to back ([D-100](DECISIONS.md)) | 14 | 44 | 37 | 6 | 12 | 22 | MBPO |
+| Three-legged race ([D-107](DECISIONS.md)) | 45 | 32 | 16 | 27 | 8 | 7 | ES |
+
+In the race two MBPO teams are still practising. However they end, the same five go to the final.
+
+**The finals.** Back to back (`backs-final-human`) is running, the race (`race-final-human`) is waiting in the queue. `RUNS=runs/backs-final-human node scripts/compare.ts` answers the questions by the rules above, and the page shows an answer only when all AIs that belong to the question have finished. H4 cannot be asked in back to back, because MBPO is not in that final, and H2 not in the race, because ES is not in it. We wrote this program when 25 of the 30 AIs of back to back had finished. It only counts pairs, as the rules above say.

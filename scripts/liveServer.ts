@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { EVENT_IDS } from '../src/sim/events.ts';
-import { ROOTS, duelStatus, eventOf, liveStatus, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
+import { ROOTS, duelStatus, eventOf, hasBegun, packCheckpoint, rawFile, readConfig, roomsStatus } from './packRun.ts';
 
 export function liveServer(): Plugin {
   return {
@@ -19,7 +19,7 @@ export function liveServer(): Plugin {
         try {
           // /index, and for every event /<event>/status, /<event>/model, /<event>/view/<ai> and /<event>/brain/<ai>/<generation>.
           // Duels and log rolling: /<event>/matches, /<event>/fighter/<ai>/<generation>, /<event>/league/index and /<event>/league/<ai>
-          const begun = ROOTS.filter((r) => liveStatus(1, r).ais.length > 0);
+          const begun = ROOTS.filter(hasBegun);
           if (parts[0] === 'index') return reply(200, begun.map(eventOf));
           const known = (EVENT_IDS as readonly string[]).includes(parts[0] ?? '');
           const root = known ? begun.find((r) => eventOf(r) === parts[0]) : ROOTS[0];

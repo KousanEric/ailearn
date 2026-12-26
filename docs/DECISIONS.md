@@ -524,3 +524,26 @@ SAC 112 used up its time at level 4. ES and GRPO did not learn level 1. So the l
 - *One hour in Chrome* (`scripts/soak.ts`, PPO, 458 rounds of practice). In the last 20 minutes the page showed 60 pictures per second. While we ran other work on the same laptop it fell to 40 for a moment.
 - *Memory.* The size of Chrome's process went up and down between 240 and 430 MB, and nobody could tell from that whether something was piling up. So the script now also asks Chrome to clean up first and to count then. In a second run of 15 minutes that was 76.5 MB after the first minute, 76.7 MB after the last, and never more than 88 MB. Nothing piles up. This exact counting was not done over the whole hour.
 - *Two computers.* We trained PPO 1 and SAC 1 of the chair final again on a Mac, for half an hour of practice. All tested brains (after 1,152 and 2,176 tries of PPO, 926 and 1,728 of SAC) are the same as those from GitHub's Linux computers, number by number, and so are the results of the tests. It also shows that nothing we have changed since then touches the chair.
+
+**D-110 The first dummy is caught, and why matches on the log end in a draw. (2026-12-25)**
+- *Toss and catch, level 1.* PPO 111 catches the 20 kg dummy from 0.3 m above the arms and holds it for two seconds. It passed after 39.8 hours, at the third try (76, 77 and 80 of 100). In 200 more new starts it succeeded 165 times (83%). PPO 112 used up its 48 hours without a pass; its best test was 17 of 20. In the first round nobody passed a single attempt, so the correction of D-102 has made the level possible. The next level, from 0.8 m, is still far away: after 24 hours the best test is 2 of 20.
+- *Log rolling: a draw costs more now, but there are not fewer of them.* We counted the official matches against the own past in the last 6 of 24 hours:
+
+| | A draw costs | Drawn | A sudden stop decided |
+|---|---|---|---|
+| PPO 101 (pilot) | 0.1 | 16% | 38% |
+| PPO 102 (pilot) | 0.1 | 11% | 45% |
+| PPO 112 | 0.5 | 45% | 22% |
+| PPO 111 | 0.5 | 74% | 6% |
+
+- *This does not show that the new cost is harmful.* The pilots come from another round of the basics, so more than one thing is different. But it did not bring what we had hoped for in D-104. Pulling the other one down did not become a habit: both fell in 1% of the matches or fewer.
+- *Why they draw.* Not because they wait. Nearly all draws are whole matches of 30 seconds in which the log keeps turning. The fighters have become so good at staying on that the end of the match comes too early. We let the same brains play the same 14 matches against themselves, once with a limit of 30 seconds and once with 60:
+
+| Against itself, 14 matches | Drawn after 30 s | Drawn after 60 s | Decided after (average) |
+|---|---|---|---|
+| PPO 111 | 8 | 0 | 33.6 s |
+| PPO 112 | 7 | 0 | 30.0 s |
+| PPO 102 (pilot) | 13 | 2 | 40.5 s |
+
+- *What follows from it* is for the user to decide, because the 30 seconds come from the spec. Our proposal: 60 seconds in the league. Nobody would have to practise again, and no result is touched, because the league has not been played yet.
+- *The page.* The questions H1 to H5 are now answered on the pages of back to back and the three-legged race too, as [EXPERIMENT-EVENTS.md](EXPERIMENT-EVENTS.md) had promised. Only questions whose ways of practising are both in the final are asked, and nothing is answered before all AIs of the question have finished.
