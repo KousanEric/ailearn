@@ -1,0 +1,21 @@
+{
+  "event": "roll",
+  "runSeed": 112,
+  "level": 4,
+  "world": "41ad24db",
+  "strategy": "td3",
+  "duel": {
+    "win": 1,
+    "draw": 0.5,
+    "guide": {
+      "upright": 0.02,
+      "top": 0.02,
+      "jerk": 0.02,
+      "effort": 0.02
+    },
+    "guideHours": 12
+  },
+  "matches": 10,
+  "testEvery": 900000,
+  "budget": 21600000
+}
