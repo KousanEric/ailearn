@@ -31,6 +31,8 @@ export interface Task {
   ramp?: { steps: number; enough: number };
   /** How much of the way to this level is still missing in this round of practice. 1: like the level below. 0: like the test. */
   easier?: number;
+  /** This level only puts together what has been learned already. Nobody has to try out wide variations again. */
+  known?: boolean;
   /** In a duel: earlier brains to practise against in this round, and after how many seconds a match is a draw. */
   opponents?: readonly Fighter[];
   matchTime?: number;
@@ -74,7 +76,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   },
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
-  roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
+  roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4), 5: { event: 'roll', level: 5, weights: ROLL, free: true, known: true } },
   toss: { 1: toss(1, {}, { sling: { first: 0.6, less: 0.05, enough: 0.75 } }), 2: toss(2, {}, HARDER), 3: toss(3, { carry: 0.2, swing: 3, flight: 5, land: 5 }), 4: toss(4, BOTH), 5: toss(5, BOTH, HARDER) },
   duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3, { steady: 0.5 }), 4: hop(4, { steady: 0.5 }) },
 };

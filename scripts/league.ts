@@ -54,7 +54,7 @@ function passed(name: string): number {
     const log = `${root}/${name}${level > 1 ? `-level${level}` : ''}/log.jsonl`;
     return existsSync(log) && readFileSync(log, 'utf8').split('\n').some((l) => l.startsWith('{"type":"end"') && JSON.parse(l).learnedAt !== null);
   };
-  return [4, 3, 2, 1].find(over) ?? 0;
+  return [5, 4, 3, 2, 1].find(over) ?? 0;
 }
 const everybody = readdirSync(root).flatMap((name): Player[] => {
   const [, strategy, number] = name.match(/^(\w+)-s(\d+)$/) ?? [];

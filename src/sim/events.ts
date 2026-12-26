@@ -68,7 +68,7 @@ export const EVENTS: Record<EventId, EventInfo> = {
   roll: {
     brain: ROLL_BRAIN,
     open: (mj) => new RollAttempts(mj),
-    goal: { 1: ROLL_LEVELS[1].goal, 2: ROLL_LEVELS[2].goal, 3: ROLL_LEVELS[3].goal, 4: ROLL_LEVELS[4].goal },
+    goal: { 1: ROLL_LEVELS[1].goal, 2: ROLL_LEVELS[2].goal, 3: ROLL_LEVELS[3].goal, 4: ROLL_LEVELS[4].goal, 5: ROLL_LEVELS[5].goal },
     rulebook: (level) => rollModelXml([0]) + MUSCLE_RULE + JSON.stringify([ROLL_RULES, ROLL_PRACTICE, levelAt(ROLL_LEVELS, level)]),
   },
   toss: {

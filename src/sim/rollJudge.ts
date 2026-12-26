@@ -70,18 +70,23 @@ const broken = (s: LogState): RollBroken | null => (!(s.topSpeed <= ROLL_RULES.m
 /** The basics, one person alone. */
 export interface RollLevel {
   readonly id: LevelId;
-  /** The log is locked, is hard to turn, turns freely, or is driven by a motor. */
-  readonly log: 'locked' | 'heavy' | 'free' | 'motor';
+  /** The log is locked, is hard to turn, turns freely, or is driven by a motor. `either`: free in every second attempt, motor in the others. */
+  readonly log: 'locked' | 'heavy' | 'free' | 'motor' | 'either';
   readonly goal: number; // s
   readonly timeLimit: number;
   /** Only the time counts in which the log turns at least at the speed that a match demands. */
   readonly tread: boolean;
 }
-export const ROLL_LEVELS: Record<1 | 2 | 3 | 4, RollLevel> = {
+/**
+ * Level 5 has nothing new. While they practised with the motor, some forgot how to stand on a log without one, and
+ * matches have no motor (D-115). So the last exam before the matches asks for both.
+ */
+export const ROLL_LEVELS: Record<LevelId, RollLevel> = {
   1: { id: 1, log: 'locked', goal: 10, timeLimit: 11, tread: false },
   2: { id: 2, log: 'heavy', goal: 10, timeLimit: 14, tread: true },
   3: { id: 3, log: 'free', goal: 10, timeLimit: 11, tread: false },
   4: { id: 4, log: 'motor', goal: 10, timeLimit: 11, tread: false },
+  5: { id: 5, log: 'either', goal: 10, timeLimit: 11, tread: false },
 };
 export const ROLL_PRACTICE = {
   heavyDrag: 25, // N·m·s/rad

@@ -58,7 +58,7 @@ export class Trainee {
       else {
         // It goes on with everything it had when it learned the level below.
         const below = deserialize(readFileSync(`${spec.root}/${aiName({ ...spec, level: (level - 1) as LevelId })}/state.bin`)) as Snapshot;
-        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind, !!task.ramp), task);
+        this.learner = new Learner(ALGORITHMS[algorithm], seed, budget, graduated(ALGORITHMS[algorithm], below.mind, !!(task.ramp || task.known)), task);
       }
       return;
     }

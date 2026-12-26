@@ -195,8 +195,10 @@ export function motorFor(seed: number, share = 1): (seconds: number) => number {
     return a + ((b - a) * (t - t0)) / (t1 - t0);
   };
 }
+/** Level 5: neighbouring starts take turns, so an exam with 100 starts in a row has 50 of each kind. */
+export const hasMotor = (level: RollLevel, seed: number): boolean => level.log === 'motor' || (level.log === 'either' && seed % 2 === 0);
 const logFor = (level: RollLevel, seed: number, help: number): LogKind =>
-  level.log === 'locked' ? 'locked' : level.log === 'heavy' ? { drag: P.heavyDrag } : level.log === 'free' ? { drag: LOG.drag } : { motor: motorFor(seed, 1 - help) };
+  level.log === 'locked' ? 'locked' : level.log === 'heavy' ? { drag: P.heavyDrag } : hasMotor(level, seed) ? { motor: motorFor(seed, 1 - help) } : { drag: LOG.drag };
 
 type RollWeights = Record<'alive' | 'upright' | 'top' | 'tread' | 'jerk' | 'effort', number>;
 
@@ -220,7 +222,7 @@ export class RollAttempts implements EventSim {
     const help = opt.help ?? 0;
     const w = opt.weights as RollWeights;
     const before = sim.totalSteps;
-    sim.reset(seed, logFor(level, seed, help), level.log === 'motor' ? 0 : help);
+    sim.reset(seed, logFor(level, seed, help), hasMotor(level, seed) ? 0 : help);
     senses.begin();
     const me = senses.people[0]!;
     const judge = new RollJudge(level);
@@ -285,7 +287,7 @@ export class RollAttempts implements EventSim {
       maxOverlap: maxDepth,
       pushes: [],
       /** turned: how far the log has turned, in radians. steps: how often a foot was put down. */
-      facts: { help, steps: judge.watch.steps, turned, fastest, work },
+      facts: { help, motor: hasMotor(level, seed) ? 1 : 0, steps: judge.watch.steps, turned, fastest, work },
       frames,
     };
   }

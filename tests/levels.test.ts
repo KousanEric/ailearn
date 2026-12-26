@@ -18,7 +18,7 @@ describe('going on to the next level', () => {
       backs: '6de393c9 4cee56b9 ab14278b',
       race: 'ae6f5a5f b337890f 6ce15d46 200d06aa 78006400',
       duel: '1843ff89 afda2139 8f7143e1 5b2a43fe',
-      roll: 'e126fe72 141f8fef ddded025 41ad24db',
+      roll: 'e126fe72 141f8fef ddded025 41ad24db 2f3b762b',
       toss: 'dc96f15c 2da1199d c475de6a 759c210d ef74a17a',
     });
   });
