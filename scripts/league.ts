@@ -4,19 +4,21 @@
 // First the AIs of every way of practising play against each other, and the best one plays for it. Then the best ones
 // meet, every two of them in a room of their own. Always the newest brain of an AI, never a chosen one. In a trial run
 // it is the one that passed its last exam, or the newest one of somebody who has not passed any.
+// THREADS=1 plays one match after the other; the result is the same, it only takes longer.
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
-import loadMujoco from '@mujoco/mujoco';
+import { Worker } from 'node:worker_threads';
 import { BATTLES, type BattleId, isBattle } from '../src/sim/battles.ts';
 import { EVENTS } from '../src/sim/events.ts';
 import type { LevelId } from '../src/sim/judge.ts';
-import { Policy } from '../src/sim/policy.ts';
 import { ALGORITHM_IDS } from '../src/train/algorithms/index.ts';
 import { worldHash } from '../src/train/config.ts';
 import { beginner } from '../src/train/duellist.ts';
 import { decodeFloats, encodeFloats } from '../src/train/exported.ts';
-import { BEGINNER, GROUP_SEEDS, type League, type Player, type Room, closeToLeader, leagueStrength, pairs, playRoom, score, starts, table } from '../src/train/league.ts';
+import { BEGINNER, GROUP_SEEDS, type League, type Played, type Player, type Room, closeToLeader, leagueStrength, pairs, score, starts, table } from '../src/train/league.ts';
+import { chunk } from '../src/train/learner.ts';
 import { brainMeets } from '../src/train/meetOpponents.ts';
 import type { Fighter } from '../src/train/rollouts.ts';
+import type { Delivery, Order } from './league-thread.ts';
 import { replaceFile } from './trainee.ts';
 
 const [root = '', option] = process.argv.slice(2);
@@ -65,29 +67,50 @@ for (const p of everybody) {
   const unknown = [goal && passed(p.name) < goal.from ? goal.senses[0] : opponentSenses[0], opponentSenses[1]] as const;
   brains.set(p.name, basics ? brainMeets(stored.params, stored.norm, shape, unknown) : stored);
 }
-const policies = new Map([...brains].map(([name, { params, norm }]) => [name, new Policy(params, norm, shape)]));
-const arena = BATTLES[event].arena(await loadMujoco());
-const play = ([a, b]: readonly [string, string], first?: number): Room => {
+const threads = Array.from({ length: Number(process.env['THREADS'] ?? 2) }, () => new Worker(new URL('./league-thread.ts', import.meta.url)));
+/** The matches of one room, ten at a time to whoever has nothing to do. They come back in the order of the starts. */
+const play = async ([a, b]: readonly [string, string], first?: number): Promise<Room> => {
   const began = performance.now();
-  const room = playRoom(arena, [a, b], [policies.get(a)!, policies.get(b)!], starts(first));
+  const parts = chunk(starts(first), 10);
+  const done: Played[][] = [];
+  let next = 0;
+  await Promise.all(
+    threads.map(async (thread) => {
+      while (next < parts.length) {
+        const id = next++;
+        done[id] = await new Promise<Played[]>((ok, fail) => {
+          thread.once('error', fail);
+          thread.once('message', (d: Delivery) => (thread.off('error', fail), ok(d.matches)));
+          thread.postMessage({ id, event, brains: [brains.get(a)!, brains.get(b)!], seeds: parts[id]! } satisfies Order);
+        });
+      }
+    }),
+  );
+  const room: Room = { a, b, matches: done.flat() };
   const s = score([room]);
-  console.log(`${a} ${s.a} : ${s.b} ${b}, ${s.drawn} draws, ${room.matches.filter((m) => m.void).length} void, ${((performance.now() - began) / 1000).toFixed(0)} s of computing`);
+  console.log(`${a} ${s.a} : ${s.b} ${b}, ${s.drawn} draws, ${room.matches.filter((m) => m.void).length} void, ${((performance.now() - began) / 1000).toFixed(0)} s`);
   return room;
+};
+const playAll = async (all: readonly (readonly [string, string])[], first?: number): Promise<Room[]> => {
+  const rooms: Room[] = [];
+  for (const pair of all) rooms.push(await play(pair, first));
+  return rooms;
 };
 
 const groups: League['groups'] = [];
-const players = ways.map((strategy): Player => {
+const players: Player[] = [];
+for (const strategy of ways) {
   const mine = everybody.filter((p) => p.strategy === strategy);
-  if (mine.length === 1) return mine[0]!;
   const names = mine.map((p) => p.name);
-  const rooms = pairs(names).map((pair) => play(pair, GROUP_SEEDS));
-  groups.push({ strategy, players: mine, rooms });
-  return mine.find((p) => p.name === table(names, rooms)[0]!.name)!;
-});
+  const rooms = await playAll(pairs(names), GROUP_SEEDS);
+  if (mine.length > 1) groups.push({ strategy, players: mine, rooms });
+  players.push(mine.length > 1 ? mine.find((p) => p.name === table(names, rooms)[0]!.name)! : mine[0]!);
+}
 console.log(`\nthe league: ${players.map((p) => p.name).join(', ')}`);
 const names = players.map((p) => p.name);
-const rooms = pairs(names).map((pair) => play(pair));
-const control = names.map((name) => play([name, BEGINNER]));
+const rooms = await playAll(pairs(names));
+const control = await playAll(names.map((name) => [name, BEGINNER] as const));
+for (const t of threads) void t.terminate();
 const league: League = { event, basics, players, rooms, control, groups };
 // Everything the page needs, in one folder: the results, and the brains exactly as they have played.
 mkdirSync(`${root}/league`, { recursive: true });
