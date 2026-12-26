@@ -1,0 +1,3 @@
+Model name:                              Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+Model name:                              AMD EPYC 9V45 96-Core Processor
+Model name:                              AMD EPYC 9V45 96-Core Processor
