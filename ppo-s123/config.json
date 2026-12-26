@@ -1,0 +1,20 @@
+{
+  "event": "toss",
+  "runSeed": 123,
+  "level": 1,
+  "world": "dc96f15c",
+  "strategy": "ppo",
+  "weights": {
+    "alive": 0.2,
+    "stand": 0.5,
+    "carry": 1,
+    "hold": 3,
+    "swing": 0,
+    "flight": 0,
+    "soft": 0.05,
+    "jerk": 0.2,
+    "effort": 0.2
+  },
+  "testEvery": 225000,
+  "budget": 86400000
+}
