@@ -206,7 +206,7 @@ class Senses {
   }
 }
 
-type TossWeights = Record<'alive' | 'stand' | 'carry' | 'hold' | 'swing' | 'flight' | 'soft' | 'jerk' | 'effort', number>;
+type TossWeights = Record<'alive' | 'stand' | 'carry' | 'hold' | 'swing' | 'flight' | 'soft' | 'jerk' | 'effort', number> & { land?: number };
 
 export class TossAttempts implements EventSim {
   readonly people = 3;
@@ -235,7 +235,7 @@ export class TossAttempts implements EventSim {
     senses.begin();
     const { now } = senses;
     const judge = new TossJudge(level);
-    const parts = { alive: 0, stand: 0, carry: 0, hold: 0, swing: 0, flight: 0, soft: 0, jerk: 0, effort: 0 } satisfies RewardParts;
+    const parts = { alive: 0, stand: 0, carry: 0, hold: 0, swing: 0, flight: 0, land: 0, soft: 0, jerk: 0, effort: 0 } satisfies RewardParts;
     const total = (): number => Object.values(parts).reduce((a, b) => a + b, 0);
     const frames: Float32Array[] = opt.record ? [sim.qposCopy()] : [];
     for (const l of last) l.fill(0);
@@ -282,6 +282,9 @@ export class TossAttempts implements EventSim {
       const high = Math.min(level.toss, judge.height);
       parts.flight += w.flight * (high - flown);
       flown = high;
+      // Before looking at the faults: a toss that comes down too far away is one, and should still be worth more than one
+      // that comes down even further away.
+      parts.land = (w.land ?? 0) * judge.landing;
       if (judge.failed) {
         for (const x of opt.witnesses ?? []) x.reward(total() - scored);
         break;

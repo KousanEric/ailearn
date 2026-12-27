@@ -13,6 +13,7 @@ on:
       duels: { type: string, required: true }
       minutes: { type: string, required: true }
       from: { type: string, required: true }
+      redo: { type: string, default: '' }
 jobs:
   sitting-1:
     runs-on: ubuntu-latest
@@ -35,6 +36,7 @@ jobs:
           duels: ${{ inputs.duels }}
           minutes: ${{ inputs.minutes }}
           from: ${{ inputs.from }}
+          redo: ${{ inputs.redo }}
           token: ${{ github.token }}
   sitting-2:
     needs: sitting-1

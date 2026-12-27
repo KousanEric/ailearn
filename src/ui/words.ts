@@ -314,7 +314,7 @@ export const EN = {
   seedHint: 'The same seed always grows the same AI, on any computer.',
   open: 'Open',
   parts: 'Average score per second, newest generation',
-  partNames: { alive: 'Still in the game', lift: 'Chair tipped', balance: 'Balance', feetOff: 'Feet off the floor', jerk: 'Jerky movement', effort: 'Effort', light: 'Weight off the bottom', rise: 'Getting up together', backs: 'Back against back', upright: 'Standing upright', level: 'One higher than the other', slip: 'Slipping feet', rhythm: 'In time', step: 'Lifting the feet', speed: 'The right speed', straight: 'Off course', together: 'One ahead of the other', spot: 'Staying on the spot', air: 'In the air', near: 'Getting closer', mark: 'On the mark', top: 'Above the log', tread: 'Turning the log', stand: 'All three upright', carry: 'Dummy on the arms', hold: 'Held as it should be', swing: 'Upward speed', flight: 'Height without hands', soft: 'Hard impact' } as Record<string, string>,
+  partNames: { alive: 'Still in the game', lift: 'Chair tipped', balance: 'Balance', feetOff: 'Feet off the floor', jerk: 'Jerky movement', effort: 'Effort', light: 'Weight off the bottom', rise: 'Getting up together', backs: 'Back against back', upright: 'Standing upright', level: 'One higher than the other', slip: 'Slipping feet', rhythm: 'In time', step: 'Lifting the feet', speed: 'The right speed', straight: 'Off course', together: 'One ahead of the other', spot: 'Staying on the spot', air: 'In the air', near: 'Getting closer', mark: 'On the mark', top: 'Above the log', tread: 'Turning the log', stand: 'All three upright', carry: 'Dummy on the arms', hold: 'Held as it should be', swing: 'Upward speed', flight: 'Height without hands', land: 'Comes down where it went up', soft: 'Hard impact' } as Record<string, string>,
   retest: 'Test this brain again',
   retesting: 'Testing',
   retested: (g: number, passed: number, same: boolean | null) =>
@@ -744,7 +744,7 @@ export const ZH: Words = {
   seedHint: '同一个种子，在任何电脑上都会练出同一个 AI。',
   open: '打开',
   parts: '最新一代每秒的平均得分',
-  partNames: { alive: '还在坚持', lift: '椅子翘起', balance: '平衡', feetOff: '双脚离地', jerk: '动作抖动', effort: '费力', light: '臀部减轻负担', rise: '一起起身', backs: '背靠着背', upright: '站直', level: '一高一低', slip: '脚底打滑', rhythm: '踩准拍子', step: '抬脚', speed: '速度合适', straight: '走歪', together: '一前一后', spot: '留在原地', air: '腾空', near: '靠近目标', mark: '跳到点上', top: '重心在滚木上方', tread: '让滚木转动', stand: '三人站直', carry: '假人在手臂上', hold: '稳稳托住', swing: '向上的速度', flight: '离手后的高度', soft: '冲击太大' },
+  partNames: { alive: '还在坚持', lift: '椅子翘起', balance: '平衡', feetOff: '双脚离地', jerk: '动作抖动', effort: '费力', light: '臀部减轻负担', rise: '一起起身', backs: '背靠着背', upright: '站直', level: '一高一低', slip: '脚底打滑', rhythm: '踩准拍子', step: '抬脚', speed: '速度合适', straight: '走歪', together: '一前一后', spot: '留在原地', air: '腾空', near: '靠近目标', mark: '跳到点上', top: '重心在滚木上方', tread: '让滚木转动', stand: '三人站直', carry: '假人在手臂上', hold: '稳稳托住', swing: '向上的速度', flight: '离手后的高度', land: '落回原处', soft: '冲击太大' },
   retest: '重新测试这个 AI',
   retesting: '测试中',
   retested: (g, passed, same) => `第 ${g} 代重新测试：20 次成功 ${passed} 次。` + (same === null ? '没有旧记录可以比较。' : same ? '20 次结果和原记录完全一致。' : '结果和原记录不一致。'),

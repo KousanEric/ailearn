@@ -128,6 +128,8 @@ export class TossJudge {
   height = 0;
   hardest = 0;
   bestHold = 0;
+  /** Only where the toss is the end: how far aside a toss that was high enough came down, in metres. Null: not yet. */
+  drift: number | null = null;
   /** The toss was high enough. From here on only the catch is left. */
   tossed = false;
   failed: TossFail | null = null;
@@ -146,6 +148,13 @@ export class TossJudge {
   }
   get success(): boolean {
     return this.level.hold ? this.bestHold >= this.level.hold - 1e-9 : this.tossed;
+  }
+  /**
+   * 1: came down exactly where it was let go. 0.5: just near enough to count. Further away it is less and less, but never
+   * nothing, so that even a very crooked toss can be told from a worse one. 0: not down yet.
+   */
+  get landing(): number {
+    return this.drift === null ? 0 : 1 / (1 + (this.drift / TOSS_RULES.maxDrift) ** 2);
   }
   /** Seconds without a break in which the dummy has now been held as it should be. */
   get hold(): number {
@@ -194,7 +203,8 @@ export class TossJudge {
     if (this.level.hold) this.tossed = true;
     else if (m.at[2] <= this.from[2]) {
       // Down again at the height of the hands: is it still where they can reach it?
-      if ((m.at[0] - this.from[0]) ** 2 + (m.at[1] - this.from[1]) ** 2 <= TOSS_RULES.maxDrift ** 2) this.tossed = true;
+      this.drift = Math.sqrt((m.at[0] - this.from[0]) ** 2 + (m.at[1] - this.from[1]) ** 2);
+      if (this.drift <= TOSS_RULES.maxDrift) this.tossed = true;
       else this.failed = 'crooked';
     }
   }

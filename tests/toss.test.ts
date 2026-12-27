@@ -119,6 +119,21 @@ describe('tossing', () => {
     expect(play(3, 3, toss(0.6, 0.29)).success).toBe(true);
     expect(play(3, 3, toss(0.6, 0.32)).failed).toBe('crooked');
   });
+  test('level 3: the nearer it comes down to where it was let go, the more points, and a crooked toss earns less (D-119)', () => {
+    const at = (aside: number, high = 0.6): number => play(3, 3, toss(high, aside)).landing;
+    expect(at(0)).toBeCloseTo(1, 2);
+    expect(at(0.15)).toBeCloseTo(0.8, 2);
+    expect(at(0.29)).toBeGreaterThan(0.5);
+    expect(at(0.32)).toBeLessThan(0.5);
+    expect(at(0.6)).toBeCloseTo(0.2, 2);
+    expect(at(1.2)).toBeGreaterThan(at(1.5)); // even far away, nearer is better
+    expect(at(0, 0.45)).toBe(0); // too low: nothing, however straight
+    expect(play(3, 1.3, toss(0.6)).landing).toBe(0); // still in the air
+    expect(play(4, 5, toss(0.6)).landing).toBe(0); // from level 4 on, catching it is what counts
+    // Two thirds of the points for a perfect toss depend on where it comes down.
+    const { flight, land } = TASKS.toss[3]!.weights;
+    expect(land! / (flight! * TOSS_LEVELS[3].toss + land!)).toBeCloseTo(2 / 3, 6);
+  });
   test('level 4: tossed and caught and held for two seconds, everything in one attempt', () => {
     expect(play(4, 5, toss(0.6)).success).toBe(true);
     expect(play(4, 5, toss(0.4)).success).toBe(false); // held long enough, but too low
