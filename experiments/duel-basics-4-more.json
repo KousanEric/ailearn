@@ -1,0 +1,9 @@
+{
+  "why": "Hopping duel: two AIs of MBPO go on where duel-basics-4 stopped. It thinks so long that the four sittings of GitHub ended before the 48 hours that everybody gets for a level. Only up to level 3, because we are changing the sling of level 4 (D-122).",
+  "event": "duel",
+  "rooms": ["mbpo"],
+  "seeds": [131, 132],
+  "hours": 48,
+  "climb": 3,
+  "from": "51856891783"
+}
