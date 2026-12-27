@@ -1,0 +1,9 @@
+{
+  "why": "The race: four AIs of MBPO go on where the final stopped (D-127). MBPO thinks so long that the four sittings of GitHub ended before the 60 hours that everybody gets for a level. The same rooms, seeds, hours and levels.",
+  "event": "race",
+  "rooms": ["mbpo"],
+  "seeds": [1, 3, 4, 5],
+  "hours": 60,
+  "climb": 5,
+  "from": "51858478019"
+}
