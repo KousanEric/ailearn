@@ -30,13 +30,26 @@ Different sports suit different kinds of training, so every event looks for its 
 | Tipping a chair | tip it back 12° or more for 10 seconds | finished: 60 AIs, all five ways of practising beat pure luck, no way is clearly the best |
 | Back to back | two people get up from the floor together | finished: five of 30 teams can stand up together even when one partner is heavier; three ways of practising beat pure luck, no way is clearly the best |
 | Three-legged race | 10 m in 15 seconds with two legs tied together | in the final all five PPO pairs have finished the race; SAC, TD3 and MBPO are still practising |
-| Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past. Nobody else has passed the basics so far, and a few are still practising |
+| Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past. Nobody else has passed the basics so far. For SAC and TD3 a mistake in our program was in the way, see below |
 | Log rolling | two people on one log, whoever falls first loses | the first league has been played: PPO 112 won all 200 matches. SAC and TD3 had forgotten how to stand on a free log while they practised on one with a motor |
 | Toss and catch | three people toss a 20 kg practice dummy and catch it | all four PPO teams catch the dummy from 0.8 m above their arms (158 to 171 times out of 200). They toss it 0.5 to 0.7 m high, but crooked, and our points gave them no reason to toss straight. So they learn this level again with better points |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 
 How the rooms differ, in everyday words, and the rules of the experiment, written down before it started: [docs/EXPERIMENT.md](docs/EXPERIMENT.md).
+
+## What if the training wheels go back on?
+
+Our figures learn to stand and to hop in a sling that carries part of their weight. They only pass a level without it. But in the race, the hopping duel and on the log, our program put them back into the sling at the next level. In the hopping duel seven AIs reached the last level, and after 15 minutes of practice there none of them could hop any more.
+
+So we tested it, with the rule for the answer written down before the results ([D-120](docs/DECISIONS.md)). The same five AIs (SAC and TD3) went on from the same moment, once with the sling and once without. Everybody was tested without it, 20 tries each:
+
+| Tries that worked, of 100 | On arrival | After 15 minutes of practice | After 2 hours |
+|---|---|---|---|
+| Back in the sling | 54 | 0 | 0 |
+| No sling | 54 | 26 | 43 |
+
+It is one of the clearest results of the project, and it came out of our own mistake. It also means that the results of these three events say something about our sling, and not only about the ways of practising. Their tables say so. The details, and what we do about it: D-122 in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 *Simulation only. Please do not try any of this yourself.*
 

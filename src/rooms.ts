@@ -139,7 +139,7 @@ async function main(): Promise<void> {
     el('progress').textContent = w.attempts(attempts);
     document.body.dataset['attempts'] = String(attempts);
     const luck = status.ais.filter((a) => a.strategy === 'luck');
-    showStandings(standings, luck.length ? [...rooms, 'luck'] : rooms, status.ais, words);
+    showStandings(standings, luck.length ? [...rooms, 'luck'] : rooms, status.ais, words, words.careful[event]);
     rooms.forEach((id, r) => {
       const ais = status.ais.filter((a) => a.strategy === id);
       const summary = summaries[r] as HTMLElement;

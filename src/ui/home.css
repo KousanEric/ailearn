@@ -44,6 +44,21 @@ html[lang='zh'] #score { font-size: clamp(48px, 4.4vw, 66px); white-space: nowra
 #answers div:last-child p { font: 600 25px/1.28 var(--figures); }
 #not-you { margin-top: clamp(26px, 3vw, 40px); max-width: 44em; color: var(--grey); }
 
+/* The story of the sling: its text beside the picture, then the two small parts under them. */
+#sling { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 30px 5vw; border-top: 1px solid #dfe3e0; }
+#sling-story p { margin-top: 14px; }
+#sling-story #sling-fault { color: var(--grey); }
+#sling figure { margin: 6px 0 0; }
+#sling-chart { position: relative; height: clamp(280px, 27vw, 380px); touch-action: pan-y; }
+#sling-chart svg { display: block; width: 100%; height: 100%; }
+#sling-chart text { font-family: var(--text); }
+#sling-chart .tip { position: absolute; top: 26px; transform: translateX(-50%); background: var(--ink); color: var(--white); font-size: 15px; line-height: 1.3; padding: 5px 10px; white-space: nowrap; pointer-events: none; }
+#sling figcaption { margin-top: 8px; font-size: 15px; color: var(--grey); }
+#sling h3 { font-size: 16px; font-weight: 400; color: var(--grey); }
+#sling div > h3 + p { margin-top: 6px; }
+#sling a { color: inherit; font-size: 16px; }
+#sling-try p { font: 600 25px/1.28 var(--figures); }
+
 #class { background: var(--wood); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px 5vw; align-items: start; }
 #class .go { grid-column: 2; justify-self: start; }
 .go { display: inline-block; font: 600 22px/1.2 var(--text); color: var(--white); background: var(--ink); text-decoration: none; padding: 15px 22px; border: 0; cursor: pointer; }
@@ -65,7 +80,7 @@ footer a { color: inherit; margin-right: 22px; text-underline-offset: 4px; }
 #made, #safety { font-size: 16px; color: #d5e0d9; }
 
 @media (max-width: 900px) {
-  #choose, #class { grid-template-columns: minmax(0, 1fr); }
+  #choose, #class, #sling { grid-template-columns: minmax(0, 1fr); }
   #class .go { grid-column: 1; margin-top: 8px; }
   #answers { grid-template-columns: minmax(0, 1fr); }
   #events { grid-template-columns: repeat(2, minmax(0, 1fr)); }

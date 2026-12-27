@@ -59,3 +59,5 @@ Computers of different makers can disagree in the last digit of a sine. After a 
 **Does this prove how people should learn?** No. It shows why a habit can help a learner that has nothing else to rely on. For each question we also say what studies with people found, and where they disagree.
 
 **What went wrong on the way?** Quite a lot, and it is all in [DECISIONS.md](DECISIONS.md). Our favourite: at first the AIs earned a point for every second they stayed in the chair. So they learned to sit perfectly still.
+
+**What was the biggest mistake?** The sling. It carries part of the weight while an AI learns to stand or hop, like training wheels. Whoever passes a level can do it without the sling, but our program put everybody back into it at the next level. Then they practised with 40% of their weight and were tested with all of it, and five of five AIs forgot how to hop within 15 minutes of practice. We found the reason with a test that changes one thing at a time: same AIs, same moment, once with the sling and once without (D-120 and D-122).

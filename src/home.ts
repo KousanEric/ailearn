@@ -4,6 +4,7 @@ import { FINALS, extremes } from './train/compare.ts';
 import type { LiveStatus } from './train/exported.ts';
 import { answer } from './ui/findings.ts';
 import { choice, getJson, showNav } from './ui/site.ts';
+import { SLING, SlingChart } from './ui/slingChart.ts';
 import { HABITS, type Habit, QUESTION, studentWords } from './ui/studentWords.ts';
 import { Ten } from './ui/ten.ts';
 
@@ -16,6 +17,7 @@ let words = choice.words;
 let chosen: Habit = 'luck'; // the page begins with those who only hope: they fall off most beautifully
 let status: LiveStatus | null = null;
 let ten: Ten | null = null;
+let slingChart: SlingChart | null = null;
 const others = new Map<EventId, LiveStatus>();
 
 function showChoice(): void {
@@ -55,14 +57,28 @@ function showResult(): void {
     const spread = [quickest === null ? '' : s.quickest(quickest.toFixed(1)), over && worst !== null ? s.worst(Math.round(ais[0]!.budgetHours), words.amount(worst, 'seconds')) : ''];
     el('spread').textContent = (chosen === 'luck' ? [s.spreadLuck, s.knownLuck] : [...spread, s.known(way.name, way.short, way.full)]).filter(Boolean).join(words.gap);
   }
-  const part = (title: string, text: string): HTMLElement => {
-    const div = make('div');
-    div.append(make('h3', title), make('p', text));
-    return div;
-  };
-  const people = part(s.people, `${item.people} `);
-  for (const source of item.sources) people.lastElementChild!.append(Object.assign(make('a', source.text), { href: source.link, target: '_blank', rel: 'noopener' }), ' ');
-  el('answers').replaceChildren(part(s.ais, status ? answer(item.hypothesis, FINALS.chair!, status.ais, words) : ''), people, part(s.tryIt, item.tryIt));
+  el('answers').replaceChildren(part(s.ais, status ? answer(item.hypothesis, FINALS.chair!, status.ais, words) : ''), part(s.people, item.people, item.sources), part(s.tryIt, item.tryIt));
+}
+
+/** A small heading, a few sentences and where they come from. */
+function part(title: string, text: string, sources: readonly { text: string; link: string }[] = []): HTMLElement {
+  const div = make('div');
+  div.append(make('h3', title), make('p', text));
+  for (const source of sources) div.lastElementChild!.append(' ', Object.assign(make('a', source.text), { href: source.link, target: '_blank', rel: 'noopener' }));
+  return div;
+}
+
+/** What happened when five AIs got a help back that they no longer needed (D-122). */
+function showSling(): void {
+  const { sling, people, tryIt } = studentWords(words.code);
+  const names = SLING.ais.map((ai) => ai.replace('-s', ' ').toUpperCase()).join(words.code === 'zh' ? '、' : ', ');
+  const texts = { title: sling.title, text: sling.text(SLING.with, SLING.of, SLING.every), again: sling.again(SLING.without), fault: sling.fault, who: sling.who(names) };
+  for (const [id, text] of Object.entries(texts)) el(`sling-${id}`).textContent = text;
+  el('sling-people').replaceChildren(part(people, sling.people, [sling.source]));
+  el('sling-try').replaceChildren(part(tryIt, sling.tryIt));
+  slingChart ??= new SlingChart(el('sling-chart'), sling);
+  slingChart.words = sling;
+  slingChart.draw();
 }
 
 function showEvents(): void {
@@ -96,6 +112,7 @@ function speak(): void {
   );
   showChoice();
   showResult();
+  showSling();
   showEvents();
 }
 

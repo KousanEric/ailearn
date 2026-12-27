@@ -442,6 +442,12 @@ export const EN = {
     practised: (from: number, to: number) => (to - from < 0.05 ? `Practised ${to.toFixed(1)} hours.` : `Practised ${from.toFixed(1)} to ${to.toFixed(1)} hours.`),
     note: 'The number below each AI is how many levels it has learned. You see its latest test at its present level, exactly as it was simulated. Every line is one AI: a step up is a level learned.',
   },
+  /** Under the results of the events in which our own sling came back after a level was learned (D-122). */
+  careful: {
+    race: 'Read this table with care. After every level our sling carries part of their weight again, although they can already do without it. In the hopping duel we tested this, and it made AIs forget what they could do. We are now testing whether it held them back in the race, too.',
+    duel: 'Read this table with care. After every level our sling carries part of their weight again, although they can already hop without it. We tested this: SAC and TD3 forget how to hop because of it, PPO is hurt less. So this table also shows who copes best with our sling.',
+    roll: 'Read this table with care. After level 1 and level 2 our sling carries part of their weight again, although they can already do without it. In the hopping duel we tested this, and it made AIs forget what they could do. We have not tested it for the log.',
+  } as Partial<Record<EventId, string>>,
   findings: {
     title: 'What can people learn from this?',
     intro: 'An AI isn’t a student, and what helps it may not help you. But here everybody is the same except for one habit, and you can’t do that with people. So for every question we also looked up what research on people says.',
@@ -829,6 +835,11 @@ export const ZH: Words = {
     summary: (best) => (best ? `最高学会第 ${best} 关。` : '还没有 AI 学会第 1 关。'),
     practised: (from, to) => (to - from < 0.05 ? `练了 ${to.toFixed(1)} 小时。` : `练了 ${from.toFixed(1)} 到 ${to.toFixed(1)} 小时。`),
     note: 'AI 下方的数字是它学会了几关。画面是它在目前这一关最近一次测试的真实模拟。每条线是一个 AI：上一级台阶，就是学会了一关。',
+  },
+  careful: {
+    race: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。我们在跳跃对战里测试过，这会让 AI 忘掉已经学会的动作。两人三足是不是也被它拖了后腿，正在测试。',
+    duel: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们不用吊绳也会跳。我们测试过：SAC 和 TD3 就是因此忘了怎么跳，PPO 受的影响小一些。所以这张表也反映了谁更能适应我们的吊绳。',
+    roll: '看这张表要留心：过了第 1 关和第 2 关以后，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。我们在跳跃对战里测试过，这会让 AI 忘掉已经学会的动作。踩滚木还没有测过。',
   },
   findings: {
     title: '人能从中学到什么？',

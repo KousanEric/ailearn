@@ -24,7 +24,7 @@ export function orderByHeight(rooms: readonly AlgorithmId[], ais: readonly LiveA
 }
 
 /** Events with several levels: how many levels every single AI has learned. */
-function showHeights(box: HTMLElement, rooms: readonly AlgorithmId[], ais: readonly LiveAi[], w: Words): void {
+function showHeights(box: HTMLElement, rooms: readonly AlgorithmId[], ais: readonly LiveAi[], w: Words, careful?: string): void {
   const s = w.heights;
   const over = ais.length > 0 && ais.every((a) => a.finished);
   const table = make('table');
@@ -42,11 +42,12 @@ function showHeights(box: HTMLElement, rooms: readonly AlgorithmId[], ais: reado
     row.append(name, levels, make('td', passed.length ? s.reached(passed.length, passed.at(-1)!) : s.none));
     table.append(row);
   }
-  box.replaceChildren(make('h2', over ? w.standings.final : w.standings.title), make('p', over ? s.rule : `${w.standings.early}${w.gap}${s.rule}`), table, ...(over ? [] : [make('p', s.open, 'legend')]));
+  box.replaceChildren(make('h2', over ? w.standings.final : w.standings.title), make('p', over ? s.rule : `${w.standings.early}${w.gap}${s.rule}`), table, ...(over ? [] : [make('p', s.open, 'legend')]), ...(careful ? [make('p', careful, 'careful')] : []));
 }
 
-export function showStandings(box: HTMLElement, rooms: readonly AlgorithmId[], ais: readonly LiveAi[], w: Words): void {
-  if (ais.some((a) => a.climb)) return showHeights(box, rooms, ais, w);
+/** `careful`: what one has to know before drawing conclusions from the table. */
+export function showStandings(box: HTMLElement, rooms: readonly AlgorithmId[], ais: readonly LiveAi[], w: Words, careful?: string): void {
+  if (ais.some((a) => a.climb)) return showHeights(box, rooms, ais, w, careful);
   const s = w.standings;
   const over = ais.length > 0 && ais.every((a) => a.finished);
   const table = make('table');
