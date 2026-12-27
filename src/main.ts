@@ -10,6 +10,7 @@ import { ALGORITHM_IDS, type AlgorithmId } from './train/algorithms/index.ts';
 import { AdvancedPanel, type Settings } from './ui/advanced.ts';
 import { Curve } from './ui/curve.ts';
 import { type Brain, Player } from './ui/player.ts';
+import { showNav } from './ui/site.ts';
 import { EN, type EventWords, ZH, type Words } from './ui/words.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -191,12 +192,16 @@ function buildControls(): void {
   const level = source?.config.level ?? 1;
   curve.words = words.curve;
   curve.amount = amount;
-  el('event').textContent = `${words.title} · ${words.atLevel(eventWords().name, level)}`;
+  el('event').textContent = words.atLevel(eventWords().name, level);
   el('safety').textContent = words.safety;
   player.jobs = words.tossJobs;
   el('advanced').textContent = words.advanced;
-  el('language').textContent = words.other;
-  el('rooms-link').textContent = words.rooms.title;
+  showNav(el('bar'), 'train', words, (next) => {
+    words = next;
+    choice.lang = next.code === 'zh' ? 'zh' : 'en';
+    buildControls();
+    update();
+  });
   el('newest').textContent = words.newest;
   el('view-one').textContent = words.viewOne;
   el('view-row').textContent = words.viewRow;
@@ -216,7 +221,7 @@ function buildControls(): void {
   levelPick.replaceChildren(...levels.map((l) => new Option(levelAt(eventWords().levels, l).name, String(l))));
   levelPick.value = String(level);
   levelPick.hidden = choice.kind !== 'recorded' || levels.length < 2;
-  strategyPick.title = `${words.ways[choice.strategy].sentence} ${words.ways[choice.strategy].differs}`;
+  strategyPick.title = `${words.ways[choice.strategy].sentence}${words.gap}${words.ways[choice.strategy].differs}`;
   panel.build(words, choice, choice.seed, MOST_WORKERS, choice.kind === 'browser', {
     change(s) {
       Object.assign(choice, s);
@@ -275,7 +280,7 @@ function update(): void {
     problem || source?.message || (untouched ? words.startHint : c && h && h.generation !== c.generation ? (source?.kind === 'recorded' ? words.recordedReplay : words.replaying)(h.generation, c.generation) : '');
   el('intro').hidden = !untouched;
   const way = words.ways[choice.strategy];
-  el('intro').textContent = `${wayName(choice.strategy)}: ${way.sentence} ${way.differs}`;
+  el('intro').textContent = `${wayName(choice.strategy)}: ${way.sentence}${words.gap}${way.differs}`;
 
   const label = source?.kind === 'recorded' ? words.pretrained : untouched ? words.notStarted : problem && !source ? words.states.failed : state === 'ready' && !player.ready ? words.states.loading : words.states[state];
   el('state').textContent = [label, isReplay ? words.replay : '', choice.slow && c ? words.slow : ''].filter(Boolean).join(' · ');
@@ -288,7 +293,7 @@ function update(): void {
   const story = marks.at(-1);
   const tale = story ? words.milestone(story, eventWords(), level) : eventWords().notYet;
   el('milestone').textContent =
-    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)} ${tale}` : tale;
+    source && !source.permanent ? words.unsaved : last === undefined ? '' : stuck >= 50 && !h?.learnedAt ? `${words.stuck(stuck)}${words.gap}${tale}` : tale;
   curve.update({ tests: h?.tests ?? [], exams: h?.exams ?? [], trainedTo: h?.generation ?? 0, showing: c?.generation ?? null, marks: marks.map((m) => m.generation), brains: source?.brains ?? null });
 
   for (const v of ['one', 'row', 'class'] as const) el(`view-${v}`).setAttribute('aria-pressed', String(view === v));
@@ -322,13 +327,6 @@ eventPick.onchange = () => void openSource({ event: eventPick.value as EventId }
 sourcePick.onchange = () => void openSource({ kind: sourcePick.value as Source['kind'] });
 levelPick.onchange = () => void openSource({ level: Number(levelPick.value) as LevelId });
 strategyPick.onchange = () => void openSource({ strategy: strategyPick.value as AlgorithmId });
-el('language').onclick = () => {
-  choice.lang = choice.lang === 'en' ? 'zh' : 'en';
-  words = choice.lang === 'zh' ? ZH : EN;
-  memory.write(choice);
-  buildControls();
-  update();
-};
 el('advanced').onclick = () => {
   const box = el('panel');
   box.hidden = !box.hidden;

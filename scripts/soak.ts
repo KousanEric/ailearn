@@ -13,7 +13,7 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await browser.newPage({ viewport: { width: 1024, height: 700 } });
   await page.addInitScript(() => localStorage.setItem('choice', JSON.stringify({ kind: 'browser' })));
-  await page.goto('http://localhost:4183/');
+  await page.goto('http://localhost:4183/train.html');
   await page.waitForFunction(() => document.body.dataset['state'] === 'ready' && document.body.dataset['figure'] === 'true', null, { timeout: 60000 });
   await page.click('#go');
   const cdp = await browser.newBrowserCDPSession();

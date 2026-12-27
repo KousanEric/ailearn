@@ -27,7 +27,7 @@ try {
     const page = await context.newPage();
     page.on('console', (m) => m.type() === 'error' && !/runs\/index\.json|404/.test(m.text()) && problems.push(m.text()));
     page.on('pageerror', (e) => problems.push(e.message));
-    await page.goto('http://localhost:4182/');
+    await page.goto('http://localhost:4182/train.html');
     return page;
   };
   let page = await open();

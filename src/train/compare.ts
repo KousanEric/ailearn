@@ -14,6 +14,17 @@ export const outcome = (a: Pick<LiveAi, 'learnedAt' | 'tests'>): Outcome => ({
   lastHold: a.tests.at(-1)?.median ?? 0,
 });
 
+/**
+ * How different the AIs of one room can be: the hours the quickest one needed (null: nobody has learned it), and how long the
+ * worst of the others held on in its last test (null: everybody has learned it). Whoever passes the exam stops practising, so
+ * the quickest one has practised less than the others, not equally long.
+ */
+export function extremes(ais: readonly Pick<LiveAi, 'learnedAt' | 'tests'>[]): { quickest: number | null; worst: number | null } {
+  const all = ais.map(outcome);
+  const [able, others] = [all.filter((o) => o.hoursToLearn < Infinity), all.filter((o) => o.hoursToLearn === Infinity)];
+  return { quickest: able.length ? Math.min(...able.map((o) => o.hoursToLearn)) : null, worst: others.length ? Math.min(...others.map((o) => o.lastHold)) : null };
+}
+
 /** Every AI of one room against every AI of the other. A tie counts half. */
 export function pairsWon(a: readonly number[], b: readonly number[], better: (x: number, y: number) => boolean): number {
   let won = 0;

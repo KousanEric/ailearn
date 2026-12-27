@@ -1,0 +1,11 @@
+/* The colours of our gym: the green of the wall, the wood of the floor, the orange of the cloth. */
+:root { --green: #1f3f33; --wood: #e9d3b0; --orange: #e2571e; --ink: #1b2320; --grey: #55605b; --white: #fff; }
+.bar { background: var(--green); color: var(--white); display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; padding: 0 max(20px, 4vw); font-size: 16px; }
+.bar a { color: inherit; text-decoration: none; padding: 13px 0 11px; border-bottom: 3px solid transparent; }
+.bar a:hover { border-color: #ffffff80; }
+.bar a[aria-current] { border-color: var(--orange); }
+.bar a:first-child { font-weight: 600; margin-right: auto; }
+.bar button { all: unset; cursor: pointer; padding: 13px 0; }
+.bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar :focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+@media (max-width: 640px) { .bar { gap: 0 18px; font-size: 15px; } .bar a:first-child { flex-basis: 100%; padding-bottom: 0; border: 0; } }

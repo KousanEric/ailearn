@@ -1,6 +1,6 @@
 // Groups of figures, each drawn into its own part of the page. All stand in the same gym:
 // one group is shown at a time, so all pictures need only one floor, one wall and one sun.
-import { PerspectiveCamera, Scene } from 'three';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import type { EventId } from '../sim/events.ts';
 import type { ModelInfo } from '../sim/modelInfo.ts';
 import type { Bones } from './bones.ts';
@@ -36,12 +36,13 @@ export class RoomsStage {
   private readonly middle: number;
   private readonly racing: boolean;
 
-  constructor(canvas: HTMLCanvasElement, event: EventId, info: ModelInfo, bones: Bones, views: HTMLElement[], perView: number) {
+  /** `look`: the camera looks at this height instead, for a picture with words above the heads. */
+  constructor(canvas: HTMLCanvasElement, event: EventId, info: ModelInfo, bones: Bones, views: HTMLElement[], perView: number, look?: number) {
     this.views = views;
     const { step, lanes, high, middle = 0.74 } = LAYOUT[event];
     this.width = 0.6 + perView * step;
     this.high = high;
-    this.middle = middle;
+    this.middle = look ?? middle;
     this.racing = event === 'race';
     this.page = new PageViews(canvas);
     this.gym = new Gym(this.page.renderer, this.scene, 'crowd');
@@ -62,6 +63,9 @@ export class RoomsStage {
       return crowd;
     });
   }
+
+  /** Where in picture `r` everybody sits, from 0 (left edge) to 1, to write something below them. Only right after render(). */
+  readonly places: number[][] = [];
 
   render(): void {
     const { page, camera } = this;
@@ -93,6 +97,7 @@ export class RoomsStage {
       }
       camera.updateProjectionMatrix();
       page.draw(b, this.scene, camera);
+      this.places[r] = crowd.members.map((m) => (new Vector3(0.2, 0, 0).add(m.root.position).project(camera).x + 1) / 2);
       crowd.root.visible = false;
     });
   }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Sports Day</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <link rel="stylesheet" href="/src/ui/site.css" />
+    <link rel="stylesheet" href="/src/ui/home.css" />
+    <link rel="stylesheet" href="/src/ui/class.css" />
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+    <nav id="bar" class="bar"></nav>
+    <main>
+      <section id="ask">
+        <h1 id="title"></h1>
+        <p id="lead"></p>
+        <div id="ballot"></div>
+        <p class="buttons"><button id="show" class="go"></button> <button id="print" class="plain"></button> <span id="hint"></span></p>
+        <p id="task"></p>
+      </section>
+      <section id="result" hidden>
+        <h2 id="done"></h2>
+        <p id="yours"></p>
+        <div id="outcome">
+          <div id="bars"></div>
+          <div><p id="front"></p><p id="luck"></p></div>
+        </div>
+      </section>
+      <section id="look" hidden>
+        <h2 id="look-title"></h2>
+        <p id="watch"></p>
+        <p id="replay"></p>
+        <div id="gym"></div>
+      </section>
+      <section id="talk" hidden>
+        <h2 id="talk-title"></h2>
+        <ol id="questions"></ol>
+        <p class="buttons"><button id="again" class="go"></button></p>
+      </section>
+    </main>
+    <footer><p id="not-you"></p><p id="safety"></p></footer>
+    <div id="sheet"></div>
+    <script type="module" src="/src/class.ts"></script>
+  </body>
+</html>
