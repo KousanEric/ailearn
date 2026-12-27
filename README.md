@@ -32,7 +32,7 @@ Different sports suit different kinds of training, so every event looks for its 
 | Three-legged race | 10 m in 15 seconds with two legs tied together | in the final all five PPO pairs have finished the race; SAC, TD3 and MBPO are still practising |
 | Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past. Nobody else has passed the basics so far, and a few are still practising |
 | Log rolling | two people on one log, whoever falls first loses | the first league has been played: PPO 112 won all 200 matches. SAC and TD3 had forgotten how to stand on a free log while they practised on one with a motor |
-| Toss and catch | three people toss a 20 kg practice dummy and catch it | all four PPO teams catch the dummy from 0.8 m above their arms (158 to 171 times out of 200). They toss it 0.6 to 0.7 m high, but crooked. Our points were the reason, so they learn this level again with better ones |
+| Toss and catch | three people toss a 20 kg practice dummy and catch it | all four PPO teams catch the dummy from 0.8 m above their arms (158 to 171 times out of 200). They toss it 0.5 to 0.7 m high, but crooked, and our points gave them no reason to toss straight. So they learn this level again with better points |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 
