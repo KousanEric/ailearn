@@ -1,0 +1,1 @@
+{"type":"generation","generation":2305,"attempts":179584,"simSteps":86410770,"mean":8.363719506855727,"max":12.009665979061865,"parts":{"alive":0.2886,"stand":0.5769,"carry":0.0183,"hold":0,"swing":3.7005,"flight":2.3038,"land":1.8668,"soft":-0.2797,"jerk":-0.0729,"effort":-0.0386},"bestSeconds":0.5}
