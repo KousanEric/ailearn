@@ -1,0 +1,3 @@
+{"ai":"mbpo-s4","level":2,"way":"sling-empty","type":"test","hours":0,"generation":2865,"passed":0,"of":20,"median":0,"seconds":[0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0],"help":0.6,"minutes":0}
+{"ai":"mbpo-s4","level":2,"way":"sling-empty","type":"test","hours":0.25,"generation":3007,"passed":0,"of":20,"median":1,"seconds":[0,1,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,1,1,0],"help":0.6,"minutes":14.7}
+{"ai":"mbpo-s4","level":2,"way":"sling-empty","type":"test","hours":0.5,"generation":3166,"passed":0,"of":20,"median":1,"seconds":[0,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1],"help":0.6,"minutes":33.4}

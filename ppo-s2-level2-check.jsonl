@@ -1,0 +1,3 @@
+{"ai":"ppo-s2","level":2,"way":"sling-empty","type":"test","hours":0,"generation":41,"passed":0,"of":20,"median":0,"seconds":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"help":0.6,"minutes":0.1}
+{"ai":"ppo-s2","level":2,"way":"sling-empty","type":"test","hours":0.28,"generation":44,"passed":0,"of":20,"median":0,"seconds":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"help":0.6,"minutes":1.6}
+{"ai":"ppo-s2","level":2,"way":"sling-empty","type":"test","hours":0.57,"generation":47,"passed":0,"of":20,"median":0,"seconds":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"help":0.6,"minutes":3}

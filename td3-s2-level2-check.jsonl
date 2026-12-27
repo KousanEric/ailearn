@@ -1,0 +1,3 @@
+{"ai":"td3-s2","level":2,"way":"sling-empty","type":"test","hours":0,"generation":2270,"passed":0,"of":20,"median":0,"seconds":[0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,1,0,0],"help":0.6,"minutes":0}
+{"ai":"td3-s2","level":2,"way":"sling-empty","type":"test","hours":0.25,"generation":2447,"passed":0,"of":20,"median":0,"seconds":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"help":0.6,"minutes":4.8}
+{"ai":"td3-s2","level":2,"way":"sling-empty","type":"test","hours":0.5,"generation":2636,"passed":0,"of":20,"median":0,"seconds":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"help":0.6,"minutes":10.9}
