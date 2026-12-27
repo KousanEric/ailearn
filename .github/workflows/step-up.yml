@@ -1,0 +1,84 @@
+# A controlled test, not a competition: why do some AIs forget everything right after they go up a level? (D-120)
+# Every AI goes on from the moment at which it passed level 3 of the hopping duel, several times, each time in another way.
+# It starts when this file is changed. The results are stored in the branch results/step-up-1.
+name: Step up
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/step-up.yml']
+permissions:
+  contents: read
+  actions: read # to fetch the saved states
+jobs:
+  practise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        ai: [sac-s131, sac-s132, sac-s133, td3-s131, td3-s132]
+        run: ['51856891783'] # duel-basics-4
+        ways: ['sling-empty sling-kept free-empty free-kept']
+        include:
+          # PPO has no notebook, so for it there are only two ways.
+          - { ai: ppo-s121, run: '51835694773', ways: 'sling-empty free-empty' } # duel-basics-3
+          - { ai: ppo-s122, run: '51835694773', ways: 'sling-empty free-empty' }
+          - { ai: ppo-s123, run: '51835694773', ways: 'sling-empty free-empty' }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.0
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.ai }}
+          path: saved
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - env:
+          AI: ${{ matrix.ai }}
+          WAYS: ${{ matrix.ways }}
+        run: |
+          mkdir out
+          # All ways at the same time, one processor for each. If one of them fails, the job fails.
+          for way in $WAYS; do node scripts/step-up.ts saved "$AI" 4 "$way" 2 > "out/$AI-$way.jsonl" & started="${started:-} $!"; done
+          code=0
+          for one in $started; do wait "$one" || code=1; done
+          tail -n 3 out/*
+          # What happened to the same AI in the cloud: the first way has to come out exactly the same.
+          grep '"type":"test"' "saved/$AI-level4/log.jsonl" | head -n 9 > "out/$AI-cloud.jsonl"
+          exit $code
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: step-up-${{ matrix.ai }}
+          path: out
+  store:
+    needs: practise
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: found
+          pattern: step-up-*
+          merge-multiple: true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git rev-parse HEAD)
+          git checkout --orphan results/step-up-1
+          git rm -rfq --cached .
+          mv found "$RUNNER_TEMP/found"
+          git clean -fdxq
+          mv "$RUNNER_TEMP/found"/* .
+          echo "The controlled test of D-120, by the program at commit $commit." > README.md
+          git add -A
+          git commit -qm "Results of step-up-1"
+          git push -f origin results/step-up-1
