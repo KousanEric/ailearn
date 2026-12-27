@@ -38,11 +38,11 @@ function showHeights(box: HTMLElement, rooms: readonly AlgorithmId[], ais: reado
     name.append(make('b', w.ways[id].name), ` ${w.ways[id].short}`);
     const levels = make('td', '', 'levels');
     for (const a of mine) levels.append(make('span', `${a.climb?.passed.length ?? 0}${a.finished ? '' : '…'}`));
-    const passed = mine[Math.floor((mine.length - 1) / 2)]?.climb?.passed ?? []; // the one in the middle
+    const passed = mine[Math.floor(mine.length / 2)]?.climb?.passed ?? []; // the one in the middle; of two, the worse one
     row.append(name, levels, make('td', passed.length ? s.reached(passed.length, passed.at(-1)!) : s.none));
     table.append(row);
   }
-  box.replaceChildren(make('h2', over ? w.standings.final : w.standings.title), make('p', over ? s.rule : `${w.standings.early} ${s.rule}`), table, ...(over ? [] : [make('p', s.open, 'legend')]));
+  box.replaceChildren(make('h2', over ? w.standings.final : w.standings.title), make('p', over ? s.rule : `${w.standings.early}${w.gap}${s.rule}`), table, ...(over ? [] : [make('p', s.open, 'legend')]));
 }
 
 export function showStandings(box: HTMLElement, rooms: readonly AlgorithmId[], ais: readonly LiveAi[], w: Words): void {
@@ -74,5 +74,5 @@ export function showStandings(box: HTMLElement, rooms: readonly AlgorithmId[], a
     item.append(make('i', '', k), text);
     legend.append(item);
   }
-  box.replaceChildren(make('h2', over ? s.final : s.title), make('p', over ? s.rule : `${s.early} ${s.rule}`), table, legend);
+  box.replaceChildren(make('h2', over ? s.final : s.title), make('p', over ? s.rule : `${s.early}${w.gap}${s.rule}`), table, legend);
 }

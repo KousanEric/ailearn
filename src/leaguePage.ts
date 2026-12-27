@@ -5,11 +5,11 @@ import { BATTLES, type Fight, battleOf } from './sim/battles.ts';
 import { loadBones } from './stage/bones.ts';
 import { LeagueStage } from './stage/leagueStage.ts';
 import { BEGINNER, type League, type Player, type Room, closeToLeader, forgot, leagueStrength, progress, score, table } from './train/league.ts';
-import { EN, ZH, type Words } from './ui/words.ts';
+import { LIVE, choice, showNav } from './ui/site.ts';
+import type { Words } from './ui/words.ts';
 import type { Answer, Ask, Brain } from './workers/match.worker.ts';
 
 const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const LIVE = import.meta.env.DEV;
 const event = battleOf(location.search);
 const getJson = async <T>(name: string): Promise<T | null> => {
   const r = await fetch(LIVE ? `/live-data/${event}/league/${name}` : `${import.meta.env.BASE_URL}league/${event}/${name}.json`);
@@ -17,17 +17,7 @@ const getJson = async <T>(name: string): Promise<T | null> => {
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return (await r.json()) as T;
 };
-/** The language is shared with the other pages. */
-function choice(change: Record<string, unknown> = {}): Record<string, unknown> {
-  try {
-    const now = { ...(JSON.parse(localStorage.getItem('choice') ?? '{}') as Record<string, unknown>), ...change };
-    if (Object.keys(change).length) localStorage.setItem('choice', JSON.stringify(now));
-    return now;
-  } catch {
-    return change;
-  }
-}
-let words: Words = choice()['lang'] === 'zh' ? ZH : EN;
+let words: Words = choice.words;
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { textContent: text, className });
 
@@ -73,7 +63,7 @@ async function main(): Promise<void> {
   function drawTable(): void {
     if (!league) return;
     const w = words.league;
-    const gap = words === EN ? ' ' : ''; // between two sentences
+    const { gap } = words;
     const lines = table([...players.keys()], league.rooms);
     const strength = leagueStrength(league.rooms, league.control);
     const row = (cells: (string | HTMLElement)[], tag: 'td' | 'th' = 'td', className = ''): HTMLElement => {
@@ -134,18 +124,16 @@ async function main(): Promise<void> {
     el('rule').textContent = league ? w.rule(limit) : '';
     el('now').textContent = league ? w.now : '';
     el('safety').textContent = words.safety;
-    el('language').textContent = words.other;
+    showNav(el('bar'), null, words, (next) => {
+      words = next;
+      speak();
+    });
     el('rooms-link').textContent = words.duels.basics;
     el('matches-link').textContent = w.generations;
     for (const page of ['rooms', 'matches']) (el(`${page}-link`) as HTMLAnchorElement).href = `./${page}.html?event=${event}`;
     for (const t of texts) t();
     drawTable();
   }
-  el('language').onclick = () => {
-    words = words === EN ? ZH : EN;
-    choice({ lang: words.code });
-    speak();
-  };
 
   // The fewer rooms, the larger their pictures.
   el('rooms').className = (league?.rooms.length ?? 0) <= 3 ? 'three' : (league?.rooms.length ?? 0) <= 6 ? 'six' : '';

@@ -12,36 +12,9 @@ import { type LiveAi, type LiveStatus, type RecordedView, decodeFloats } from '.
 import { MiniCurves } from './ui/miniCurves.ts';
 import { showStandings } from './ui/standings.ts';
 import { showFindings } from './ui/findings.ts';
-import { EN, ZH, type Words } from './ui/words.ts';
+import { LIVE, choice, getJson, showNav } from './ui/site.ts';
 
 const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-/** Next to a running trainer: its own numbers, right now. On the published website: the files it left behind. */
-const LIVE = import.meta.env.DEV;
-const getJson = async <T>(path: string): Promise<T> => {
-  const r = await fetch(LIVE ? `/live-data/${path}` : `${import.meta.env.BASE_URL}rooms/${path}.json`);
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return (await r.json()) as T;
-};
-/** The language is shared with the main page. */
-const choice = {
-  read(): Record<string, unknown> {
-    try {
-      return JSON.parse(localStorage.getItem('choice') ?? '{}') as Record<string, unknown>;
-    } catch {
-      return {};
-    }
-  },
-  get words(): Words {
-    return this.read()['lang'] === 'zh' ? ZH : EN;
-  },
-  set lang(lang: 'en' | 'zh') {
-    try {
-      localStorage.setItem('choice', JSON.stringify({ ...this.read(), lang }));
-    } catch {
-      /* the page works without it */
-    }
-  },
-};
 let words = choice.words;
 /** Whoever tries these at home may get hurt. The page says that they are only a simulation. */
 const RISKY: readonly EventId[] = ['chair', 'duel', 'roll', 'toss'];
@@ -88,12 +61,12 @@ async function main(): Promise<void> {
   const amount = (n: number): string => words.amount(n, unitOf(event, 1));
   const levels = Object.keys(EVENTS[event].goal).length;
   const climbs = event !== 'chair';
-  const numbers = [...new Set(status.ais.map((a) => a.number))].sort((a, b) => a - b);
-  /** At most five next to each other, or nobody could see what they do. Ten AIs get two pictures, one above the other. */
-  const PER_VIEW = Math.min(5, numbers.length);
-  const rows = Array.from({ length: Math.ceil(numbers.length / PER_VIEW) }, (_, r) => numbers.slice(r * PER_VIEW, (r + 1) * PER_VIEW));
   /** Pure luck gets no room. It is the control group: a grey line in every curve and the last line of the standings. */
   const rooms = ALGORITHM_IDS.filter((id) => id !== 'luck' && status.ais.some((a) => a.strategy === id));
+  /** Who is in a room. The rooms of a duel have different numbers, because some AIs only came in a later round. */
+  const numbersOf = (id: AlgorithmId): number[] => status.ais.filter((a) => a.strategy === id).map((a) => a.number).sort((a, b) => a - b);
+  /** At most five next to each other, or nobody could see what they do. Ten AIs get two pictures, one above the other. */
+  const PER_VIEW = Math.min(5, Math.max(...rooms.map((id) => numbersOf(id).length)));
   const aiOf = (id: AlgorithmId, n: number): LiveAi | undefined => status.ais.find((a) => a.strategy === id && a.number === n);
   const viewBoxes: HTMLElement[] = [];
   const curves: MiniCurves[] = [];
@@ -111,7 +84,9 @@ async function main(): Promise<void> {
       sentence.textContent = way.sentence;
       differs.textContent = way.differs;
     });
-    const pictures = rows.flatMap((row, r) => {
+    const numbers = numbersOf(id);
+    const rows = Array.from({ length: Math.ceil(numbers.length / PER_VIEW) }, (_, r) => numbers.slice(r * PER_VIEW, (r + 1) * PER_VIEW));
+    const pictures = rows.flatMap((row) => {
       const view = make('div', '', 'view');
       const ais = make('div', '', 'ais');
       ais.style.gridTemplateColumns = `repeat(${PER_VIEW}, minmax(0, 1fr))`;
@@ -119,9 +94,9 @@ async function main(): Promise<void> {
         const button = make('button', '', 'ai');
         const name = (): string => aiOf(id, n)?.name ?? `${id}-s${n}`;
         texts.push(() => (button.title = words.rooms.watch));
-        button.onclick = () => (location.href = LIVE ? `./live.html?event=${event}&ai=${name()}` : `./index.html?watch=${event}-${name()}`);
+        button.onclick = () => (location.href = LIVE ? `./live.html?event=${event}&ai=${name()}` : `./train.html?watch=${event}-${name()}`);
         const hold = make('b', '…');
-        button.append(hold, make('span', `AI ${r * PER_VIEW + i + 1}`));
+        button.append(hold, make('span', `AI ${n}`));
         ais.append(button);
         holds.push({ id, number: n, hold, view: viewBoxes.length, place: i });
       });
@@ -137,7 +112,8 @@ async function main(): Promise<void> {
   });
 
   const standings = make('article', '', 'standings');
-  if (rooms.length > 1) el('rooms').append(standings);
+  // The result comes first: who only has a minute should not have to look for it.
+  if (rooms.length > 1) el('rooms').prepend(standings);
   else el('rooms').className = 'alone';
 
   const stage = new RoomsStage(el('canvas') as HTMLCanvasElement, event, info, bones, viewBoxes, PER_VIEW);
@@ -171,18 +147,20 @@ async function main(): Promise<void> {
         const hours = (a: LiveAi): number => a.climb?.hours ?? 0;
         const most = Math.max(10, 10 * Math.ceil(Math.max(...status.ais.map(hours)) / 10));
         curves[r]?.updateHeights(ais, levels, most, words.heights.unit, w.axis);
-        summary.textContent = `${words.heights.summary(Math.max(0, ...ais.map((a) => a.climb?.passed.length ?? 0)))} ${words.heights.practised(Math.min(...ais.map(hours)), Math.max(...ais.map(hours)))}`;
+        summary.textContent = `${words.heights.summary(Math.max(0, ...ais.map((a) => a.climb?.passed.length ?? 0)))}${words.gap}${words.heights.practised(Math.min(...ais.map(hours)), Math.max(...ais.map(hours)))}`;
         return;
       }
       curves[r]?.update(ais, luck, words.ways.luck.name, w.axis, amount);
       if (!ais.length) return void (summary.textContent = w.nobody);
       const least = Math.min(...ais.map((a) => (a.finished ? Infinity : a.simHours)));
       const learned = ais.filter((a) => a.learnedAt !== null).length;
-      summary.textContent = `${w.learned(learned, ais.length)} ${learned === ais.length ? '' : least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
+      summary.textContent = `${w.learned(learned, ais.length)}${words.gap}${learned === ais.length ? '' : least < Infinity ? w.practised(least, +(ais[0]?.budgetHours ?? 0).toFixed(1)) : w.over}`;
     });
     // Only a final has the control group and answers questions. The qualifiers before it choose the five and nothing else.
     const final = event === 'chair' || luck.length ? FINALS[event] : undefined;
     el('findings').hidden = !final;
+    el('meaning').hidden = !final;
+    (el('meaning').firstElementChild as HTMLElement).textContent = w.meaning;
     if (final) showFindings(el('findings'), final, status.ais, words);
   }
   function speak(): void {
@@ -191,8 +169,8 @@ async function main(): Promise<void> {
     const single = rooms.length === 1 ? alone : undefined;
     document.title = `${words.title} · ${single?.title ?? words.rooms.title}`;
     el('title').textContent = single?.title ?? words.rooms.title;
-    el('intro').textContent = [single ? words.rooms.task(task) : words.rooms.intro(task), climbs ? words.heights.intro(levels) : '', single?.why].filter(Boolean).join(' ');
-    el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${RISKY.includes(event) ? ` ${words.safety}` : ''}`;
+    el('intro').textContent = [single ? words.rooms.task(task) : words.rooms.intro(task), climbs ? words.heights.intro(levels) : '', single?.why].filter(Boolean).join(words.gap);
+    el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${RISKY.includes(event) ? `${words.gap}${words.safety}` : ''}`;
     el('events').replaceChildren(
       ...(Object.keys(EVENT_GROUPS) as (keyof typeof EVENT_GROUPS)[]).flatMap((group) => {
         const links = EVENT_GROUPS[group].filter((e) => events.includes(e)).map((e) => {
@@ -206,21 +184,17 @@ async function main(): Promise<void> {
       }),
     );
     el('events').hidden = events.length < 2;
-    el('train-one').textContent = words.rooms.trainOne;
+    showNav(el('bar'), 'rooms', words, (next) => {
+      words = next;
+      speak();
+    });
     if (isBattle(event)) {
       el('matches-link').textContent = words.duels.title[event];
       el('league-link').textContent = words.league.title[event];
     }
-    el('language').textContent = words.other;
     for (const t of texts) t();
     write();
   }
-  el('language').onclick = () => {
-    words = words === EN ? ZH : EN;
-    choice.lang = words === ZH ? 'zh' : 'en';
-    speak();
-  };
-
   /** Links to the matches and to the league, as soon as there are any. */
   async function fights(): Promise<void> {
     if (!isBattle(event)) return;
@@ -240,6 +214,8 @@ async function main(): Promise<void> {
   async function poll(): Promise<void> {
     try {
       status = await getJson<LiveStatus>(`${from}status`);
+      // Somebody new has begun to practise. The rooms are built once, so begin again with everybody in them.
+      if (LIVE && status.ais.some((a) => a.strategy !== 'luck' && !seats.some((s) => s.id === a.strategy && s.number === a.number))) return location.reload();
       write();
       const queue = [...seats];
       const load = async (): Promise<void> => {

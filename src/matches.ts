@@ -8,29 +8,18 @@ import { worldHash } from './train/config.ts';
 import { type DuelAi, type DuelStatus, circles, shareAgainst, strengthOf } from './train/duelHistory.ts';
 import { testOpponents } from './train/strength.ts';
 import { type Point, StrengthCurve } from './ui/strengthCurve.ts';
-import { EN, ZH, type Words } from './ui/words.ts';
+import { LIVE, choice, showNav } from './ui/site.ts';
+import type { Words } from './ui/words.ts';
 import type { Answer, Ask, Brain } from './workers/match.worker.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-/** Next to a running trainer: its own numbers, right now. On the published website: the files it left behind. */
-const LIVE = import.meta.env.DEV;
 const event = battleOf(location.search);
 const getJson = async <T>(live: string, stored: string): Promise<T> => {
   const r = await fetch(LIVE ? `/live-data/${event}/${live}` : `${import.meta.env.BASE_URL}matches/${event}/${stored}.json`);
   if (!r.ok) throw new Error(`${stored}: ${r.status}`);
   return (await r.json()) as T;
 };
-/** The language is shared with the other pages. */
-function choice(change: Record<string, unknown> = {}): Record<string, unknown> {
-  try {
-    const now = { ...(JSON.parse(localStorage.getItem('choice') ?? '{}') as Record<string, unknown>), ...change };
-    if (Object.keys(change).length) localStorage.setItem('choice', JSON.stringify(now));
-    return now;
-  } catch {
-    return change;
-  }
-}
-let words: Words = choice()['lang'] === 'zh' ? ZH : EN;
+let words: Words = choice.words;
 
 /** One brain: whose it is and how old. */
 interface Fighter {
@@ -191,7 +180,7 @@ function update(): void {
   document.documentElement.lang = words.code;
   document.title = `${words.title} · ${w.title[event]}`;
   curve.words = w;
-  for (const [id, text] of Object.entries({ event: `${words.title} · ${w.title[event]}`, newest: w.newest, next: w.next, 'open-table': el('panel').hidden ? w.table : words.close, language: words.other, safety: words.safety, 'rooms-link': w.basics, more: w.explainMore, 'table-hint': w.tableHint }))
+  for (const [id, text] of Object.entries({ event: w.title[event], newest: w.newest, next: w.next, 'open-table': el('panel').hidden ? w.table : words.close, safety: words.safety, 'rooms-link': w.basics, more: w.explainMore, 'table-hint': w.tableHint }))
     el(id).textContent = text;
   const f = showing?.blue ?? null;
   const ai = aiOf(f ?? blue);
@@ -296,11 +285,11 @@ function draw(now: number): void {
 
 el('next').onclick = () => void play();
 el('newest').onclick = showNewest;
-el('language').onclick = () => {
-  words = words.code === 'en' ? ZH : EN;
-  choice({ lang: words.code });
+function speak(next: Words): void {
+  words = next;
+  showNav(el('bar'), null, words, speak);
   update();
-};
+}
 el('open-table').onclick = () => {
   const box = el('panel');
   box.hidden = !box.hidden;
@@ -324,6 +313,6 @@ async function look(): Promise<void> {
   }
   if (LIVE) setTimeout(look, 5000);
 }
-update();
+speak(words);
 requestAnimationFrame(draw);
 void look();

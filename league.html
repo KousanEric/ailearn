@@ -6,11 +6,13 @@
     <title>AI Sports Day · The league</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <link rel="stylesheet" href="/src/ui/site.css" />
     <style>
       html, body { margin: 0; color: #1e2422; font: 14px/1.4 var(--text); }
       html { background: #ecede6; } /* not on body: it would cover the pictures, which lie behind the text */
       canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: -1; }
-      body { min-height: 100vh; box-sizing: border-box; padding: 14px 20px 10px; }
+      body { min-height: 100vh; box-sizing: border-box; padding: 0 20px 10px; }
+      nav.bar { margin: 0 -20px 16px; padding: 0 20px; }
       header { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; }
       h1 { font-size: 20px; margin: 0; font-weight: 600; }
       p { margin: 0; color: #5c6662; }
@@ -20,7 +22,6 @@
       .side { white-space: nowrap; }
       .side a + a { margin-left: 14px; }
       a { color: #1f4e79; }
-      #language { font: inherit; color: inherit; background: none; border: 1px solid #5c6662; padding: 1px 9px; margin-left: 12px; cursor: pointer; }
       :focus-visible { outline: 2px solid #1e2422; outline-offset: 2px; }
       main { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 16px 32px; margin-top: 18px; align-items: start; }
       #standings { position: sticky; top: 14px; display: grid; gap: 10px; }
@@ -54,7 +55,7 @@
       /* Small screens: the table, then the rooms, and only then everything that explains them. */
       @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); gap: 12px; } #standings { display: contents; } #rooms { order: 1; } #before, #chosen, #rule, #now, #safety { order: 2; } }
       @media (max-width: 640px) {
-        body { padding: 12px; }
+        body { padding: 0 12px 12px; } nav.bar { margin: 0 -12px 12px; padding: 0 12px; }
         header { flex-direction: column; gap: 6px; }
         #rooms, #rooms.six { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
         h2 { font-size: 12px; gap: 4px; } h2 b { font-size: 16px; } h2 i { margin-right: 3px; }
@@ -63,6 +64,7 @@
     </style>
   </head>
   <body>
+    <nav id="bar" class="bar"></nav>
     <canvas id="canvas"></canvas>
     <header>
       <div>
@@ -70,7 +72,7 @@
         <p id="intro"></p>
         <p id="trial"></p>
       </div>
-      <p class="side"><a id="matches-link"></a> <a id="rooms-link"></a><button id="language"></button></p>
+      <p class="side"><a id="matches-link"></a> <a id="rooms-link"></a></p>
     </header>
     <main>
       <section id="standings">
