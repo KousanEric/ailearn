@@ -1,0 +1,5 @@
+{"type":"test","generation":531,"passed":18,"of":20,"median":10,"best":10,"seconds":[10,10,10,10,10,10,10,10,10,10,10,10,9.114,10,10,6.866,10,10,10,10],"failed":{"fell-over":1,"band-tore":1},"facts":{"help":0,"steps":33.75,"speed":0.5385,"finish":16.703,"shareA":0.4987,"work":5962.7495,"maxPull":339.6209},"attempts":0,"simHours":0}
+{"type":"generation","generation":534,"attempts":112,"simSteps":252246,"mean":20.199554885091796,"max":63.627976167715325,"parts":{"alive":3.9294,"upright":3.738,"rhythm":3.9183,"step":3.9737,"speed":7.2942,"straight":-0.5669,"together":-0.1991,"slip":-1.3938,"jerk":-0.4348,"effort":-0.0595},"bestSeconds":7.204908255624102,"help":0.6,"thinkingSeconds":47}
+{"type":"test","generation":534,"passed":17,"of":20,"median":10,"best":10,"seconds":[7.14,10,10,10,10,10,8.967,10,10,10,10,10,10,10,10,10,10,4.367,10,10],"failed":{"fell-over":3},"facts":{"help":0,"steps":33.25,"speed":0.5408,"finish":15.7578,"shareA":0.4984,"work":5790.1448,"maxPull":340.6443},"attempts":112,"simHours":0.2802733333333333}
+{"type":"exam","generation":534,"passed":82,"of":100,"median":10}
+{"type":"end","learnedAt":534,"generation":534,"simHours":0.2802733333333333}
