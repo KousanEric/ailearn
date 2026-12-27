@@ -40,7 +40,7 @@ After every 15 minutes of practice (simulated time) the AI takes 20 tests from s
 ## 5. Why the comparison is fair
 
 - AI 1 starts with the same brain in every room. So does AI 2, and so on.
-- All rooms get the same body, points, rules and hours of practice.
+- All rooms get the same body, points, rules and time limit. Whoever passes the exam stops, so a quick learner practises less than the others.
 - The questions, the numbers of AIs and the rule for "clearly better" were written down before the experiment began: [EXPERIMENT.md](EXPERIMENT.md).
 - Pure luck shows what is possible without learning. A method that does not beat it has taught nothing.
 

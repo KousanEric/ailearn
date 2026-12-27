@@ -1,8 +1,8 @@
 # AI Sports Day
 
-**What is the best way to practise?** Every student asks this question. We let AIs answer it, live, in a browser.
+**How do you practise?** For a test, for free throws, for a song on the guitar: everybody is told to practise, hardly anybody is told how. This website turns the question into an experiment that a student can watch alone and a class can bet on together.
 
-Five ways of practising, one task: tip a school chair back 12° or more and hold it for 10 seconds, in a physics simulation. Every room has the same bodies, the same untrained brains, the same rules and the same hours of practice. Only one thing is different from room to room: **the way it practises.**
+Tick the sentence that sounds like you, for example "I keep notes and go back over my old tries". Ten skeletons in a school gym practise that way, and you see how many of them learned the task: tip a chair back 12° or more and hold it for 10 seconds, in a physics simulation. Every room has the same bodies, the same untrained brains, the same rules and the same time limit. Only one thing is different from room to room: **the way it practises.**
 
 | Room | How it practises | Known as |
 |---|---|---|
@@ -15,6 +15,12 @@ Five ways of practising, one task: tip a school chair back 12° or more and hold
 
 These five won their places in a qualifier.
 
+## For a class
+
+`class.html` is made for one computer and a projector. Everybody guesses which way of practising wins, you count the hands, and then the page shows what really happened, with the pure-luck group next to it and three questions to talk about. There is a worksheet to print. Nobody needs an account, and the votes never leave the computer.
+
+A skeleton on a chair is not a student with a maths book. So the page never says "practise like the winning AI". It keeps three things apart: what the AIs did, what research with real people says (with links), and something small to try yourself this week.
+
 ## Six events
 
 Different sports suit different kinds of training, so every event looks for its own five ways of practising. The rules for that, written down before the results: [docs/EXPERIMENT-EVENTS.md](docs/EXPERIMENT-EVENTS.md).
@@ -24,9 +30,9 @@ Different sports suit different kinds of training, so every event looks for its 
 | Tipping a chair | tip it back 12° or more for 10 seconds | finished: 60 AIs, all five ways of practising beat pure luck, no way is clearly the best |
 | Back to back | two people get up from the floor together | finished: five of 30 teams can stand up together even when one partner is heavier; three ways of practising beat pure luck, no way is clearly the best |
 | Three-legged race | 10 m in 15 seconds with two legs tied together | in the final all five PPO pairs have finished the race; SAC, TD3 and MBPO are still practising |
-| Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past; SAC, TD3 and MBPO are still practising the basics |
+| Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past. Nobody else has passed the basics so far, and a few are still practising |
 | Log rolling | two people on one log, whoever falls first loses | the first league has been played: PPO 112 won all 200 matches. SAC and TD3 had forgotten how to stand on a free log while they practised on one with a motor |
-| Toss and catch | three people toss a 20 kg practice dummy and catch it | two PPO teams catch the dummy from 0.8 m above their arms and hold it, one of them 158 times out of 200; nobody can toss it yet |
+| Toss and catch | three people toss a 20 kg practice dummy and catch it | all four PPO teams catch the dummy from 0.8 m above their arms (158 to 171 times out of 200). They toss it 0.6 to 0.7 m high, but crooked. Our points were the reason, so they learn this level again with better ones |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
 
@@ -56,8 +62,10 @@ npm run dev        # then open the address it prints
 
 Please keep `--single-branch`: that is a download of about 5 MB. Without it, git also fetches every brain of every experiment, more than 1 GB.
 
-- `index.html`: train one AI in your own browser. Pause, look back at any earlier brain, test it again.
-- `rooms.html`: watch all rooms next to each other while the trainer below is running.
+- `index.html`: how do you practise? The place to start.
+- `class.html`: the same question for a whole class, with a vote and a worksheet.
+- `rooms.html`: all results, and all rooms next to each other.
+- `train.html`: train one AI in your own browser. Pause, look back at any earlier brain, test it again.
 - `matches.html`: let any two generations of a fighter meet (`?event=roll` for log rolling).
 - `league.html`: the table of the league and all its rooms.
 
@@ -83,7 +91,7 @@ In every test the AI gets 20 tries, and each time it sits down in a slightly dif
 
 All five ways of practising are written from scratch in TypeScript, without a machine learning library: [src/train/algorithms](src/train/algorithms). Why we decided things the way we did: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-The skeleton, the chair and the gym are made by the program itself. No 3D models or pictures were downloaded.
+The skeleton, the chair and the gym are made by the program itself. No 3D models or pictures were downloaded. The six pictures on the first page were taken in the simulation.
 
 ## Built with
 

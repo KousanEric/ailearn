@@ -8,13 +8,18 @@
       "backs-final-human"
     ],
     "race": [
-      "race-qualifier-human"
+      "race-final-human"
+    ],
+    "toss": [
+      "toss-basics-3"
     ],
     "duel": [
-      "duel-basics-2"
+      "duel-battles-3",
+      "duel-basics-4"
     ],
     "roll": [
       "roll-basics-2",
+      "roll-basics-2-more",
       "roll-battles-2"
     ]
   }
