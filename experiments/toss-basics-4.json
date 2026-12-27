@@ -1,0 +1,10 @@
+{
+  "why": "Toss and catch, a fourth round, agreed with the user because the fault was ours (D-119): in level 3 a crooked toss was worth as much as a straight one. Now two thirds of the points for a toss depend on where it comes down. The four teams keep what they knew after level 2 and learn level 3 again. The test, the levels and the hours stay the same.",
+  "event": "toss",
+  "rooms": ["ppo"],
+  "seeds": [121, 122, 123, 124],
+  "hours": 96,
+  "climb": 5,
+  "from": "51899878848",
+  "redo": 3
+}
