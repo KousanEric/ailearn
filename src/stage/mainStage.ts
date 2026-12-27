@@ -250,7 +250,7 @@ export class MainStage {
     if (this.layout === LAYOUT.toss) {
       // Room for the highest point above and for all three pairs of feet below.
       return wide
-        ? { at: simToWorld(0, 0, 1.22), far: 6.6, around: -84, above: 1, aside: 0.17 - (this.side * 0.4) / innerWidth, down: 0 }
+        ? { at: simToWorld(0, 0, 1.5), far: 7.3, around: -84, above: 1, aside: 0.17 - (this.side * 0.4) / innerWidth, down: 0 }
         : { at: simToWorld(0, 0, 1.7), far: 9, around: -84, above: 1, aside: 0, down: 0 };
     }
     if (this.layout === LAYOUT.backs) {

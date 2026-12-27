@@ -19,8 +19,8 @@ const LAYOUT: Record<EventId, { step: number; lanes: readonly [number, number]; 
   duel: { step: 1.2, lanes: [-0.35, 0.45], high: 1.95 },
   // Every log points away from the viewer, so that several fit next to each other. The person stands at its far end.
   roll: { step: 1.5, lanes: [0, 0], high: 3, middle: 1.2 },
-  // Somebody who is tossed half a metre high has to stay in the picture.
-  toss: { step: 2.5, lanes: [0, 0], high: 2.9, middle: 1.15 },
+  // Whoever is tossed almost a metre high has to stay in the picture.
+  toss: { step: 2.5, lanes: [0, 0], high: 3.3, middle: 1.42 },
 };
 
 export class RoomsStage {
