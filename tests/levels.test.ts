@@ -47,6 +47,12 @@ describe('going on to the next level', () => {
     expect(new Set(levels)).toEqual(new Set([2]));
     expect(two.snapshot.counters.simSteps).toBeGreaterThan(0);
   });
+  it('where there is nothing new to learn, nobody goes back into the sling (D-122)', () => {
+    const slings = (event: 'race' | 'duel' | 'roll') => Object.values(TASKS[event]).map((task) => (task.sling ? 1 : 0));
+    expect(slings('duel')).toEqual([1, 1, 1, 0]); // level 4 is level 3 with pushes
+    expect(slings('roll')).toEqual([1, 1, 1, 1, 0]); // level 5 is levels 3 and 4 together; in level 4 it is a slower motor
+    expect(slings('race')).toEqual([1, 1, 1, 1, 1]); // not decided yet: D-123
+  });
   it.each(['ppo', 'grpo'] as const)('%s varies its movements widely again at the next level, but not where it goes on with what it can do: in the duels and on a ramp', (id) => {
     const sizes = (mind: Mind): number[] => {
       const how = ALGORITHMS[id].vary!(mind);
