@@ -677,6 +677,7 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 - *MBPO has not had its 48 hours.* It thinks so long that the 21 hours of computing for one AI were used up after 40.8 hours of practice (MBPO 111, level 1) and 37.3 hours (MBPO 112, level 2). The rule says 48 hours for every level, for everybody. So both go on where they stopped (`roll-basics-2-more`), as was decided for the race in D-107.
 - *One difference:* they go on with the program of today, in which the sling waits for 16 tries before it carries less (D-105). That can only help them.
 - *What can still change:* MBPO keeps its fourth place in any case, because ES and GRPO have finished. If one of the two passes all four levels, it fights for 24 hours like the others, and the league is played again.
+- *The rest, 27 December.* Both have now had their 48 hours. MBPO 111 has not passed level 1 (at most 18 of 20 in a test, 0 in the last eight tests), MBPO 112 has not passed level 2 (0 of 20 in all 193 tests). So nothing changes: PPO, SAC and TD3 are the only ways with graduates, and the basics on the log are finished.
 
 **D-119 Toss and catch: the first team can toss, but not straight, and our points are the reason. (2026-12-26)**
 - *Where the third round stands.* All four teams (PPO 121 to 124) have passed level 2, the catch from 80 cm. On 200 new starts they caught the dummy 167, 158, 167 and 171 times. PPO 122 has now used up its 96 hours at level 3. After 42 hours it tossed the 20 kg dummy for the first time, later 0.6 to 0.7 m high (0.5 m are asked for). It never passed more than 13 of 20 tries in a test, 16 are needed. In the last six hours it was 1.5 of 20 on average.
@@ -737,3 +738,35 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 - *How long.* 8 hours of practice, for MBPO 4, because it thinks so long. PPO goes on until it has learned the level, 48 hours at most. The PPO teams do the same with levels 3, 4 and 5, each from the moment at which they had learned the level below in the final. SAC 1 also tries level 3, only to be shown.
 - *How we read it, fixed now.* First: for every AI we take the last two of these 8 (or 4) hours, that is eight tests, and look how many steps its tries got on average, without the sling and with it. At least 18 of the 25 AIs have to get further without it. If the sling made no difference, that would happen in 1 of 46 cases. Second: all five PPO teams have to need fewer hours for levels 2 to 5 together. By chance that happens in 1 of 32 cases.
 - *What follows.* Only if both come out, we propose to run the final again from level 2 on, for all five ways of practising, with the sling only at level 1. If not, the final stays as it is, and we publish this test next to it. The rule is a program with its own tests: `src/train/stepUp.ts`, `scripts/step-up-race-result.ts`.
+
+**D-125 The race: we cannot show that the sling holds them back, except perhaps for PPO. (2026-12-27, the answer to D-123)**
+- *The start was right.* All 40 practice runs that count began exactly like the final: their first three tests came out the same. (SAC 1 at level 3, which was only to be shown, did not run, because its saved state was older than its level 3.)
+- *First condition: no.* After 8 hours of practice (MBPO 4), 11 of 24 AIs had got further without the sling than with it. 18 of 25 were needed. The 25th, MBPO 3, ran out of computing time after 3.8 hours, but even with it there would be at most 12.
+- *Second condition: yes.* All five PPO teams needed less practice for levels 2 to 5 without the sling, 44.5 hours instead of 59.9 on average.
+
+| PPO team | hours for levels 2 to 5 without the sling | with it (the final) |
+|---|---|---|
+| 1 | 39.7 | 67.7 |
+| 2 | 48.6 | 52.6 |
+| 3 | 52.6 | 62.6 |
+| 4 | 33.7 | 64.5 |
+| 5 | 48.0 | 52.0 |
+
+- *So the answer is "not shown",* because both had to come out. As fixed before the test, the final stays as it is, and the page of the race says next to its table what this test found.
+- *The five ways one by one, after those first hours:* SAC got further without the sling in 5 of 5 pairs (0.9 to 1.0 steps instead of 0.0 to 0.5), TD3 in 3 of 5, MBPO in 3 of 4, PPO and GRPO in none of 5.
+- *What was weak about our rule.* In the final PPO needed 13 to 24 hours of level 2 before its tries got one step far on average, and GRPO never got there in 60. After 8 hours both had about 0 steps with the sling and without it, so ten of the 25 AIs could hardly show any difference, and 18 was hard to reach. We noticed that only afterwards and do not change the rule now. But "not shown" is a weak answer here. It does not mean that the sling makes no difference.
+- *Why it is not like the hopping duel.* There the AIs could already hop, and the sling took that away from them. At level 2 of the race they have to learn something new, the steps. The sling can cost them time, but there is nothing yet that they could forget.
+
+**D-126 Toss and catch is finished: three of four teams can toss, nobody can toss and catch. (2026-12-27)**
+- *The new points worked (D-119).* With the old ones nobody passed level 3, the toss. Now PPO 123 has passed it after 89 hours, with 82 of 100 in the exam. PPO 121 and PPO 124 have used up their 96 hours; in the last six hours they passed 10.7 and 9.1 of 20 tries on average. PPO 122 has not passed a single try in 385 tests.
+- *That exam was lucky.* We repeated it, and the same brain got the same 82 of 100. But on 800 new starts it passed 530, that is 66 of 100. A team as good as that gets 80 or more in only one of about 550 exams. The rule is the rule, so PPO 123 has passed. The page says how good it really is.
+- *The three are about equally good.* On the same 200 new starts PPO 121 passed 135, PPO 123 131 and PPO 124 141. They toss the 20 kg dummy at least half a metre high, and straight, in two of three tries.
+- *Level 4, toss and catch: nobody.* PPO 123 practised it for another 96 hours and did not hold the dummy for a moment in any of 7,700 tries. In 69 of 100 one of the catchers fell over, in 23 the dummy hit their arms too hard.
+- *Our points may be a reason again.* At level 4 they pay for the swing up to a toss of 1.5 m, although 0.5 m is enough, and nothing for where the dummy comes down (that is only in the points of level 3). It tossed higher and higher: 0.70 m in the first test, 0.86 m in the last. We have not tested whether that is why the catchers fall.
+- *And one can see something in the replays of level 3:* when the dummy comes down again, one of the three is often already falling backwards from the swing. At level 3 that costs nothing, because the try is over at that moment. At level 4 everybody has to stay on their feet.
+- *We stop here.* The limit was three rounds, and the fourth was an exception. So this event ends with what has been learned: all four teams catch a dummy that falls from 80 cm, three can toss one. The website shows round 4 only, also the many tries at level 4 that go wrong.
+
+**D-127 MBPO, and one SAC, get the rest of their hours. (2026-12-27)**
+- *The rule:* the same hours of practice for everybody. MBPO thinks so long that the four sittings of GitHub were over before that, just like on the log (D-118) and in the chair final. So the AIs go on where they stopped, with the same rooms, seeds, hours and levels.
+- *Hopping* (`duel-basics-4-more`): MBPO 131 had practised level 3 for 34 of 48 hours and MBPO 132 for 28. MBPO 133 has used up its 48 hours without passing (at most 12 of 20). They go on up to level 3 only, because we do not want to put anybody else back into the sling at level 4 (D-122).
+- *The race* (`race-final-human-more`, `race-final-human-more-2`): the five of MBPO had practised level 2 for 25 to 37 of 60 hours, and SAC 2 level 3 for 36 of 60.

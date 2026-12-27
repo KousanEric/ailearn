@@ -46,8 +46,8 @@ export interface EventWords {
   /** "Generation 12: ..." `reached`: whole seconds, or steps or metres. */
   held(reached: number, level: LevelId): string;
   notYet: string;
-  /** If only one way of practising takes part, the page compares nothing and must not look as if it did. `why`: the reason. */
-  alone?: { title: string; why: string };
+  /** If only one way of practising takes part, the page compares nothing and must not look as if it did. `why`: the reason. `found`: what came out. */
+  alone?: { title: string; why: string; found: string };
 }
 
 /** Two names: a and b. Three: a, b and c. */
@@ -143,6 +143,7 @@ export const EN = {
       alone: {
         title: 'Can three people learn to toss and catch together?',
         why: 'Only one way of practising takes part: with a coach (PPO). For two others (SAC and TD3) the computers needed 7 to 16 times as long for the same hours of practice, so they would not have finished in time. This event does not compare ways of practising. It shows how far one of them gets.',
+        found: 'Three of the four teams can toss the dummy half a metre high and straight up, in about two of three tries. AI 123 passed the exam for that with 82 of 100, but it was lucky: on 800 new starts it managed 66 of 100. Tossing it and catching it again is something nobody has learned. In most tries one of the three falls over.',
       },
     },
   } as Record<EventId, EventWords>,
@@ -444,7 +445,7 @@ export const EN = {
   },
   /** Under the results of the events in which our own sling came back after a level was learned (D-122). */
   careful: {
-    race: 'Read this table with care. After every level our sling carries part of their weight again, although they can already do without it. In the hopping duel we tested this, and it made AIs forget what they could do. We are now testing whether it held them back in the race, too.',
+    race: 'Read this table with care. After every level our sling carries part of their weight again, although they can already do without it. So we let the same AIs practise again without it. All five PPO teams learned levels 2 to 5 faster that way, in 45 hours instead of 60 on average. For the five ways together we could not show that the sling holds them back: after the first hours only 11 of 24 AIs had got further without it.',
     duel: 'Read this table with care. After every level our sling carries part of their weight again, although they can already hop without it. We tested this: SAC and TD3 forget how to hop because of it, PPO is hurt less. So this table also shows who copes best with our sling.',
     roll: 'Read this table with care. After level 1 and level 2 our sling carries part of their weight again, although they can already do without it. In the hopping duel we tested this, and it made AIs forget what they could do. We have not tested it for the log.',
   } as Partial<Record<EventId, string>>,
@@ -593,6 +594,7 @@ export const ZH: Words = {
       alone: {
         title: '三个人能一起学会抛接吗？',
         why: '这里只有一种练习方法：有教练（PPO）。另外两种（SAC 和 TD3）练同样多的小时，电脑要花 7 到 16 倍的时间，赶不上截止日期。所以这个项目不比较方法，只看这一种能走多远。',
+        found: '四支队伍里有三支学会了把假人笔直地抛到半米高，三次里大约成功两次。AI 123 考试时 100 次成功 82 次，通过了，但那次运气好：换 800 个新开局，平均每 100 次只成功 66 次。抛起来再接住，还没有谁学会，多数时候三个人里会有一个摔倒。',
       },
     },
   },
@@ -837,7 +839,7 @@ export const ZH: Words = {
     note: 'AI 下方的数字是它学会了几关。画面是它在目前这一关最近一次测试的真实模拟。每条线是一个 AI：上一级台阶，就是学会了一关。',
   },
   careful: {
-    race: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。我们在跳跃对战里测试过，这会让 AI 忘掉已经学会的动作。两人三足是不是也被它拖了后腿，正在测试。',
+    race: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。所以我们让同样的 AI 不挂吊绳，又练了一次。五队 PPO 学第 2 到第 5 关都更快了，平均 45 小时，原来要 60 小时。但五种方法合起来看，还不能说吊绳拖了后腿：练了最初几个小时后，24 个 AI 里只有 11 个不挂吊绳时走得更远。',
     duel: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们不用吊绳也会跳。我们测试过：SAC 和 TD3 就是因此忘了怎么跳，PPO 受的影响小一些。所以这张表也反映了谁更能适应我们的吊绳。',
     roll: '看这张表要留心：过了第 1 关和第 2 关以后，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。我们在跳跃对战里测试过，这会让 AI 忘掉已经学会的动作。踩滚木还没有测过。',
   },

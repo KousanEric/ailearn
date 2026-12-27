@@ -170,6 +170,8 @@ async function main(): Promise<void> {
     document.title = `${words.title} · ${single?.title ?? words.rooms.title}`;
     el('title').textContent = single?.title ?? words.rooms.title;
     el('intro').textContent = [single ? words.rooms.task(task) : words.rooms.intro(task), climbs ? words.heights.intro(levels) : '', single?.why].filter(Boolean).join(words.gap);
+    el('found').textContent = single?.found ?? '';
+    el('found').hidden = !single;
     el('note').textContent = `${climbs ? words.heights.note : words.rooms.note}${RISKY.includes(event) ? `${words.gap}${words.safety}` : ''}`;
     el('events').replaceChildren(
       ...(Object.keys(EVENT_GROUPS) as (keyof typeof EVENT_GROUPS)[]).flatMap((group) => {

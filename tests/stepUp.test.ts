@@ -53,6 +53,8 @@ test('the race: a yes needs 18 of 25 AIs and all five PPO teams', () => {
   expect(heldBack(pairs(25), ppo(1, 2, 3, 4, Infinity)).answer).toBe('not shown');
   expect(heldBack(pairs(24, 24), ppo(1, 2, 3, 4, 5)).answer).toBe('not finished');
   expect(heldBack(pairs(25), ppo(1, 2, 3, 4)).answer).toBe('not finished');
+  expect(heldBack(pairs(17, 24), ppo(1, 2, 3, 4, 5)).answer).toBe('not finished'); // the last one could still make it 18
+  expect(heldBack(pairs(11, 24), ppo(1, 2, 3, 4, 5)).answer).toBe('not shown'); // 12 at most: this is how it came out (D-125)
   // What we promise about chance: at least 18 of 25 coins show heads in fewer than 1 of 45 cases.
   const choose = (n: number, k: number): number => (k ? (choose(n - 1, k - 1) * n) / k : 1);
   let p = 0;

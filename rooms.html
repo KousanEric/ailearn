@@ -66,6 +66,8 @@
       #events a { white-space: nowrap; padding: 4px 0 6px; font-size: 18px; color: var(--grey); text-decoration: none; margin-bottom: -1px; border-bottom: 3px solid transparent; }
       #events a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--orange); }
       #events[hidden] { display: none; }
+      #found { font-size: 18px; max-width: 46em; margin-top: 18px; color: var(--ink); }
+      #found[hidden] { display: none; }
       #note { font-size: 15px; max-width: 58em; margin-top: 26px; }
       #findings { margin: 44px 0 30px; }
       #findings h2 { font-size: 36px; }
@@ -96,6 +98,7 @@
       </div>
     </header>
     <nav id="events" hidden></nav>
+    <p id="found" hidden></p>
     <div id="rooms"></div>
     <p id="note"></p>
     <section id="findings"></section>

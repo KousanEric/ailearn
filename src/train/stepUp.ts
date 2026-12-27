@@ -80,6 +80,8 @@ export function heldBack(pairs: readonly RacePair[], ppo: readonly RaceHours[]):
   const all = pairs.filter((p) => p.far.with !== null && p.far.without !== null);
   const further = all.filter((p) => p.far.without! > p.far.with!).length;
   const quicker = ppo.filter((h) => h.without < h.with).length;
+  // As soon as those who are missing could not change it any more, it is decided.
+  const lost = further + (FURTHER_NEEDED.of - all.length) < FURTHER_NEEDED.atLeast;
   const complete = all.length === FURTHER_NEEDED.of && ppo.length === 5;
-  return { further, of: all.length, quicker, answer: !complete ? 'not finished' : further >= FURTHER_NEEDED.atLeast && quicker === 5 ? 'yes' : 'not shown' };
+  return { further, of: all.length, quicker, answer: lost ? 'not shown' : !complete ? 'not finished' : further >= FURTHER_NEEDED.atLeast && quicker === 5 ? 'yes' : 'not shown' };
 }

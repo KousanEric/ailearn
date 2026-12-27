@@ -11,11 +11,12 @@
       "race-final-human"
     ],
     "toss": [
-      "toss-basics-3"
+      "toss-basics-4"
     ],
     "duel": [
       "duel-battles-3",
-      "duel-basics-4"
+      "duel-basics-4",
+      "duel-basics-4-more"
     ],
     "roll": [
       "roll-basics-2",

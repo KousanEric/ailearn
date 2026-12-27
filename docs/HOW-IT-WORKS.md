@@ -60,4 +60,6 @@ Computers of different makers can disagree in the last digit of a sine. After a 
 
 **What went wrong on the way?** Quite a lot, and it is all in [DECISIONS.md](DECISIONS.md). Our favourite: at first the AIs earned a point for every second they stayed in the chair. So they learned to sit perfectly still.
 
+**Can an exam be lucky?** Yes. One toss team passed with 82 of 100. The same team on 800 new starts: 66 of 100. A team that good gets 80 or more about once in 550 exams, and we have held hundreds of them. We keep the rule, because it was fixed before, and we write down both numbers (D-126).
+
 **What was the biggest mistake?** The sling. It carries part of the weight while an AI learns to stand or hop, like training wheels. Whoever passes a level can do it without the sling, but our program put everybody back into it at the next level. Then they practised with 40% of their weight and were tested with all of it, and five of five AIs forgot how to hop within 15 minutes of practice. We found the reason with a test that changes one thing at a time: same AIs, same moment, once with the sling and once without (D-120 and D-122).

@@ -64,6 +64,26 @@ test('the story of the sling says what the test of D-120 has shown, and nothing 
   }
 });
 
+/** All numbers in a text, sorted: both languages have to name the same ones. */
+const numbers = (text: string): number[] => (text.match(/\d+(\.\d+)?/g) ?? []).map(Number).sort((a, b) => a - b);
+
+test('what the pages say about the toss and about the race is what stands in the record', () => {
+  const decisions = readFileSync('docs/DECISIONS.md', 'utf8');
+  const entry = (n: number): string => decisions.split(`**D-${n} `)[1]!.split(/\n\*\*D-/)[0]!;
+  const toss = [EN, ZH].map((w) => numbers(w.events.toss.alone!.found));
+  expect(toss[0]).toEqual([66, 82, 100, 100, 123, 800]);
+  expect(toss[1]).toEqual(toss[0]);
+  for (const said of ['PPO 123 has passed it after 89 hours, with 82 of 100 in the exam', 'on 800 new starts it passed 530, that is 66 of 100']) expect(entry(126)).toContain(said);
+  expect(Math.round((530 / 800) * 100)).toBe(66);
+  const race = [EN, ZH].map((w) => numbers(w.careful.race!));
+  expect(race[0]).toEqual([2, 5, 11, 24, 45, 60]);
+  expect(race[1]).toEqual(race[0]);
+  expect(entry(125)).toContain('11 of 24 AIs had got further');
+  const hours = [...entry(125).matchAll(/^\| (\d) \| ([\d.]+) \| ([\d.]+) \|$/gm)].map((m) => [Number(m[2]), Number(m[3])] as const);
+  const mean = (i: 0 | 1): number => hours.reduce((sum, h) => sum + h[i], 0) / hours.length;
+  expect([hours.length, mean(0).toFixed(1), mean(1).toFixed(1)]).toEqual([5, '44.5', '59.9']);
+});
+
 test('whoever reads a table in which the sling came back is told so, in both languages', () => {
   for (const words of [EN, ZH]) expect(Object.keys(words.careful).sort()).toEqual(['duel', 'race', 'roll']);
 });
