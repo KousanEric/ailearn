@@ -1,0 +1,9 @@
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":0,"generation":22588,"passed":12,"of":20,"median":3,"help":0.6,"minutes":0.1}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":0.25,"generation":22735,"passed":0,"of":20,"median":0,"help":0.6,"minutes":3.1}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":0.5,"generation":22869,"passed":0,"of":20,"median":0,"help":0.6,"minutes":6.4}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":0.75,"generation":22983,"passed":0,"of":20,"median":0,"help":0.6,"minutes":9.8}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":1,"generation":23095,"passed":0,"of":20,"median":0,"help":0.6,"minutes":13.2}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":1.25,"generation":23220,"passed":0,"of":20,"median":0,"help":0.6,"minutes":16.6}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":1.5,"generation":23336,"passed":0,"of":20,"median":0,"help":0.6,"minutes":20}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":1.75,"generation":23446,"passed":0,"of":20,"median":0,"help":0.6,"minutes":22.7}
+{"ai":"td3-s132","level":4,"way":"sling-empty","type":"test","hours":2,"generation":23564,"passed":0,"of":20,"median":0,"help":0.6,"minutes":25.5}
