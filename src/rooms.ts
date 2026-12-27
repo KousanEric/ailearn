@@ -240,6 +240,26 @@ async function main(): Promise<void> {
     if (LIVE) setTimeout(poll, 4000);
   }
 
+  /**
+   * Every number stands below its own figure. In a wide picture the camera leaves room at the sides, and evenly spaced
+   * numbers would be far from their figures. If they are near enough, they stay evenly spaced, which is easier to read.
+   */
+  function align(): void {
+    viewBoxes.forEach((_, view) => {
+      const row = holds.filter((h) => h.view === view).map(({ hold, place }) => {
+        const button = hold.parentElement as HTMLElement;
+        const box = button.parentElement as HTMLElement;
+        const at = stage.places[view]?.[place];
+        return { button, shift: at === undefined ? 0 : Math.round(at * box.clientWidth - (button.offsetLeft - box.offsetLeft + button.offsetWidth / 2)) };
+      });
+      const far = row.some(({ button, shift }) => Math.abs(shift) > button.offsetWidth / 4);
+      for (const { button, shift } of row) {
+        const move = far ? `translateX(${shift}px)` : '';
+        if (button.style.transform !== move) button.style.transform = move;
+      }
+    });
+  }
+
   // ?still: draw three pictures as soon as everybody is there, then stop (for screenshots on slow computers).
   // Not one: a fault once appeared only from the second picture on.
   const still = new URLSearchParams(location.search).has('still');
@@ -276,6 +296,7 @@ async function main(): Promise<void> {
       seat.member.pose(at(i), at(Math.min(i + 1, a.count - 1)), f - i);
     }
     stage.render();
+    if (event !== 'race') align(); // runners move through the picture, and their numbers should not
     document.body.dataset['frames'] = String(Number(document.body.dataset['frames'] ?? 0) + 1);
     document.body.dataset['shown'] = String(seats.filter((s) => s.view).length);
   }
