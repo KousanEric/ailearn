@@ -707,3 +707,32 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 - *A sentence that was wrong.* Our first draft said "same habit, same hours" about the best and the worst AI of a room, and so did our text for the contest. That is not true: whoever passes the exam stops. The quickest AI of the whole final learned it after 1.0 hours (MBPO 9), and others in the same room used up all 36 and still could not do it. Equal for everybody is the time limit, not the time. Now all texts say so.
 - *The look.* The colours come from our gym: the green of the wall, the wood of the floor, the orange of the cloth. All pages have the same bar at the top. The old first page is now `train.html`.
 - *What is still missing.* No real class has used it yet, so we do not claim that it helps anybody. That needs real students, and only the user can ask them.
+
+**D-122 It was the sling. (2026-12-26, the answer to D-120)**
+- *Was the test valid?* Yes. For all eight AIs the way with the sling and the empty notebook came out exactly like the training in the cloud, test by test. `node scripts/step-up-result.ts` prints the table from the files in the branch `results/step-up-1`.
+- *Tries passed at level 4 of the hopping duel.* The first column is the test on arrival, of 20. The others are the eight tests of the next two hours together, of 160:
+
+| | On arrival | Our program: sling, empty notebook | Sling, full notebook | No sling, empty notebook | No sling, full notebook |
+|---|---|---|---|---|---|
+| SAC 131 | 6 | 0 | 6 | 55 | 41 |
+| SAC 132 | 12 | 0 | 8 | 71 | 96 |
+| SAC 133 | 10 | 0 | 24 | 43 | 65 |
+| TD3 131 | 14 | 0 | 8 | 92 | 84 |
+| TD3 132 | 12 | 0 | 7 | 43 | 73 |
+| PPO 121 | 10 | 57 | | 68 | |
+| PPO 122 | 10 | 42 | | 80 | |
+| PPO 123 | 8 | 56 | | 74 | |
+
+- *The answer, by the rule fixed before:* both suspects are causes, because all five AIs of SAC and TD3 passed more tries without the one and without the other. But they are not equally strong. A full notebook only puts it off: from an hour and a quarter on, none of the five passed a single try. Without the sling all five still passed some in every test of the two hours, 1 to 16 of 20. When there is no sling, it is not clear whether a full notebook helps (better for three of the five, worse for two).
+- *PPO is hurt too,* only less: all three passed more without the sling. By our rule PPO decides nothing here.
+- *What it does not say.* Nobody passed level 4 in these two hours. The best test was 18 of 20, once, and the exam needs 16 or more twice in a row. So we know what made them forget. We do not know yet whether SAC and TD3 can learn the level without the sling.
+- *How long did they hang in it?* The sling only carries less when practice reaches 75% of the goal on average. In the third and the fourth round seven AIs of SAC and TD3 got to level 4. For five of them it carried 60% from the first to the last hour of practice, up to 48 hours (SAC 133 still has two and a half to go). They practised for two days with 40% of their weight and were tested with all of it. That is what we had found in the toss a day earlier (D-113), and we did not look at the other events then.
+- *The race is under the same suspicion.* In the final all five GRPO teams spent all 60 hours of level 2 with 60% in the sling, and so far also all five of MBPO, three of SAC and two of TD3. PPO learned the level, but it also hung there for 67% to 82% of its hours. This is no proof: at level 2 of the race they have to learn something new, and the sling may help with that. So we test it separately (D-123).
+- *What it means for our results.* "SAC and TD3 did not learn level 4" is true for our program. It says little about SAC and TD3. In the race, the hopping duel and on the log, everybody had the same rules, but the results also show who copes best with our sling. The pages now say so.
+- *What we change:* whoever has passed a level without the sling goes on without it. That holds for whatever is practised again from now on. Nothing starts again before the user has agreed.
+
+**D-123 Does the sling hold them back in the race too? (2026-12-26, written before the test has run)**
+- *The test* (`step-up-2`, on GitHub's computers): all 25 AIs of the race final that learned level 1 go on from exactly that moment with level 2, but without the sling. With the sling we have it already, that is the final itself. To be sure that we start where the cloud started, everybody first repeats half an hour with the sling, and these three tests have to come out exactly the same.
+- *How long.* 8 hours of practice, for MBPO 4, because it thinks so long. PPO goes on until it has learned the level, 48 hours at most. The PPO teams do the same with levels 3, 4 and 5, each from the moment at which they had learned the level below in the final. SAC 1 also tries level 3, only to be shown.
+- *How we read it, fixed now.* First: for every AI we take the last two of these 8 (or 4) hours, that is eight tests, and look how many steps its tries got on average, without the sling and with it. At least 18 of the 25 AIs have to get further without it. If the sling made no difference, that would happen in 1 of 46 cases. Second: all five PPO teams have to need fewer hours for levels 2 to 5 together. By chance that happens in 1 of 32 cases.
+- *What follows.* Only if both come out, we propose to run the final again from level 2 on, for all five ways of practising, with the sling only at level 1. If not, the final stays as it is, and we publish this test next to it. The rule is a program with its own tests: `src/train/stepUp.ts`, `scripts/step-up-race-result.ts`.

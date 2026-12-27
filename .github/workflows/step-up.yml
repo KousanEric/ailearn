@@ -1,6 +1,8 @@
-# A controlled test, not a competition: why do some AIs forget everything right after they go up a level? (D-120)
-# Every AI goes on from the moment at which it passed level 3 of the hopping duel, several times, each time in another way.
-# It starts when this file is changed. The results are stored in the branch results/step-up-1.
+# Controlled tests, not a competition. They start when this file is changed.
+# The first one (D-120, D-122, results/step-up-1) asked why some AIs forget everything right after they go up a level in the
+# hopping duel: because the sling carries them again. This is the second one (D-123, results/step-up-2): does the sling also hold
+# them back in the race, where every level is something new? The AIs of the final go on from the moment at which they passed
+# the level below, once more, but without the sling. With the sling we have it already: that is the final itself.
 name: Step up
 on:
   push:
@@ -12,18 +14,19 @@ permissions:
 jobs:
   practise:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 345
     strategy:
       fail-fast: false
       matrix:
-        ai: [sac-s131, sac-s132, sac-s133, td3-s131, td3-s132]
-        run: ['51856891783'] # duel-basics-4
-        ways: ['sling-empty sling-kept free-empty free-kept']
+        # Four at a time on one computer. "ppo-s1:3" is PPO 1 at level 3.
         include:
-          # PPO has no notebook, so for it there are only two ways.
-          - { ai: ppo-s121, run: '51835694773', ways: 'sling-empty free-empty' } # duel-basics-3
-          - { ai: ppo-s122, run: '51835694773', ways: 'sling-empty free-empty' }
-          - { ai: ppo-s123, run: '51835694773', ways: 'sling-empty free-empty' }
+          - { part: 1, ais: '{ppo-s1,ppo-s2}', tasks: 'ppo-s1:2 ppo-s2:2 ppo-s1:3 ppo-s2:3 ppo-s1:4 ppo-s2:4 ppo-s1:5 ppo-s2:5' }
+          - { part: 2, ais: '{ppo-s3,ppo-s4}', tasks: 'ppo-s3:2 ppo-s4:2 ppo-s3:3 ppo-s4:3 ppo-s3:4 ppo-s4:4 ppo-s3:5 ppo-s4:5' }
+          - { part: 3, ais: '{ppo-s5,grpo-s1,grpo-s2,grpo-s3,grpo-s4,grpo-s5}', tasks: 'ppo-s5:2 ppo-s5:3 ppo-s5:4 ppo-s5:5 grpo-s1:2 grpo-s2:2 grpo-s3:2 grpo-s4:2 grpo-s5:2' }
+          - { part: 4, ais: '{sac-s1,sac-s2,sac-s3,sac-s4}', tasks: 'sac-s1:2 sac-s2:2 sac-s3:2 sac-s4:2' }
+          - { part: 5, ais: '{sac-s5,td3-s1,td3-s2,td3-s3}', tasks: 'sac-s5:2 td3-s1:2 td3-s2:2 td3-s3:2' }
+          - { part: 6, ais: '{td3-s4,td3-s5,mbpo-s5,sac-s1}', tasks: 'mbpo-s5:2 td3-s4:2 td3-s5:2 sac-s1:3' }
+          - { part: 7, ais: '{mbpo-s1,mbpo-s2,mbpo-s3,mbpo-s4}', tasks: 'mbpo-s1:2 mbpo-s2:2 mbpo-s3:2 mbpo-s4:2' }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,27 +37,35 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with:
-          name: ${{ matrix.ai }}
+          pattern: ${{ matrix.ais }}
+          merge-multiple: true
           path: saved
-          run-id: ${{ matrix.run }}
+          run-id: '51858478019' # race-final-human
           github-token: ${{ github.token }}
       - env:
-          AI: ${{ matrix.ai }}
-          WAYS: ${{ matrix.ways }}
+          TASKS: ${{ matrix.tasks }}
         run: |
           mkdir out
-          # All ways at the same time, one processor for each. If one of them fails, the job fails.
-          for way in $WAYS; do node scripts/step-up.ts saved "$AI" 4 "$way" 2 > "out/$AI-$way.jsonl" & started="${started:-} $!"; done
+          one() {
+            ai=${1%%:*}
+            level=${1#*:}
+            name="$ai-level$level"
+            grep -E '"type":"(test|exam|end)"' "saved/$name/log.jsonl" > "out/$name-cloud.jsonl"
+            # Half an hour with the sling: this has to come out exactly like the training in the cloud.
+            node scripts/step-up.ts saved "$ai" "$level" sling-empty 0.5 > "out/$name-check.jsonl"
+            # PPO needed at most 35 hours for a level with the sling. Longer than 48 would not be quicker in any case.
+            case $ai in ppo-*) hours=48 ;; mbpo-*) hours=4 ;; *) hours=8 ;; esac
+            node scripts/step-up.ts saved "$ai" "$level" free-empty "$hours" until-learned > "out/$name-free.jsonl"
+          }
+          export -f one
           code=0
-          for one in $started; do wait "$one" || code=1; done
-          tail -n 3 out/*
-          # What happened to the same AI in the cloud: the first way has to come out exactly the same.
-          grep '"type":"test"' "saved/$AI-level4/log.jsonl" | head -n 9 > "out/$AI-cloud.jsonl"
+          printf '%s\n' $TASKS | timeout 325m xargs -P 4 -I{} bash -ec 'one "$1"' _ {} || code=$?
+          for file in out/*-free.jsonl; do echo "$file"; tail -n 1 "$file" | cut -c1-160; done
           exit $code
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: step-up-${{ matrix.ai }}
+          name: step-up-${{ matrix.part }}
           path: out
   store:
     needs: practise
@@ -73,12 +84,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           commit=$(git rev-parse HEAD)
-          git checkout --orphan results/step-up-1
+          git checkout --orphan results/step-up-2
           git rm -rfq --cached .
           mv found "$RUNNER_TEMP/found"
           git clean -fdxq
           mv "$RUNNER_TEMP/found"/* .
-          echo "The controlled test of D-120, by the program at commit $commit." > README.md
+          echo "The controlled test of D-123, by the program at commit $commit." > README.md
           git add -A
-          git commit -qm "Results of step-up-1"
-          git push -f origin results/step-up-1
+          git commit -qm "Results of step-up-2"
+          git push -f origin results/step-up-2
