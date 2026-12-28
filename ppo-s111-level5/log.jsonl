@@ -1,0 +1,5 @@
+{"type":"test","generation":786,"passed":19,"of":20,"median":9.999999999999343,"best":9.999999999999343,"seconds":[10,10,10,5.124,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"failed":{"on-mat":1},"facts":{"help":0,"motor":0.5,"steps":286.55,"turned":19.66,"fastest":5.1206,"work":5131.9666},"attempts":0,"simHours":0}
+{"type":"generation","generation":789,"attempts":184,"simSteps":232276,"mean":10.772308460842188,"max":26.053286249611688,"parts":{"alive":2.3695,"upright":4.3003,"top":4.4137,"tread":0,"jerk":-0.2435,"effort":-0.0677},"bestSeconds":10,"thinkingSeconds":29}
+{"type":"test","generation":789,"passed":16,"of":20,"median":9.999999999999343,"best":9.999999999999343,"seconds":[10,10,10,5.6,10,10,10,7.236,4.556,10,10,10,10,8.948,10,10,10,10,10,10],"failed":{"body-on-log":4},"facts":{"help":0,"motor":0.5,"steps":254.7,"turned":18.3802,"fastest":4.9829,"work":4681.433},"attempts":184,"simHours":0.25808444444444445}
+{"type":"exam","generation":789,"passed":88,"of":100,"median":9.999999999999343}
+{"type":"end","learnedAt":789,"generation":789,"simHours":0.25808444444444445}
