@@ -1,0 +1,9 @@
+{
+  "why": "The race: MBPO 2 and SAC 2 go on where the final stopped (D-127), like the other four AIs in race-final-human-more. The same rooms, seeds, hours and levels.",
+  "event": "race",
+  "rooms": ["mbpo", "sac"],
+  "seeds": [2],
+  "hours": 60,
+  "climb": 5,
+  "from": "51858478019"
+}
