@@ -1,0 +1,18 @@
+{
+  "why": "Hopping duel (D-124): SAC and TD3 learn level 4 again from the moment at which they had learned level 3, but without the sling, because it made them forget how to hop (D-122). Whoever passes fights for 24 hours against its own past, for the league. An exception to the limit of three rounds, agreed with the user, because the fault was ours.",
+  "event": "duel",
+  "rooms": [
+    "sac",
+    "td3"
+  ],
+  "seeds": [
+    131,
+    132,
+    133
+  ],
+  "hours": 48,
+  "climb": 4,
+  "duels": 24,
+  "from": "51856891783",
+  "redo": 4
+}
