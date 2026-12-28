@@ -25,16 +25,18 @@ A skeleton on a chair is not a student with a maths book. So the page never says
 
 Different sports suit different kinds of training, so every event looks for its own five ways of practising. The rules for that, written down before the results: [docs/EXPERIMENT-EVENTS.md](docs/EXPERIMENT-EVENTS.md).
 
-| Event | What has to be learned | How far it is (27 December 2026) |
+| Event | What has to be learned | How far it is (28 December 2026) |
 |---|---|---|
 | Tipping a chair | tip it back 12° or more for 10 seconds | finished: 60 AIs, all five ways of practising beat pure luck, no way is clearly the best |
 | Back to back | two people get up from the floor together | finished: five of 30 teams can stand up together even when one partner is heavier; three ways of practising beat pure luck, no way is clearly the best |
 | Three-legged race | 10 m in 15 seconds with two legs tied together | in the final all five PPO pairs have finished the race. Nobody else has passed more than 2 of the 5 levels so far; MBPO and one SAC are still practising |
-| Hopping duel | hop on one leg and knock the other one over | the three PPO fighters for the league have become stronger by fighting against their own past. Nobody else has passed the basics so far. For SAC and TD3 a mistake in our program was in the way, see below |
-| Log rolling | two people on one log, whoever falls first loses | the first league has been played: PPO 112 won all 200 matches. SAC and TD3 had forgotten how to stand on a free log while they practised on one with a motor |
+| Hopping duel | hop on one leg and knock the other one over | the league has been played. Only four AIs passed the basics, three of PPO and one of SAC, so it is a single room: PPO 121 beat SAC 131 with 84 : 9 and 7 draws |
+| Log rolling | two people on one log, whoever falls first loses | two leagues have been played, and PPO won every match in both, but with another AI each time. Before the second one we repaired the last lesson, so that everybody came prepared |
 | Toss and catch | three people toss a 20 kg practice dummy and catch it | finished. All four PPO teams catch a dummy that falls from 0.8 m above their arms (158 to 171 times out of 200). Three of them can toss it half a metre high and straight in about two of three tries, after we had repaired our points. Nobody can toss it and catch it again |
 
 In the duels nobody can ever be "100% good", because the opponent gets better too. There every two AIs meet in a room of their own, and a table shows who is the best.
+
+In both duels a day of matches made all five PPO fighters stronger and all four of SAC and TD3 weaker than they had been before their first match. SAC and TD3 forgot how to stand or hop while they fought. We do not know why yet (D-130 in [docs/DECISIONS.md](docs/DECISIONS.md)).
 
 How the rooms differ, in everyday words, and the rules of the experiment, written down before it started: [docs/EXPERIMENT.md](docs/EXPERIMENT.md).
 

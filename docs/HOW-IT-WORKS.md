@@ -62,4 +62,6 @@ Computers of different makers can disagree in the last digit of a sine. After a 
 
 **Can an exam be lucky?** Yes. One toss team passed with 82 of 100. The same team on 800 new starts: 66 of 100. A team that good gets 80 or more about once in 550 exams, and we have held hundreds of them. We keep the rule, because it was fixed before, and we write down both numbers (D-126).
 
+**Do matches make an AI better?** Not always. All five PPO fighters beat the AI they had been before their first match. All four of SAC and TD3 lost against theirs. SAC 111 could stay on the log in 39 of 40 tries before its first match, and in 4 of 40 after one hour of matches. They forgot the basics while they learned to fight. We do not know why (D-130).
+
 **What was the biggest mistake?** The sling. It carries part of the weight while an AI learns to stand or hop, like training wheels. Whoever passes a level can do it without the sling, but our program put everybody back into it at the next level. Then they practised with 40% of their weight and were tested with all of it, and five of five AIs forgot how to hop within 15 minutes of practice. We found the reason with a test that changes one thing at a time: same AIs, same moment, once with the sling and once without (D-120 and D-122).

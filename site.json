@@ -10,7 +10,8 @@
     "race": [
       "race-final-human",
       "race-final-human-more",
-      "race-final-human-more-2"
+      "race-final-human-more-2",
+      "race-final-human-more-3"
     ],
     "toss": [
       "toss-basics-4"
@@ -18,12 +19,13 @@
     "duel": [
       "duel-battles-3",
       "duel-basics-4",
-      "duel-basics-4-more"
+      "duel-basics-4-more",
+      "duel-battles-4"
     ],
     "roll": [
       "roll-basics-2",
       "roll-basics-2-more",
-      "roll-battles-2"
+      "roll-battles-3"
     ]
   }
 }

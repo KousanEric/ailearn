@@ -1,6 +1,7 @@
 // The pages for students must not promise anything that the experiment did not do.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import later from '../findings/after-matches-1.json' with { type: 'json' };
 import found from '../findings/step-up-1.json' with { type: 'json' };
 import { extremes } from '../src/train/compare.ts';
 import type { LiveAi } from '../src/train/exported.ts';
@@ -82,6 +83,25 @@ test('what the pages say about the toss and about the race is what stands in the
   const hours = [...entry(125).matchAll(/^\| (\d) \| ([\d.]+) \| ([\d.]+) \|$/gm)].map((m) => [Number(m[2]), Number(m[3])] as const);
   const mean = (i: 0 | 1): number => hours.reduce((sum, h) => sum + h[i], 0) / hours.length;
   expect([hours.length, mean(0).toFixed(1), mean(1).toFixed(1)]).toEqual([5, '44.5', '59.9']);
+});
+
+test('what the league pages say about the basics after a day of matches is what was measured', () => {
+  const row = (ai: string): number[] => later.find((x) => x.ai === ai)!.passed;
+  expect(later.every((x) => x.tries === 40 && x.hours.join() === '0,1,3,8,24')).toBe(true);
+  for (const w of [EN, ZH]) {
+    const { duel, roll } = w.league.basicsLater;
+    const said = (text: string): number[] => numbers(text.replace(/(PPO|SAC) \d+|TD3/g, ''));
+    const [sac, ppo, other] = [row('sac-s131'), row('ppo-s121'), row('ppo-s123')];
+    const one = w === ZH ? [1] : []; // "one hour" is a word in English
+    expect(said(duel!)).toEqual([...one, 40, sac[0]!, sac[1]!, ppo[0]!, ppo[4]!, other[0]!, other[4]!].sort((a, b) => a - b));
+    const log = row('sac-s111');
+    expect(said(roll!)).toEqual([...one, 40, 40, log[0]!, log[1]!, log[4]!].sort((a, b) => a - b));
+  }
+  expect([row('ppo-s111')[4], row('ppo-s112')[4]]).toEqual([40, 40]);
+  for (const ai of ['td3-s111', 'td3-s112']) expect(row(ai)[1]! > 30 && row(ai)[3] === 0).toBe(true); // "a few hours longer"
+  // The table in the decisions says the same.
+  const decisions = readFileSync('docs/DECISIONS.md', 'utf8');
+  for (const { event, ai, passed } of later) expect(decisions).toContain(`| ${ai.replace('-s', ' ').toUpperCase()} | ${event === 'roll' ? 'the log' : 'hopping'} | ${passed.join(' | ')} |`);
 });
 
 test('whoever reads a table in which the sling came back is told so, in both languages', () => {

@@ -778,3 +778,62 @@ By our rule PPO 112 is clearly the best. But many of its matches were no real fi
 - *The rule:* the same hours of practice for everybody. MBPO thinks so long that the four sittings of GitHub were over before that, just like on the log (D-118) and in the chair final. So the AIs go on where they stopped, with the same rooms, seeds, hours and levels.
 - *Hopping* (`duel-basics-4-more`): MBPO 131 had practised level 3 for 34 of 48 hours and MBPO 132 for 28. MBPO 133 has used up its 48 hours without passing (at most 12 of 20). They go on up to level 3 only, because we do not want to put anybody else back into the sling at level 4 (D-122). *That evening:* both have used up their 48 hours too, with 0 of 20 in every test of level 3. So nobody of MBPO goes on to level 4.
 - *The race* (`race-final-human-more`, `race-final-human-more-2`): the five of MBPO had practised level 2 for 25 to 37 of 60 hours, and SAC 2 level 3 for 36 of 60.
+
+**D-128 The second league on the log: everybody came prepared this time, and PPO wins every match again. (2026-12-28)**
+- *The new level worked.* All five AIs passed level 5, with the motor in half of the tries: PPO 111 after 0.3 hours of practice, PPO 112 after 1.8, SAC 111 after 6.8, TD3 111 after 9.8 and TD3 112 after 14.0. Their exams: 88, 89, 93 (the fourth one), 89 and 80 (the second one each). On the same 200 new starts they passed 177, 167, 190, 170 and 168. Then all five fought against their own past for 24 hours.
+- *They were ready.* Right before the first match they stayed on the free log alone in 98, 82, 100, 97 and 84 of 100 tries. Before the first league three of them had managed 6, 2 and 0 ([D-115](DECISIONS.md)).
+- *The league,* played on 28 December with the rules of the first one. In the groups before, PPO 111 beat PPO 112 with 95 : 0 and 5 draws, and TD3 111 beat TD3 112 with 72 : 18 and 10 draws. SAC 111 is the only one of SAC. ES, GRPO and MBPO have no graduate.
+
+| | Against PPO 111 | Against SAC 111 | Against TD3 111 | Points of 200 | Strength |
+|---|---|---|---|---|---|
+| 1. PPO 111 | | 100 : 0 | 100 : 0 | 200 | 2452 ± 626 |
+| 2. SAC 111 | 0 : 100 | | 80 : 12, 8 draws | 84 | 1398 ± 83 |
+| 3. TD3 111 | 0 : 100 | 12 : 80, 8 draws | | 16 | 1111 ± 65 |
+
+- *What changed.* PPO is clearly the best again, but with the other AI: in the first league PPO 112 had beaten PPO 111 with 96 : 4. SAC and TD3 have changed places too. So one AI is not enough to judge a way of practising, and both leagues together show that better than one alone.
+- *Is it fair?* Against itself, 100 matches: SAC 111 won 44 from one side and 53 from the other, TD3 111 31 and 39, PPO 112 15 and 11. PPO 111 drew all 100. No side is better.
+- *This was the last round of settings for the log.* The brains and the results of the first league stay in `leagues/archive/roll-1`.
+
+**D-129 Hopping: one AI of SAC has learned the last level without the sling, and the league is one room. (2026-12-28)**
+- *Level 4 again, without the sling* (`duel-battles-4`). SAC 131 passed after 28.8 hours, with 81 of 100 in the exam. On 200 new starts it passed 138, that is 69 of 100, so this exam was a lucky one too. SAC 132 and 133 and TD3 131 and 132 used up their 48 hours. At their best they passed 16, 13, 18 and 16 of 20, and all four got worse later: in the last six hours they passed 5.5, 0.6, 5.8 and 0.9 of 20 on average.
+- *Was it a valid repeat?* Yes, the first two hours came out exactly like the test of D-122, test by test, for all five.
+- *What it says about the sling.* Without it nobody lost everything within 15 minutes, and one of five passed. But it was not the only thing in their way, because four of five did not get there. We had expected that they may well fail ([D-124](DECISIONS.md)).
+- *The league.* TD3, GRPO and MBPO have no graduate, so it has only two players and one room. In the group of PPO, PPO 121 beat PPO 122 with 75 : 21 and 4 draws, and PPO 123 with 29 : 25 and 46 draws. PPO 123 beat PPO 122 with 38 : 12 and 50 draws. So PPO 121 played, but it is hardly better than PPO 123.
+- *PPO 121 beat SAC 131 with 84 : 9 and 7 draws.* By our rule it is clearly the best (strength 1436 ± 93 against 1048 ± 64). Half of the matches were over within 1.9 seconds. Against the untrained brain SAC 131 only won 51 of 100, and lost 43.
+- *Is it fair?* SAC 131 against itself: 37 wins from one side, 42 from the other, 21 draws. PPO 121 was tested in D-116.
+- *What it does not say:* that PPO is better at learning to fight than SAC. PPO had three AIs to choose from, and SAC one.
+
+**D-130 A day of matches made all five PPO fighters stronger, and all four of SAC and TD3 weaker. We do not know why. (2026-12-28)**
+- *How we know.* Everybody met itself as it was before its first match, 100 times:
+
+| | Won | Drawn | Lost | |
+|---|---|---|---|---|
+| PPO 111, the log | 89 | 8 | 3 | stronger |
+| PPO 112, the log | 88 | 2 | 10 | stronger |
+| SAC 111, the log | 9 | 1 | 90 | weaker |
+| TD3 111, the log | 9 | 31 | 60 | weaker |
+| TD3 112, the log | 3 | 1 | 96 | weaker |
+| PPO 121, hopping | 75 | 7 | 18 | stronger |
+| PPO 122, hopping | 63 | 26 | 11 | stronger |
+| PPO 123, hopping | 97 | 0 | 3 | stronger |
+| SAC 131, hopping | 27 | 2 | 71 | weaker |
+
+- *After the first league we thought that SAC and TD3 were weak because they came unprepared* ([D-115](DECISIONS.md)). This time they were prepared, and it happened again. So that was not the whole reason.
+- *What they lost is the basics.* We let all nine do them alone again, 40 tries after so many hours of matches: 10 seconds on the free log, or the hopping of level 4. The starts are used nowhere else (`scripts/after-matches.ts`, results in `findings/after-matches-1.json`):
+
+| Passed, of 40 | | Before | 1 h | 3 h | 8 h | 24 h |
+|---|---|---|---|---|---|---|
+| PPO 111 | the log | 38 | 40 | 37 | 40 | 40 |
+| PPO 112 | the log | 32 | 30 | 40 | 40 | 40 |
+| SAC 111 | the log | 39 | 4 | 1 | 0 | 0 |
+| TD3 111 | the log | 37 | 36 | 28 | 0 | 4 |
+| TD3 112 | the log | 34 | 32 | 21 | 0 | 0 |
+| PPO 121 | hopping | 33 | 36 | 35 | 36 | 34 |
+| PPO 122 | hopping | 33 | 28 | 29 | 32 | 25 |
+| PPO 123 | hopping | 35 | 35 | 36 | 35 | 15 |
+| SAC 131 | hopping | 29 | 0 | 0 | 0 | 0 |
+
+SAC lost it within the first hour, TD3 between the third and the eighth. The two PPO on the log kept it. Among the three PPO that hop, PPO 121 kept it, PPO 122 lost some, and PPO 123 lost more than half by the end, although it beats its old self with 97 : 3.
+- *What this test cannot tell.* A fighter has not been alone since its first match, so we tell it that an average opponent is there. PPO 123 shows that hopping alone and winning are not the same. For SAC and TD3 both tests say the same thing. And most of the matches they lost ended because they fell on their own. The exception is SAC 131 against its old self: there it was pushed over in 64 of 71.
+- *What we have not tested.* The notebook of SAC and TD3 starts empty at the first match, and points for winning replace the points for standing. Either could be the reason, or something else. PPO has no notebook and got the same new points. To find out, one would have to change one thing at a time, as in D-120. All three rounds of settings are used up, so we leave it as an open question and say so on the page.
+- *We looked for this after the matches.* No rule for it had been written down before, only the one for "stronger" and "weaker" ([D-114](DECISIONS.md)).

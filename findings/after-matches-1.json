@@ -1,0 +1,11 @@
+[
+  {"event": "roll", "ai": "ppo-s111", "level": 3, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [38, 40, 37, 40, 40]},
+  {"event": "roll", "ai": "ppo-s112", "level": 3, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [32, 30, 40, 40, 40]},
+  {"event": "roll", "ai": "sac-s111", "level": 3, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [39, 4, 1, 0, 0]},
+  {"event": "roll", "ai": "td3-s111", "level": 3, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [37, 36, 28, 0, 4]},
+  {"event": "roll", "ai": "td3-s112", "level": 3, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [34, 32, 21, 0, 0]},
+  {"event": "duel", "ai": "ppo-s121", "level": 4, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [33, 36, 35, 36, 34]},
+  {"event": "duel", "ai": "ppo-s122", "level": 4, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [33, 28, 29, 32, 25]},
+  {"event": "duel", "ai": "ppo-s123", "level": 4, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [35, 35, 36, 35, 15]},
+  {"event": "duel", "ai": "sac-s131", "level": 4, "tries": 40, "hours": [0, 1, 3, 8, 24], "passed": [29, 0, 0, 0, 0]}
+]

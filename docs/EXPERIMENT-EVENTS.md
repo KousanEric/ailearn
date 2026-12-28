@@ -95,7 +95,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 
 ## Results
 
-*As of 27 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
+*As of 28 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
 
 **The qualifiers.** Every way of practising has three AIs, and 45 points are possible.
 
@@ -109,6 +109,12 @@ The race qualifier ended with three MBPO teams at level 2, before they had used 
 **The basics on the log** ([D-118](DECISIONS.md)). Every way has two AIs, and 20 points are possible: PPO, SAC and TD3 16 each, MBPO 6, ES and GRPO 3 each. ES and GRPO share the last place, and our rule cannot separate them, because none of their four AIs passed even one level. That does not touch the league, where only graduates play. The two AIs of MBPO have had the rest of their 48 hours since then, and neither of them has passed.
 
 **The first league on the log** ([D-115](DECISIONS.md)). PPO 112 won all 200 matches, TD3 111 got 98.5 points of 200 and SAC 111 1.5. But SAC and TD3 had almost forgotten the free log before their first match, because they had practised with a motor last. So this league shows who is the strongest now, not which way of practising learns to fight best.
+
+**The second league on the log** ([D-128](DECISIONS.md)). All five passed the new level 5 and were still able to stand on the free log before their first match (82 to 100 of 100 tries). PPO 111 won all 200 matches, SAC 111 got 84 points of 200 and TD3 111 16. ES, GRPO and MBPO have no graduate.
+
+**The hopping league** ([D-129](DECISIONS.md)). Without the sling SAC 131 passed level 4 after 28.8 hours, SAC 132 and 133 and TD3 131 and 132 did not. So there are two players: PPO 121 beat SAC 131 with 84 : 9 and 7 draws.
+
+**Did the matches help?** ([D-130](DECISIONS.md)) By our rule all five PPO fighters became stronger, and all four of SAC and TD3 weaker. The four had nearly lost the basics by the end. We do not know why.
 
 **The final of back to back** ([D-117](DECISIONS.md)). PPO, TD3 and SAC are clearly better than pure luck (25 of 25 pairs each), ES (22.5) and GRPO (15) are not. H2, H3 and H5: no clear difference (15, 18 and 20 of 25 pairs, 23 are needed). Five of 30 teams learned all three levels: SAC 1, SAC 3, TD3 4, PPO 1 and PPO 4.
 

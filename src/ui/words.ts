@@ -164,7 +164,9 @@ export const EN = {
   attemptWon: (amount: string) => `This attempt: ${amount}. Goal reached.`,
   league: {
     title: { duel: 'Hopping duel: the league', roll: 'Log rolling: the league' },
-    intro: (ais: number, rooms: number, matches: number) => `${ais} AIs, one for every way of practising. Every two of them meet in a room of their own: ${rooms} rooms with ${matches} matches each, half of them from each side. Whoever has the most points in the end is the best.`,
+    intro: (ais: number, rooms: number, matches: number) => rooms === 1
+        ? `Two AIs, one for each way of practising. They meet in one room for ${matches} matches, half of them from each side. Whoever has more points in the end is the best.`
+        : `${ais} AIs, one for every way of practising. Every two of them meet in a room of their own: ${rooms} rooms with ${matches} matches each, half of them from each side. Whoever has the most points in the end is the best.`,
     trial: 'Trial run: nobody has practised a match yet. These AIs have only learned the basics, and some not even those.',
     nobody: 'There has been no league yet. First everybody has to learn the basics, and then to fight.',
     ai: 'AI',
@@ -178,11 +180,16 @@ export const EN = {
     failed: (ways: readonly string[]) => `${list(ways)} did not pass the basics and ${ways.length > 1 ? 'have' : 'has'} no place here.`,
     practising: (ways: readonly string[]) => `${list(ways)} ${ways.length > 1 ? 'are' : 'is'} still practising the basics. Whoever passes them gets a place, and then the league is played again.`,
     before: 'Did the matches make them stronger?',
+    /** What a day of matches did to the basics (D-130, findings/after-matches-1.json). */
+    basicsLater: {
+      duel: 'SAC 131 lost its hop. Alone, it managed 29 of 40 tries before its first match. After one hour of matches it managed 0. PPO 121 went from 33 to 34 in a whole day. But PPO 123 also fell from 35 to 15, and still beats its old self. We do not know why the matches hurt one and help another.',
+      roll: 'SAC 111 forgot how to stand on the log. Alone, it managed 39 of 40 tries before its first match, 4 after one hour of matches and 0 after a day. The two of TD3 took a few hours longer. The two of PPO still managed all 40 after a day. We do not know why.',
+    } as Partial<Record<EventId, string>>,
     beforeNote: (matches: number) => `Every AI also met itself as it was before its first match, ${matches} times. These matches give no points.`,
     nowIs: 'Now it is',
     alone: 'Alone, before',
-    /** Only for events in which the last lesson was different from a match. */
-    aloneNote: (tries: number, forgot: readonly string[]) => `Alone, before: out of ${tries} new tries right before the first match, how often it stayed on a free log for 10 seconds. Matches are fought on a free log, but the last lesson before them had a motor.` + (forgot.length ? ` ${list(forgot)} had forgotten most of the free log by then. So this league cannot tell how well their ways of practising learn to fight.` : ''),
+    /** Only for events in which the last lesson was not quite like a match. */
+    aloneNote: (tries: number, forgot: readonly string[]) => `Alone, before: out of ${tries} new tries right before the first match, how often it stayed on a free log for 10 seconds. Matches are fought on a free log. In the last lesson before them a motor turned the log in every second try.` + (forgot.length ? ` ${list(forgot)} had forgotten most of the free log by then. So this league cannot tell how well their ways of practising learn to fight.` : ''),
     progress: { stronger: 'stronger', weaker: 'weaker', unclear: 'not clearly different' },
     untrained: 'Untrained brain',
     match: (i: number, of: number, s: number) => `Match ${i} of ${of}, ${s.toFixed(1)} s`,
@@ -447,7 +454,7 @@ export const EN = {
   /** Under the results of the events in which our own sling came back after a level was learned (D-122). */
   careful: {
     race: 'Read this table with care. After every level our sling carries part of their weight again, although they can already do without it. So we let the same AIs practise again without it. All five PPO teams learned levels 2 to 5 faster that way, in 45 hours instead of 60 on average. For the five ways together we could not show that the sling holds them back: after the first hours only 11 of 24 AIs had got further without it.',
-    duel: 'Read this table with care. After every level our sling carries part of their weight again, although they can already hop without it. We tested this: SAC and TD3 forget how to hop because of it, PPO is hurt less. So this table also shows who copes best with our sling.',
+    duel: 'Read this table with care. After every level our sling carries part of their weight again, although they can already hop without it. We tested this: SAC and TD3 forget how to hop because of it, PPO is hurt less. So this table also shows who copes best with our sling. Later the same five AIs practised the last level again without the sling: one of them, SAC 131, passed it within 48 hours.',
     roll: 'Read this table with care. After level 1 and level 2 our sling carries part of their weight again, although they can already do without it. In the hopping duel we tested this, and it made AIs forget what they could do. We have not tested it for the log.',
   } as Partial<Record<EventId, string>>,
   findings: {
@@ -618,7 +625,9 @@ export const ZH: Words = {
   shares: (a) => `出力占比：蓝布 ${a}%，白布 ${100 - a}%。`,
   league: {
     title: { duel: '撞拐子：联赛', roll: '踩滚木：联赛' },
-    intro: (ais, rooms, matches) => `${ais} 个 AI，每种练习方法派出一个。每两个 AI 有一个自己的房间：一共 ${rooms} 个房间，每间打 ${matches} 局，左右各半。最后谁的积分最高，谁就最强。`,
+    intro: (ais, rooms, matches) => rooms === 1
+        ? `两个 AI，每种练习方法派出一个。它们在同一个房间里打 ${matches} 局，左右各半。最后谁的积分更高，谁就更强。`
+        : `${ais} 个 AI，每种练习方法派出一个。每两个 AI 有一个自己的房间：一共 ${rooms} 个房间，每间打 ${matches} 局，左右各半。最后谁的积分最高，谁就最强。`,
     trial: '试运行：还没有人练过对战。这些 AI 只学过基本功，有的连基本功都没学会。',
     nobody: '还没有打过联赛。每个人要先学会基本功，再学对战。',
     ai: 'AI',
@@ -632,10 +641,14 @@ export const ZH: Words = {
     failed: (ways) => `${ways.join('、')} 没有学会基本功，不能参加。`,
     practising: (ways) => `${ways.join('、')} 还在练基本功，学会了就能参加，联赛会重新打。`,
     before: '打了比赛，真的变强了吗？',
+    basicsLater: {
+      duel: 'SAC 131 忘了怎么单脚跳。第一场比赛之前，它自己跳 40 次能成功 29 次；打了 1 小时比赛，变成 0 次。PPO 121 打了一整天，从 33 次到 34 次，没有忘。不过 PPO 123 也从 35 次掉到 15 次，却照样能赢过去的自己。为什么比赛让有的变强、有的变弱，我们还不知道。',
+      roll: 'SAC 111 忘了怎么站滚木。第一场比赛之前，它自己站 40 次能成功 39 次；打了 1 小时比赛，只剩 4 次；打了一天，变成 0 次。两个 TD3 晚几个小时也忘了。两个 PPO 打了一天，40 次还是全部成功。原因我们还不知道。',
+    },
     beforeNote: (matches) => `每个 AI 还和开打之前的自己打了 ${matches} 局，不计积分。`,
     nowIs: '现在',
     alone: '赛前独自',
-    aloneNote: (tries, forgot) => `赛前独自：第一场比赛之前，让它独自站自由滚木 ${tries} 次，有几次能站满 10 秒。比赛用的是自由滚木，但赛前最后一课用的是电机滚木。` + (forgot.length ? `那时 ${forgot.join('、')} 已经把自由滚木忘得差不多了，所以这次联赛不能说明它们的练习方法学不会对战。` : ''),
+    aloneNote: (tries, forgot) => `赛前独自：第一场比赛之前，让它独自站自由滚木 ${tries} 次，有几次能站满 10 秒。比赛用的是自由滚木。赛前最后一课里，一半的尝试由电机转动滚木。` + (forgot.length ? `那时 ${forgot.join('、')} 已经把自由滚木忘得差不多了，所以这次联赛不能说明它们的练习方法学不会对战。` : ''),
     progress: { stronger: '变强了', weaker: '变弱了', unclear: '看不出变化' },
     untrained: '没练过的大脑',
     match: (i, of, s) => `第 ${i} 局，共 ${of} 局，${s.toFixed(1)} 秒`,
@@ -842,7 +855,7 @@ export const ZH: Words = {
   },
   careful: {
     race: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。所以我们让同样的 AI 不挂吊绳，又练了一次。五队 PPO 学第 2 到第 5 关都更快了，平均 45 小时，原来要 60 小时。但五种方法合起来看，还不能说吊绳拖了后腿：练了最初几个小时后，24 个 AI 里只有 11 个不挂吊绳时走得更远。',
-    duel: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们不用吊绳也会跳。我们测试过：SAC 和 TD3 就是因此忘了怎么跳，PPO 受的影响小一些。所以这张表也反映了谁更能适应我们的吊绳。',
+    duel: '看这张表要留心：每过一关，我们的吊绳又会托起它们一部分体重，虽然它们不用吊绳也会跳。我们测试过：SAC 和 TD3 就是因此忘了怎么跳，PPO 受的影响小一些。所以这张表也反映了谁更能适应我们的吊绳。后来，同样这 5 个 AI 不挂吊绳重练了最后一关：48 小时内，只有 SAC 131 通过了。',
     roll: '看这张表要留心：过了第 1 关和第 2 关以后，我们的吊绳又会托起它们一部分体重，虽然它们已经不需要了。我们在跳跃对战里测试过，这会让 AI 忘掉已经学会的动作。踩滚木还没有测过。',
   },
   findings: {

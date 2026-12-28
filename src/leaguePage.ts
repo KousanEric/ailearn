@@ -103,6 +103,7 @@ async function main(): Promise<void> {
     if (!before.length) return;
     el('before-title').textContent = w.before;
     const { alone } = league;
+    el('basics-later').textContent = w.basicsLater[event] ?? '';
     const called = (name: string): string => short(everybody.get(name)!);
     el('before-note').textContent = [w.beforeNote(before[0]!.matches.length), alone ? w.aloneNote(alone.tries, forgot(alone).map(called)) : ''].join(gap);
     const share = (r: Room): number => ((s) => (s.a + s.drawn / 2) / Math.max(1, s.a + s.b + s.drawn))(score([r]));
@@ -151,6 +152,7 @@ async function main(): Promise<void> {
       if (s.drawn) result.append(make('small', words.league.drawn(s.drawn)));
       heading.replaceChildren(side(room.a, false), result, side(room.b, true));
     });
+    if (league!.rooms.length === 1) box.className = 'large'; // nobody else needs the place
     const view = make('button', '', 'view');
     view.onclick = () => box.classList.toggle('large');
     texts.push(() => (view.title = view.ariaLabel = words.league.larger));
