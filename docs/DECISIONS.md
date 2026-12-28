@@ -837,3 +837,33 @@ SAC lost it within the first hour, TD3 between the third and the eighth. The two
 - *What this test cannot tell.* A fighter has not been alone since its first match, so we tell it that an average opponent is there. PPO 123 shows that hopping alone and winning are not the same. For SAC and TD3 both tests say the same thing. And most of the matches they lost ended because they fell on their own. The exception is SAC 131 against its old self: there it was pushed over in 64 of 71.
 - *What we have not tested.* The notebook of SAC and TD3 starts empty at the first match, and points for winning replace the points for standing. Either could be the reason, or something else. PPO has no notebook and got the same new points. To find out, one would have to change one thing at a time, as in D-120. All three rounds of settings are used up, so we leave it as an open question and say so on the page.
 - *We looked for this after the matches.* No rule for it had been written down before, only the one for "stronger" and "weaker" ([D-114](DECISIONS.md)).
+
+**D-131 The race: the final is finished, and for the first time one way of practising is clearly better than another. (2026-12-28)** 30 teams (six rooms, five in each), up to 60 hours for every level, 2.4 million tries.
+
+| | Levels learned by the five teams (of 5) | The middle one |
+|---|---|---|
+| PPO | 5 5 5 5 5 | level 5 after 67.4 h |
+| SAC | 2 2 1 1 1 | level 1 after 1.8 h |
+| TD3 | 2 1 1 1 1 | level 1 after 4.3 h |
+| MBPO | 1 1 1 1 1 | level 1 after 4.0 h |
+| GRPO | 1 1 1 1 1 | level 1 after 23.8 h |
+| Pure luck | 0 0 0 0 0 | none |
+
+- *The answers, by the rules written down before.* A difference is only clear if at least 23 of 25 pairs agree. All five ways are clearly better than pure luck (25 of 25 pairs each). PPO is clearly better than SAC (25 of 25), and SAC clearly better than MBPO (25 of 25). Between SAC and TD3 there is no clear difference (21 of 25). ES is not in this final, so the question about it cannot be asked.
+- *How to read them.* PPO against SAC is decided by levels: the best team of SAC learned two, the worst of PPO all five. SAC against MBPO is mostly decided by hours: both learned to stand, and every team of SAC did it sooner than every team of MBPO.
+- *PPO against the other three* was not one of our questions, so we do not call it a result. But anybody can see it in the table.
+- *Is it the sling?* It came back after every level here ([D-122](DECISIONS.md)). We tested that before the final was over, and could not show that it holds the five ways back ([D-125](DECISIONS.md)). PPO learned faster without it too. So the final counts as it is, and its table keeps the note.
+- *Is it the same everywhere?* No. In the chair and in back to back PPO and SAC were about equally good. So the answer is about this task: learning five things one after the other, with two people who have to step together.
+- *The five winners again,* on 200 starts that were never used before:
+
+| | Exam of level 5 | How many exams it needed there | Fresh starts, of 200 |
+|---|---|---|---|
+| PPO 1 | 90 | 2 | 182 (91%) |
+| PPO 2 | 80 | 1 | 163 (81.5%) |
+| PPO 3 | 87 | 1 | 173 (86.5%) |
+| PPO 4 | 87 | 1 | 183 (91.5%) |
+| PPO 5 | 94 | 1 | 188 (94%) |
+
+All five are above 80%, so none of them has passed by luck.
+
+- *Everybody had the same hours.* The last ones were MBPO 4 and 5, which needed two further runs because MBPO thinks so long ([D-127](DECISIONS.md)). All five of MBPO and all five of GRPO passed 0 of 20 in every single test of level 2.

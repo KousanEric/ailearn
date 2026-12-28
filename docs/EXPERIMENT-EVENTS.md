@@ -118,6 +118,6 @@ The race qualifier ended with three MBPO teams at level 2, before they had used 
 
 **The final of back to back** ([D-117](DECISIONS.md)). PPO, TD3 and SAC are clearly better than pure luck (25 of 25 pairs each), ES (22.5) and GRPO (15) are not. H2, H3 and H5: no clear difference (15, 18 and 20 of 25 pairs, 23 are needed). Five of 30 teams learned all three levels: SAC 1, SAC 3, TD3 4, PPO 1 and PPO 4.
 
-**The final of the race** (`race-final-human`) is running. All five PPO teams have learned all five levels. GRPO, TD3 and four of SAC have used up their hours. The five of MBPO and SAC 2 are getting the rest of theirs ([D-127](DECISIONS.md)).
+**The final of the race** ([D-131](DECISIONS.md)). All five ways of practising are clearly better than pure luck (25 of 25 pairs each). H3: PPO is clearly better than SAC (25 of 25). H4: SAC is clearly better than MBPO (25 of 25). H5: no clear difference between SAC and TD3 (21 of 25, 23 are needed). All five PPO teams learned all five levels, two of SAC and one of TD3 learned two, everybody else one.
 
 **How the answers are found.** `RUNS=runs/backs-final-human node scripts/compare.ts` answers the questions by the rules above, and the page shows an answer only when all AIs that belong to the question have finished. H4 cannot be asked in back to back, because MBPO is not in that final, and H2 not in the race, because ES is not in it. We wrote this program when 25 of the 30 AIs of back to back had finished. It only counts pairs, as the rules above say.
