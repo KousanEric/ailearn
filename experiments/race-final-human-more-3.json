@@ -1,0 +1,9 @@
+{
+  "why": "The race: MBPO 4 had practised level 2 for 59.5 of 60 hours and MBPO 5 for 57.25 when the four sittings of race-final-human-more were over (D-127). They get the rest. The same rooms, seeds, hours and levels.",
+  "event": "race",
+  "rooms": ["mbpo"],
+  "seeds": [4, 5],
+  "hours": 60,
+  "climb": 5,
+  "from": "52133012944"
+}
