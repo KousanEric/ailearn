@@ -1,0 +1,17 @@
+{
+  "why": "Log rolling, the third and last round of settings (D-124): a fifth level with nothing new, half of the starts with the motor and half without, because some had forgotten the free log before their first match (D-115). Then 24 hours of matches as before. The graduates of the basics go on from the end of level 4.",
+  "event": "roll",
+  "rooms": [
+    "ppo",
+    "sac",
+    "td3"
+  ],
+  "seeds": [
+    111,
+    112
+  ],
+  "hours": 48,
+  "climb": 5,
+  "duels": 24,
+  "from": "51678112620"
+}
