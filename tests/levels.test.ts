@@ -18,7 +18,7 @@ describe('going on to the next level', () => {
       backs: '6de393c9 4cee56b9 ab14278b',
       race: 'ae6f5a5f b337890f 6ce15d46 200d06aa 78006400',
       duel: '1843ff89 afda2139 8f7143e1 5b2a43fe',
-      roll: 'e126fe72 141f8fef ddded025 41ad24db',
+      roll: 'e126fe72 141f8fef ddded025 41ad24db 2f3b762b',
       toss: 'dc96f15c 2da1199d c475de6a 759c210d ef74a17a',
     });
   });
@@ -46,6 +46,12 @@ describe('going on to the next level', () => {
     await two.advance(run);
     expect(new Set(levels)).toEqual(new Set([2]));
     expect(two.snapshot.counters.simSteps).toBeGreaterThan(0);
+  });
+  it('where there is nothing new to learn, nobody goes back into the sling (D-122)', () => {
+    const slings = (event: 'race' | 'duel' | 'roll') => Object.values(TASKS[event]).map((task) => (task.sling ? 1 : 0));
+    expect(slings('duel')).toEqual([1, 1, 1, 0]); // level 4 is level 3 with pushes
+    expect(slings('roll')).toEqual([1, 1, 1, 1, 0]); // level 5 is levels 3 and 4 together; in level 4 it is a slower motor
+    expect(slings('race')).toEqual([1, 1, 1, 1, 1]); // not decided yet: D-123
   });
   it.each(['ppo', 'grpo'] as const)('%s varies its movements widely again at the next level, but not where it goes on with what it can do: in the duels and on a ramp', (id) => {
     const sizes = (mind: Mind): number[] => {

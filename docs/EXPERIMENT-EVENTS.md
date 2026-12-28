@@ -71,6 +71,9 @@ While they practise, a sling carries part of their weight, less and less until i
 - **If fewer than three ways have a graduate,** the settings of the basics may be changed one last time (round 3 of 3), for everybody.
 - **Added on 2026-12-25: the hopping duel is in this case.** In round 2 only PPO has graduates, and at most MBPO can still follow. So round 3 begins (`duel-basics-3`): the same five ways of practising, three AIs each (numbers 121 to 123), 48 hours for every level, and points for a mark that are only safe after half a second on your foot ([D-101](DECISIONS.md)). Only graduates of round 3 play in the league, because everybody in it should have learned with the same settings.
 - **Added on 2026-12-25, too: a fourth round for SAC, TD3 and MBPO** (`duel-basics-4`, numbers 131 to 133, the same hours). We found that a fault in our own program took the sling away from these three too early ([D-105](DECISIONS.md)). For PPO and GRPO the repaired rule is exactly the old one, so they do not practise again. For SAC, TD3 and MBPO only the fourth round counts, whatever still happens in the third ([D-106](DECISIONS.md)).
+- **Added on 2026-12-27, before anybody has practised in either: one more try for both duels, agreed with the user** ([D-124](DECISIONS.md)).
+  - *Hopping* (`duel-battles-4`): SAC 131 to 133 and TD3 131 and 132 learn level 4 again from the end of level 3, now without the sling, because it had made them forget how to hop ([D-122](DECISIONS.md)). 48 hours, and 24 hours of matches for whoever passes. Those who pass play in the league together with PPO 121 to 123.
+  - *The log* (`roll-battles-3`): a fifth level, half of the tries on a free log and half on one with a motor, 48 hours, and then 24 hours of matches from the beginning. Only the fighters of this round play in the new league. The first league stays public.
 - The graduates of the first round (PPO 101 and 102) only try out the settings of the duels. They do not play in the league.
 
 ## Hopping duel and log rolling: the league
@@ -92,7 +95,7 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 
 ## Results
 
-*As of 26 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
+*As of 27 December 2026. The reasons and all details are in [DECISIONS.md](DECISIONS.md).*
 
 **The qualifiers.** Every way of practising has three AIs, and 45 points are possible.
 
@@ -103,12 +106,12 @@ In a duel there is no level to reach, because the opponent gets better too. So t
 
 The race qualifier ended with three MBPO teams at level 2, before they had used up their hours. That changes nothing about the five.
 
-**The basics on the log** ([D-118](DECISIONS.md)). Every way has two AIs, and 20 points are possible: PPO, SAC and TD3 16 each, MBPO 6, ES and GRPO 3 each. ES and GRPO share the last place, and our rule cannot separate them, because none of their four AIs passed even one level. That does not touch the league, where only graduates play. The two AIs of MBPO are still practising, because their computing time ended before their 48 hours.
+**The basics on the log** ([D-118](DECISIONS.md)). Every way has two AIs, and 20 points are possible: PPO, SAC and TD3 16 each, MBPO 6, ES and GRPO 3 each. ES and GRPO share the last place, and our rule cannot separate them, because none of their four AIs passed even one level. That does not touch the league, where only graduates play. The two AIs of MBPO have had the rest of their 48 hours since then, and neither of them has passed.
 
 **The first league on the log** ([D-115](DECISIONS.md)). PPO 112 won all 200 matches, TD3 111 got 98.5 points of 200 and SAC 111 1.5. But SAC and TD3 had almost forgotten the free log before their first match, because they had practised with a motor last. So this league shows who is the strongest now, not which way of practising learns to fight best.
 
 **The final of back to back** ([D-117](DECISIONS.md)). PPO, TD3 and SAC are clearly better than pure luck (25 of 25 pairs each), ES (22.5) and GRPO (15) are not. H2, H3 and H5: no clear difference (15, 18 and 20 of 25 pairs, 23 are needed). Five of 30 teams learned all three levels: SAC 1, SAC 3, TD3 4, PPO 1 and PPO 4.
 
-**The final of the race** (`race-final-human`) is running. All five PPO teams have already learned all five levels; SAC, TD3 and MBPO are still practising.
+**The final of the race** (`race-final-human`) is running. All five PPO teams have learned all five levels. GRPO, TD3 and four of SAC have used up their hours. The five of MBPO and SAC 2 are getting the rest of theirs ([D-127](DECISIONS.md)).
 
 **How the answers are found.** `RUNS=runs/backs-final-human node scripts/compare.ts` answers the questions by the rules above, and the page shows an answer only when all AIs that belong to the question have finished. H4 cannot be asked in back to back, because MBPO is not in that final, and H2 not in the race, because ES is not in it. We wrote this program when 25 of the 30 AIs of back to back had finished. It only counts pairs, as the rules above say.

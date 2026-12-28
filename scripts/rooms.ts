@@ -63,7 +63,7 @@ async function keepBusy(): Promise<void> {
     if (note) console.log(note);
     else if (finished) console.log(`${duel ? duelName(ai) : aiName(ai)}: already finished`);
     if (finished && learned && level < Number(arg.climb)) Object.assign(ai, { level: level + 1, simSteps: -1, finished: false });
-    else if (finished && learned && level === LAST_BASIC && Number(arg.duels) > 0) Object.assign(ai, { duel: true, budget: steps(arg.duels), simSteps: -1, finished: false });
+    else if (finished && learned && isBattle(event) && level === LAST_BASIC[event] && Number(arg.duels) > 0) Object.assign(ai, { duel: true, budget: steps(arg.duels), simSteps: -1, finished: false });
   }
   await thread.terminate();
 }

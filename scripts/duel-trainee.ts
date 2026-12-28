@@ -2,7 +2,7 @@
 // It takes everything it knows from the highest level of the basics, in the same folder of runs.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deserialize, serialize } from 'node:v8';
-import { isBattle } from '../src/sim/battles.ts';
+import { type BattleId, isBattle } from '../src/sim/battles.ts';
 import type { LevelId } from '../src/sim/judge.ts';
 import { ALGORITHMS } from '../src/train/algorithms/index.ts';
 import { BATTLE_SETTINGS, worldHash } from '../src/train/config.ts';
@@ -89,4 +89,4 @@ export class DuelTrainee {
   }
 }
 /** The level of the basics that has to be passed before the first duel. */
-export const LAST_BASIC: LevelId = 4;
+export const LAST_BASIC = { duel: 4, roll: 5 } as const satisfies Record<BattleId, LevelId>;

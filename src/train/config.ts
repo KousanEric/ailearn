@@ -19,7 +19,7 @@ export interface Task {
   /**
    * Practice begins with a sling that carries part of the weight. As soon as a round of practice (or several, until
    * there are 16 tries) reaches `enough` of the goal on average, it carries a little less, down to nothing.
-   * Tests are always without it.
+   * Tests are always without it. Only for something new: whoever goes back into a sling forgets what it can do without (D-122).
    */
   sling?: { first: number; less: number; enough: number };
   /** Share of the weight that the sling carries in this round of practice. */
@@ -31,6 +31,8 @@ export interface Task {
   ramp?: { steps: number; enough: number };
   /** How much of the way to this level is still missing in this round of practice. 1: like the level below. 0: like the test. */
   easier?: number;
+  /** This level only puts together what has been learned already. Nobody has to try out wide variations again. */
+  known?: boolean;
   /** In a duel: earlier brains to practise against in this round, and after how many seconds a match is a draw. */
   opponents?: readonly Fighter[];
   matchTime?: number;
@@ -49,7 +51,8 @@ const race = (level: LevelId): Task => ({ event: 'race', level, weights: level =
 // Hopping. First only standing, then most points for being in the air, then for getting closer to the marks. These are
 // only kept by somebody who is still up half a second after landing on the mark, or diving at it would pay (D-096).
 const HOP: RewardWeights = { alive: 0.2, upright: 0.5, spot: 0.5, air: 1, near: 5, mark: 3, slip: 2, jerk: 0.2, effort: 0.2 };
-const hop = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'duel', level, weights: { ...HOP, ...change }, free: true, sling: { first: 0.6, less: 0.05, enough: 0.75 } });
+// Level 4 is level 3 with pushes, nothing new to find. With a sling there, SAC and TD3 forgot how to hop (D-122).
+const hop = (level: LevelId, change: RewardWeights = {}): Task => ({ event: 'duel', level, weights: { ...HOP, ...change }, free: true, ...(level < 4 && { sling: { first: 0.6, less: 0.05, enough: 0.75 } }) });
 // On the log. Staying above its highest line is worth as much as standing upright. In level 4 the motor of the log gets
 // faster and faster during practice, from a quarter of the speed in the test (2 of 8 rad/s) to all of it.
 const ROLL: RewardWeights = { alive: 0.5, upright: 1, top: 1, tread: 0, jerk: 0.2, effort: 0.2 };
@@ -74,7 +77,7 @@ export const TASKS: Record<EventId, PerLevel<Task>> = {
   },
   backs: { 1: backs(1), 2: backs(2), 3: backs(3) },
   race: { 1: race(1), 2: race(2), 3: race(3), 4: race(4), 5: race(5) },
-  roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4) },
+  roll: { 1: roll(1), 2: roll(2, { tread: 2 }), 3: roll(3), 4: roll(4), 5: { event: 'roll', level: 5, weights: ROLL, free: true, known: true } },
   toss: { 1: toss(1, {}, { sling: { first: 0.6, less: 0.05, enough: 0.75 } }), 2: toss(2, {}, HARDER), 3: toss(3, { carry: 0.2, swing: 3, flight: 5, land: 5 }), 4: toss(4, BOTH), 5: toss(5, BOTH, HARDER) },
   duel: { 1: hop(1, { alive: 0.5, upright: 1 }), 2: hop(2, { air: 3 }), 3: hop(3, { steady: 0.5 }), 4: hop(4, { steady: 0.5 }) },
 };

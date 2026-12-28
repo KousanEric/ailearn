@@ -6,7 +6,7 @@ import { BATTLES } from '../src/sim/battles.ts';
 import { TIMESTEP } from '../src/sim/chairModel.ts';
 import { Rng } from '../src/sim/det.ts';
 import { Policy, initialParams, neutralNorm } from '../src/sim/policy.ts';
-import { ROLL_BRAIN, RollAttempts, motorFor } from '../src/sim/rollAttempt.ts';
+import { hasMotor, ROLL_BRAIN, RollAttempts, motorFor } from '../src/sim/rollAttempt.ts';
 import { RollDuels } from '../src/sim/rollDuel.ts';
 import { type LogState, ROLL_LEVELS, ROLL_PRACTICE, ROLL_RULES, RollDuelJudge, RollJudge, type Roller, roller } from '../src/sim/rollJudge.ts';
 import { LEN } from '../src/sim/chairModel.ts';
@@ -126,6 +126,17 @@ describe('the log', () => {
     }
     expect(was).toBeCloseTo(5 * Math.exp((-LOG.drag * 2) / LOG_INERTIA), 1); // two seconds
     sim.dispose();
+  });
+  test('at level 5 the starts take turns: one exactly like level 3, the next one exactly like level 4', () => {
+    const world = new RollAttempts(mj);
+    const run = (level: 3 | 4 | 5, seed: number) => {
+      const r = world.run([brain(5)], seed, { level, weights, record: true });
+      return { score: r.score, seconds: r.seconds, frames: r.frames, motor: r.facts['motor'] };
+    };
+    expect(run(5, 21)).toEqual(run(3, 21));
+    expect(run(5, 22)).toEqual(run(4, 22));
+    expect([21, 22, 23, 24].map((seed) => run(5, seed).motor)).toEqual([0, 1, 0, 1]);
+    expect(Array.from({ length: 100 }, (_, i) => hasMotor(ROLL_LEVELS[5], 1_000_000 + i)).filter(Boolean)).toHaveLength(50);
   });
   test('locked means locked, and the motor follows its programme with somebody on it', () => {
     const sim = new RollSim(mj, [0]);
